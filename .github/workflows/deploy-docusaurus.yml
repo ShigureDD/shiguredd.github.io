@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build and deploy
+    name: Build, test and deploy
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -46,9 +46,14 @@ jobs:
       - name: Build website
         run: yarn build
         env:
-          # Pass in env vars for Docusaurus config if needed
-          ALGOLIA_API_KEY: ${{ secrets.ALGOLIA_API_KEY }}
-          ALGOLIA_APP_ID: ${{ secrets.ALGOLIA_APP_ID }}
+          # Docusaurus rejects an empty Algolia config. Dependabot and fork PRs get no
+          # repository secrets, so fall back to placeholders that only affect search.
+          ALGOLIA_API_KEY: ${{ secrets.ALGOLIA_API_KEY || 'ci-placeholder' }}
+          ALGOLIA_APP_ID: ${{ secrets.ALGOLIA_APP_ID || 'CI_PLACEHOLDER' }}
+
+      # Content and privacy checks plus a smoke test of the built pages (tests/site.test.mjs).
+      - name: Run tests
+        run: yarn test
 
       # Popular action to deploy to GitHub Pages:
       # Docs: https://github.com/peaceiris/actions-gh-pages#%EF%B8%8F-docusaurus
