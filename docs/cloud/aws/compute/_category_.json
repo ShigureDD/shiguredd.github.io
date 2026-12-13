@@ -1,0 +1,8 @@
+{
+  "label": "Compute & Containers",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "EKS, ECS and EC2: choosing a container platform and deploying without downtime."
+  }
+}

@@ -1,3 +1,7 @@
+---
+sidebar_position: 7
+---
+
 # Serverless PDF Q&A System on AWS
 
 ## High-Level Architecture
