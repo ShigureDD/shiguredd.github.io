@@ -1,15 +1,28 @@
 name: Deploy to GitHub Pages
 
 on:
+  # Build every pull request so broken links or MDX errors are caught before merge.
   pull_request:
     branches:
       - master
-    # Review gh actions docs if you want to further define triggers, paths, etc
-    # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#on
+  # Deploy only after a change is merged into master.
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+  # Review gh actions docs if you want to further define triggers, paths, etc
+  # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#on
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deploy:
-    name: Deploy to GitHub Pages
+    name: Build and deploy
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,7 +41,7 @@ jobs:
         run: corepack prepare yarn@4.17.0 --activate
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: yarn install --immutable
 
       - name: Build website
         run: yarn build
@@ -36,9 +49,12 @@ jobs:
           # Pass in env vars for Docusaurus config if needed
           ALGOLIA_API_KEY: ${{ secrets.ALGOLIA_API_KEY }}
           ALGOLIA_APP_ID: ${{ secrets.ALGOLIA_APP_ID }}
+
       # Popular action to deploy to GitHub Pages:
       # Docs: https://github.com/peaceiris/actions-gh-pages#%EF%B8%8F-docusaurus
+      # Pull requests only build; the live site is updated from master.
       - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
