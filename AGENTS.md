@@ -1,0 +1,82 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Antigravity, Gemini CLI, Codex, Claude Code, Copilot) working in this repository.
+
+## Project
+
+ShigureDD's Blog: a personal knowledge base and blog built with [Docusaurus 3](https://docusaurus.io/), deployed to GitHub Pages at https://shiguredd.github.io.
+
+| Path | What it is |
+| --- | --- |
+| `docs/` | Technical notes (the "Learn" section). Sidebar is defined in `sidebars.ts`. |
+| `blog/` | Blog posts. Tags must exist in `blog/tags.yml`; authors in `blog/authors.yml`. |
+| `src/pages/` | Custom React pages (for example `src/pages/about/`). |
+| `src/css/custom.css` | Global theme (Infima variables + Tailwind). |
+| `openapi/`, `redocly.yaml` | API specs rendered by Redocusaurus. |
+| `.agent/` | Backup of the Agent Skills the owner has installed (`skills-backup/`, `skill-lock.json`). Reference only, do not edit. |
+| `.agents/skills/` | Project skills for agents working on this repo. |
+| `.github/workflows/` | CI: build/deploy, Algolia crawl, Dependabot auto-merge. |
+
+## Commands
+
+The project uses **Yarn 4** (`.yarn/releases`, `nodeLinker: node-modules`).
+
+```bash
+yarn install --immutable   # install exactly what yarn.lock says
+yarn start                 # dev server with hot reload
+yarn build                 # production build into build/
+yarn serve                 # serve build/ locally
+yarn test                  # site tests (tests/site.test.mjs), run after a build
+yarn typecheck             # tsc
+```
+
+- The build validates the Algolia config, so `ALGOLIA_APP_ID` and `ALGOLIA_API_KEY` must be non-empty. Locally any dummy value works:
+  - bash: `ALGOLIA_APP_ID=local ALGOLIA_API_KEY=local yarn build`
+  - PowerShell: `$env:ALGOLIA_APP_ID='local'; $env:ALGOLIA_API_KEY='local'; yarn build`
+- The build needs network access: Redocusaurus downloads a remote OpenAPI spec.
+- If `yarn` cannot run, call Docusaurus directly: `node node_modules/@docusaurus/core/bin/docusaurus.mjs build`, and run the tests with `node --test tests/site.test.mjs`.
+- `yarn test` uses only Node's built-in test runner (no extra dependencies). The build-output checks are skipped when `build/` does not exist, so build first.
+
+## Workflow rules
+
+1. **One branch and one pull request per issue or feature.** Never commit directly to `master`.
+   - Branch names: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `ci/<topic>`, `chore/<topic>`.
+   - Keep each PR focused. If a PR depends on another, say so in the PR body ("Depends on #12").
+   - The owner reviews and merges. Agents do not merge PRs.
+2. **Test before every commit.**
+   - `yarn build` must end with `[SUCCESS]`. `onBrokenLinks` is `throw`, so a broken link fails the build.
+   - Do not add new build warnings (broken anchors, undefined blog tags, CSS warnings).
+   - `yarn test` must pass (name guard, `_category_.json` validity, front matter, key pages in `build/`).
+   - Run `yarn typecheck` when you change `.ts`/`.tsx` files.
+   - CI (`.github/workflows/deploy-docusaurus.yml`) runs the build and `yarn test` on every pull request and deploys to GitHub Pages only from `master`.
+3. **Verify UI changes in a real browser with the Chrome DevTools MCP** (see `.agents/skills/verify-site`).
+   - Check desktop (1440px) and mobile (390px), light and dark mode.
+   - Check there is no horizontal overflow and no console errors.
+4. **Conventional commit messages**, for example `feat(docs): add AWS networking notes`, `fix(about): restore outline button borders`.
+
+## Writing docs
+
+Follow `.agents/skills/write-doc`. In short:
+
+- Every doc has front matter: `sidebar_position`, `description`, `author: ShigureDD`, `tags`, `keywords`, `last_update` (`date: YYYY/MM/DD GMT+8`, `author: ShigureDD`).
+- New folders need a `_category_.json` saved as UTF-8 **without BOM**, with a `generated-index` link.
+- MDX is strict: escape `{`, `}` and `<` in prose, and quote Mermaid labels that contain special characters.
+- Link with relative paths to `.md` files so Docusaurus can check them.
+
+## CSS gotchas
+
+- In CSS Modules (`*.module.css`), Infima classes such as `.button` or `.button--outline` must be wrapped in `:global(...)`. Without it the class name is hashed and the rule never matches.
+- Infima's `.button--outline` needs a color modifier (`button--primary`, `button--secondary`) or an explicit border, otherwise it renders with no border because Tailwind's preflight resets borders.
+- Test both themes. The site defaults to dark mode.
+
+## Privacy
+
+- Never write the owner's full legal name (English or Chinese) anywhere: pages, docs, blog posts, code, comments, commit messages, PR titles or bodies.
+- Refer to the owner as **Tom Lam**, **Tom** or **ShigureDD**.
+- `yarn test` enforces this: it scans the repository and the `build/` output and fails if the name appears. The test stores the terms base64-encoded so the name itself is not in the repo; do not decode them into comments or docs.
+
+## Safety
+
+- This repository is **public**. Never commit secrets, tokens, `.env` files, or internal company details (internal hostnames, customer data, unreleased projects).
+- Keep notes generic: describe the problem and the solution, not the employer's private systems.
+- Do not edit `.agent/skills-backup/`; it is a snapshot that is regenerated from `~/.agents/skills`.
