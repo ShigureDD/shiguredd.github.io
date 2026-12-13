@@ -1,0 +1,8 @@
+{
+  "label": "Networking & Edge",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "CloudFront, AWS WAF and S3 for fast, protected static and dynamic content."
+  }
+}

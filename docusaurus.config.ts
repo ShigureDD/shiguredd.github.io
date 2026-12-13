@@ -247,7 +247,7 @@ const config: Config = {
       copyright: `Copyright © ${new Date().getFullYear()} ShigureDD. Built with Docusaurus.`,
     },
     prism: {
-      additionalLanguages: ["markup","jsx","tsx","swift","kotlin","objectivec","js-extras","reason","rust","graphql","yaml","go","cpp","markdown","python","json"],
+      additionalLanguages: ["markup","jsx","tsx","swift","kotlin","objectivec","js-extras","reason","rust","graphql","yaml","go","cpp","markdown","python","json","bash","hcl","toml","docker","powershell"],
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
     },
