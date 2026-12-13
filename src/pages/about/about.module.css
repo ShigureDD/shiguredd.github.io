@@ -172,6 +172,21 @@
   display: block;
 }
 
+.highlights {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.highlights li {
+  line-height: 1.6;
+  margin-bottom: 0.4rem;
+}
+
+.languages {
+  margin-top: 1.25rem;
+}
+
 /* Education */
 .education {
   background: var(--ifm-color-emphasis-100);
@@ -194,31 +209,35 @@
   margin-top: 2rem;
 }
 
-.ctaButtons .button {
+/* Infima classes are global; without :global() CSS Modules hashes them and the rules never match */
+.ctaButtons :global(.button) {
   font-weight: 600;
   padding: 0.75rem 1.5rem;
   border-radius: 50px;
   transition: all 0.2s ease;
 }
 
-.ctaButtons .button--primary {
+.ctaButtons :global(.button--primary) {
+  border: 2px solid var(--ifm-color-primary);
   background: var(--ifm-color-primary);
-  border-color: var(--ifm-color-primary);
+  color: #fff;
 }
 
-.ctaButtons .button--primary:hover {
+.ctaButtons :global(.button--primary):hover {
   background: var(--ifm-color-primary-dark);
   border-color: var(--ifm-color-primary-dark);
   transform: translateY(-2px);
 }
 
-.ctaButtons .button--outline {
+.ctaButtons :global(.button--outline) {
+  border: 2px solid var(--ifm-color-primary);
+  background: transparent;
   color: var(--ifm-color-primary);
-  border-color: var(--ifm-color-primary);
 }
 
-.ctaButtons .button--outline:hover {
-  background: var(--ifm-color-primary-lightest);
+.ctaButtons :global(.button--outline):hover {
+  background: var(--ifm-color-primary);
+  color: #fff;
   transform: translateY(-2px);
 }
 
@@ -237,7 +256,20 @@
   }
   
   .section {
-    padding: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  /* Give the timeline cards more text width on phones */
+  .timeline {
+    padding-left: 1.5rem;
+  }
+
+  .timelineItem::before {
+    left: -1.75rem;
+  }
+
+  .timelineContent {
+    padding: 1rem;
   }
 }
 
