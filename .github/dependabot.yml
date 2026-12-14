@@ -1,0 +1,14 @@
+# Dependabot configuration.
+# Version-update PRs are turned off (open-pull-requests-limit: 0). Security updates still run
+# and use the settings below.
+# .agent/** is a verbatim backup of installed Agent Skills, not part of the site, so it is
+# excluded. Its manifest files also carry a ".backup" suffix (see .agent/skills-sync.ps1).
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    exclude-paths:
+      - ".agent/**"

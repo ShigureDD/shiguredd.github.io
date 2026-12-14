@@ -105,6 +105,20 @@ test('docs front matter blocks are closed', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Skills backup: dependency manifests must keep their ".backup" suffix so GitHub's
+// dependency graph and Dependabot ignore the backup. Keep in sync with
+// $Manifest in .agent/skills-sync.ps1.
+// ---------------------------------------------------------------------------
+const MANIFEST =
+  /^(package\.json|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|.*requirements.*\.(txt|in)|pyproject\.toml|setup\.py|setup\.cfg|Pipfile|Pipfile\.lock|poetry\.lock|uv\.lock|go\.mod|go\.sum|Cargo\.toml|Cargo\.lock|Gemfile|Gemfile\.lock|.*\.gemspec|composer\.json|composer\.lock|pom\.xml|build\.gradle|build\.gradle\.kts|gradle\.lockfile|.*\.csproj|.*\.vbproj|.*\.fsproj|packages\.config|packages\.lock\.json|Directory\.Packages\.props|pubspec\.yaml|pubspec\.lock|mix\.exs|mix\.lock|Package\.swift|Package\.resolved|action\.ya?ml)$/i;
+const SKILLS_BACKUP = path.join(ROOT, '.agent', 'skills-backup');
+
+test('skills backup has no raw dependency manifests', { skip: !fs.existsSync(SKILLS_BACKUP) && 'no skills backup' }, () => {
+  const raw = walk(SKILLS_BACKUP).filter((f) => MANIFEST.test(path.basename(f))).map(rel);
+  assert.deepEqual(raw, [], `Run ./.agent/skills-sync.ps1 -Neutralize to rename:\n  ${raw.join('\n  ')}`);
+});
+
+// ---------------------------------------------------------------------------
 // Built site smoke test (runs only after `yarn build`)
 // ---------------------------------------------------------------------------
 const KEY_PAGES = ['index.html', '404.html', 'about/index.html', 'docs/intro/index.html', 'blog/index.html'];
