@@ -15,6 +15,7 @@ Google Antigravity, Gemini, Codex and other coding agents.
 ```text
 .agent/
 ├── README.md          # this file
+├── skills-sync.ps1    # backup / restore script (handles the .backup suffix)
 ├── skill-lock.json    # upstream source + hash per installed skill
 └── skills-backup/     # one folder per skill, each with a SKILL.md
     ├── <skill-name>/
@@ -29,27 +30,33 @@ Google Antigravity, Gemini, Codex and other coding agents.
 > name, opening this repo as a workspace would load about 1,900 duplicate skills. The different
 > folder name keeps the backup inert.
 
+> [!IMPORTANT]
+> **Dependency manifests carry a `.backup` suffix.** Files such as `package.json`,
+> `package-lock.json`, `requirements.txt`, `bun.lock` and `Package.swift` are stored as
+> `package.json.backup` and so on. Otherwise GitHub's dependency graph scans them, raises
+> Dependabot alerts for example apps inside the skills, and opens PRs that change the backup.
+> `skills-sync.ps1 -Restore` removes the suffix. `yarn test` fails if a raw manifest is added.
+
 ## Restore
 
-PowerShell:
+PowerShell, from the repo root:
 
 ```powershell
 # Restore every skill (existing folders with the same name are overwritten)
-robocopy .\.agent\skills-backup "$env:USERPROFILE\.agents\skills" /E
-Copy-Item .\.agent\skill-lock.json "$env:USERPROFILE\.agents\.skill-lock.json"
+./.agent/skills-sync.ps1 -Restore
 ```
 
 Restore a single skill:
 
 ```powershell
-robocopy .\.agent\skills-backup\<skill-name> "$env:USERPROFILE\.agents\skills\<skill-name>" /E
+./.agent/skills-sync.ps1 -Restore -Skill <skill-name>
 ```
 
 ## Refresh the backup
 
 ```powershell
-robocopy "$env:USERPROFILE\.agents\skills" .\.agent\skills-backup /MIR /XD __pycache__ node_modules .venv /XF .DS_Store *.pyc
-Copy-Item "$env:USERPROFILE\.agents\.skill-lock.json" .\.agent\skill-lock.json
+./.agent/skills-sync.ps1 -Backup   # mirror ~/.agents/skills, copy the lock file, add the suffix
+./.agent/skills-sync.ps1 -Check    # confirm no raw manifest is left
 ```
 
 Before committing a refresh, scan for secrets (for example with `git diff --cached | Select-String 'ghp_|AKIA|sk-|PRIVATE KEY'`).
