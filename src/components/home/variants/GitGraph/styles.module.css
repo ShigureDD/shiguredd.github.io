@@ -31,10 +31,10 @@
 
 :global([data-theme='light']) .root {
   --bg: #f6f7f9;
-  --ink: #1c2027;
-  --muted: #535a66;
-  --rule: #dde1e6;
-  --rule-strong: #aab1bc;
+  --ink: #1f2328;
+  --muted: #57606a;
+  --rule: #d8dee4;
+  --rule-strong: #c1c9d2;
   --sage: #4f7d4c;
   --ochre: #a5741c;
   --steel: #3f6e99;

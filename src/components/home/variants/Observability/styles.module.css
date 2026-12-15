@@ -29,14 +29,14 @@
 }
 
 :global([data-theme='light']) .root {
-  --bg: #f5f6f8;
-  --rule: #dde1e6;
-  --ink: #161a20;
-  --muted: #4f5864;
-  --accent: #23736f;
-  --accent-hi: #1a5956;
-  --on-accent: #f5f6f8;
-  --hover: #eceef1;
+  --bg: #f6f7f9;
+  --rule: #d8dee4;
+  --ink: #1f2328;
+  --muted: #57606a;
+  --accent: #0969da;
+  --accent-hi: #0550ae;
+  --on-accent: #ffffff;
+  --hover: #eef1f4;
 }
 
 .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }

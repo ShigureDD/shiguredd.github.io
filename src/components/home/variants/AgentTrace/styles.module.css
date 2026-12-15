@@ -32,14 +32,14 @@
 }
 
 :global([data-theme='light']) .root {
-  --bg: #f2f6f7;
-  --panel: #fbfdfd;
-  --ink: #12222a;
-  --muted: #4a5e66;
-  --rule: #cbd9de;
-  --accent: #1f7a93;
-  --accent-ink: #f2f6f7;
-  --tint: rgba(31, 122, 147, 0.07);
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #1f2328;
+  --muted: #57606a;
+  --rule: #d8dee4;
+  --accent: #0969da;
+  --accent-ink: #ffffff;
+  --tint: rgba(9, 105, 218, 0.07);
 }
 
 .root a:focus-visible {
