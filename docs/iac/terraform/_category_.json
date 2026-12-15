@@ -1,0 +1,8 @@
+{
+  "label": "Terraform",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "Terraform project structure, state and environments, testing and CI/CD, and the Agent Skills I use for it."
+  }
+}
