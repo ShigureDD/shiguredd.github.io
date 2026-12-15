@@ -2,14 +2,14 @@
    Panels sit on a 1px rule-coloured grid; no shadows, no floating cards. */
 
 .root {
-  --bg: #1a1a2e;
-  --rule: #2a3050;
+  --bg: #0e1116;
+  --rule: #262d38;
   --ink: #e3e7ec;
-  --muted: #a3abbd;
-  --accent: #7aa2f7;
-  --accent-hi: #9db8fa;
-  --on-accent: #1a1a2e;
-  --hover: #1f2742;
+  --muted: #9aa4b2;
+  --accent: #4d9fff;
+  --accent-hi: #79b8ff;
+  --on-accent: #0e1116;
+  --hover: #1c2330;
   --panel-bg: var(--bg);
   --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -57,7 +57,7 @@
 
 /* Service bar */
 .service { border-bottom: 1px solid var(--rule); }
-:global([data-theme='dark']) .service { background: #16213e; border-bottom-color: #22304f; }
+:global([data-theme='dark']) .service { background: #161b22; border-bottom-color: #262d38; }
 
 .serviceInner {
   display: flex;

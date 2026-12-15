@@ -1,14 +1,14 @@
 /* Terminal session: graphite panel, phosphor amber accent. Dark is the default. */
 
 .root {
-  --bg: #1a1a2e;
+  --bg: #0e1116;
   --ink: #dcdfe4;
   --amber: #e2a84b;
-  --muted: #a3abbd;
-  --panel: #16213e;
-  --bar: #1f2a4a;
-  --rule: #2e3a5e;
-  --on-amber: #1a1a2e;
+  --muted: #9aa4b2;
+  --panel: #161b22;
+  --bar: #1c2330;
+  --rule: #262d38;
+  --on-amber: #0e1116;
   --amber-strong: #ecbc6e;
   --mark: rgb(226 168 75 / 0.13);
   --gap: clamp(1.5rem, 3vw, 3rem);
