@@ -1,0 +1,64 @@
+---
+sidebar_position: 4
+description: Azure Function App - 計時器觸發器
+tags:
+  - function app
+  - serverless
+  - cron job
+  - asp.net framework
+  - Azure
+keywords:
+  - function app
+  - serverless
+  - cron job
+  - asp.net framework
+  - Azure
+last_update:
+  date: 2025/09/01 GMT+8
+  author: ShigureDD
+---
+
+# Function App - 定時工作（Cron Job）
+
+## Cron Job 觸發器
+> 要設定計時器觸發器，需要定義 `function.json` 檔案來指定排程與其他觸發器屬性。排程使用 Cron 表達式定義。\
+> 此設定適用於 ASP.NET Framework，最新版本請參閱 [Azure Function 文件](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer?tabs=csharp)。
+
+### Azure Function App 中的 function.json 檔案
+```json
+{
+  "bindings": [
+    {
+      "name": "mytimer",
+      "type": "timerTrigger",
+      "direction": "in",
+      "schedule": "0 */5 * * * *" // every 5 minutes
+    }
+  ]
+}
+```
+### Azure Function App 中的 csx 檔案
+```csharp
+using System;
+
+public static void Run(TimerInfo myTimer, TraceWriter log)
+{
+    System.Diagnostics.Process process = new System.Diagnostics.Process();
+    process.StartInfo.FileName = @"D:\home\site\wwwroot\TimerTriggerCSharp1\testfunc.exe";
+    process.StartInfo.Arguments = "";
+    process.StartInfo.UseShellExecute = false;
+    process.StartInfo.RedirectStandardOutput = true;
+    process.StartInfo.RedirectStandardError = true;
+    process.Start();
+    string output = process.StandardOutput.ReadToEnd();
+    string err = process.StandardError.ReadToEnd();
+    process.WaitForExit();
+
+    log.Info($"C# Timer trigger function executed at: {DateTime.Now}");
+}
+```
+
+
+### 參考資料
+[Run executable file in Azure](https://stackoverflow.com/questions/45348498/run-exe-executable-file-in-azure-function)\
+[cron cheat sheet](https://arminreiter.com/2017/02/azure-functions-time-trigger-cron-cheat-sheet/)

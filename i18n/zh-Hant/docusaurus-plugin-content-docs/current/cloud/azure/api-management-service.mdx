@@ -1,0 +1,128 @@
+---
+sidebar_position: 1
+description: Azure API Management 服務
+author: ShigureDD
+tags:
+  - API Gateway
+  - API Management
+  - Azure
+keywords:
+  - Gateway
+  - API
+  - Azure
+last_update:
+  date: 2025/09/01 GMT+8
+  author: ShigureDD
+---
+
+# Azure API Management 服務
+
+Azure API Management 由 API 閘道（API gateway）、管理平面（Management plane）與開發者入口網站（Developer portal）組成。這些元件預設由 Azure 託管並全權管理。
+
+## 為何需要 API Management？
+
+現代應用程式高度依賴 API 連接服務、分享資料並促成跨平台與跨團隊整合。隨著 API 數量與複雜度增加，管理 API 變得極具挑戰。以下是使用 API Management 的主要原因：
+
+1. **安全性（Security）**：提供安全的方式向外部用戶端開放 API，可強制執行驗證與授權原則、速率限制（Rate limiting）及 IP 白名單。
+2. **效能（Performance）**：透過快取回應、壓縮資料及負載平衡優化 API 效能。
+3. **監控（Monitoring）**：提供 API 使用量與效能的可視性，協助在使用者受影響前發現並處理問題。
+4. **成本管理（Cost Management）**：提供工具監控與控制 API 用量，協助管理成本。
+
+### 安全性
+
+API Management 提供安全的方式向外部用戶端開放 API，可強制執行驗證與授權原則、速率限制及 IP 白名單。
+
+```xml
+<policies>
+  <inbound>
+    <!-- statements to be applied to the request go here -->
+    <base /> <!-- Inherits inbound policies from higher scopes (e.g., global, product) -->
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. Access token is missing or invalid.">
+    <openid-config url="https://login.microsoftonline.com/{tenantId}/v2.0/.well-known/openid-configuration" />
+    <audiences>
+        <audience>{clientId}</audience>
+    </audiences>
+    <issuers>
+        <issuer>https://login.microsoftonline.com/{tenantId}/v2.0</issuer>
+    </issuers>
+    </validate-jwt>
+    <!-- Specific inbound policy for this API/operation -->
+  </inbound>
+  <backend>
+     <base />
+  </backend>
+  <outbound>
+    <!-- statements to be applied to the response go here -->
+    <base />
+  </outbound>
+  <on-error>
+    <!-- statements to be applied if there's an error condition go here -->
+    <base />
+  </on-error>
+</policies>
+```
+
+![APIM-auth-Header](/img/docs/APIM-auth-Header.png)
+
+### 效能
+
+API Management 可透過快取回應、壓縮資料及實施負載平衡優化 API 效能。\
+**Azure API Management 的 Consumption 方案不提供內部快取（Internal cache）**\
+你可使用**外部快取（External Cache）**（例如 Azure Cache for Redis）。
+
+```xml
+<policies>
+  <inbound>
+    <!-- statements to be applied to the request go here -->
+    <base /> <!-- Inherits inbound policies from higher scopes (e.g., global, product) -->
+    <cache-lookup vary-by-developer="false" vary-by-developer-groups="false" downstream-caching-type="none" must-revalidate="true" caching-type="internal" allow-private-response-caching="true">
+        <vary-by-query-parameter>version</vary-by-query-parameter><!-- Vary by version query parameter -->
+        <vary-by-header>Accept</vary-by-header>
+        <!-- should be present in most cases -->
+        <vary-by-header>Accept-Charset</vary-by-header>
+        <!-- should be present in most cases -->
+        <vary-by-header>Authorization</vary-by-header>
+        <!-- should be present when allow-private-response-caching is "true"-->
+        <vary-by-header>header name</vary-by-header>
+        <!-- optional, can be repeated -->
+        <vary-by-query-parameter>parameter name</vary-by-query-parameter>
+        <!-- optional, can be repeated -->
+    </cache-lookup>
+    <!-- Specific inbound policy for this API/operation -->
+  </inbound>
+  <backend>
+     <base />
+  </backend>
+  <outbound>
+    <!-- statements to be applied to the response go here -->
+    <base />
+    <cache-store duration="300" /> <!-- 5 minutes -->
+  </outbound>
+  <on-error>
+    <!-- statements to be applied if there's an error condition go here -->
+    <base />
+
+  </on-error>
+</policies>
+```
+
+當 API 帶有 `Authorization` 標頭但缺少 `allow-private-response-caching` 時，回應將不會被快取。\
+![APIM-missing-allow-private-response-caching](/img/docs/APIM-missing-allow-private-response-caching.png)
+
+當回應已快取時，會直接從快取回傳。\
+![APIM-cache-hit](/img/docs/APIM-cache-hit.png)
+
+當回應未快取或快取已過期時，會從後端回傳。\
+![APIM-cache-miss](/img/docs/APIM-cache-miss.png)
+
+詳情請參閱 [cache-lookup-policy](https://learn.microsoft.com/en-us/azure/api-management/cache-lookup-policy)。
+
+### 監控
+
+API Management 提供 API 用量的可視性，協助在使用者受影響前找出並解決問題。\
+若需更深入的效能監控，可將 **Azure Application Insights** 掛載至 APIM。
+
+### 成本管理
+
+API Management 可透過監控與控制 API 用量協助管理成本。\
+你可在 Resource Group 下的 Cost Management 查看費用。

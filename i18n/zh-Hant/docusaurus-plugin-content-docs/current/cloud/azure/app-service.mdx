@@ -1,0 +1,51 @@
+---
+sidebar_position: 2
+description: Azure Web App 服務
+author: ShigureDD
+tags:
+  - web app
+  - serverless
+  - Azure
+keywords:
+  - web app
+  - serverless
+  - Azure
+last_update:
+  date: 2025/09/01 GMT+8
+  author: ShigureDD
+---
+
+# Azure Web App
+
+用於託管網頁應用程式、流動應用後端、RESTful API 或自動化業務流程的 PaaS 服務。\
+選擇 Windows 方案託管網頁應用時，即等同於「IIS 即服務」。
+
+## 環境變數
+
+```json
+  {
+    "name": "ASPNETCORE_ENVIRONMENT",
+    "value": "prd",
+    "slotSetting": false
+  },
+    {
+    "name": "AzureAd:ClientCredentials:0:ClientSecret",
+    "value": "@Microsoft.KeyVault(SecretUri=https://{your-vault-name}.vault.azure.net/secrets/{secrets-name})",
+    "slotSetting": false
+  },
+  {
+    "name": "WEBSITE_TIME_ZONE", // useful for function app trigger time
+    "value": "China Standard Time",
+    "slotSetting": false
+  },
+  {
+    "name": "WEBSITE_WARMUP_PATH",
+    "value": "/hc/health",
+    "slotSetting": true
+  }
+```
+
+## 存取限制（Access Restrictions）
+
+使用 Service Tag 限制來自 Azure 服務 IP 的存取。\
+![Webapp-access-restriction](/img/docs/Webapp-access-restriction.png)

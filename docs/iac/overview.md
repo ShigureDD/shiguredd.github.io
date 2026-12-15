@@ -77,5 +77,5 @@ flowchart TD
   agents when they work on Terraform.
 
 Real AWS examples live in the AWS section:
-[Lambda + API Gateway with Terraform](../cloud/aws/serverless/lambda-go-api-gateway-terraform.md)
-and [Terraform + GitHub Actions to EC2](../cloud/aws/devops/terraform-github-actions-ec2.md).
+[Lambda + API Gateway with Terraform](/docs/cloud/aws/serverless/lambda-go-api-gateway-terraform)
+and [Terraform + GitHub Actions to EC2](/docs/cloud/aws/devops/terraform-github-actions-ec2).

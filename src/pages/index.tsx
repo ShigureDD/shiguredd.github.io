@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
+import Translate, {translate} from '@docusaurus/Translate';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import HomepageFeatures from '@site/src/components/HomepageFeatures';
@@ -21,7 +22,9 @@ function HomepageHeader() {
           <Link
             className="button button--secondary button--lg"
             to="/docs/intro">
+            <Translate id="homepage.hero.getStarted" description="Home page hero primary CTA button">
               Get Started
+            </Translate>
           </Link>
         </div>
       </div>
@@ -33,8 +36,20 @@ export default function Home(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
   return (
     <Layout
-      title={`Hello from ${siteConfig.title}`}
-      description="Description will go into a meta tag in <head />">
+      title={translate(
+        {
+          id: 'homepage.meta.title',
+          message: 'Hello from {siteTitle}',
+          description: 'Home page HTML title',
+        },
+        {siteTitle: siteConfig.title},
+      )}
+      description={translate({
+        id: 'homepage.meta.description',
+        message:
+          "ShigureDD's personal knowledge base and engineering blog: AI agents, AWS, Azure, GCP, Terraform, React, and .NET.",
+        description: 'Home page meta description',
+      })}>
       <HomepageHeader />
       <main>
         <HomepageFeatures />

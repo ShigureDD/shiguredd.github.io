@@ -1,4 +1,5 @@
 import React from 'react';
+import Translate from '@docusaurus/Translate';
 import { useLocation } from '@docusaurus/router';
 import { useThemeConfig } from '@docusaurus/theme-common';
 import TickerTape from '../TickerTape';
@@ -61,7 +62,12 @@ export default function CustomFooter( Props: React.HTMLAttributes<HTMLElement> )
           </div>
           <div className="col text-center mt-4">
               <p className="text-sm">
-                &copy; {new Date().getFullYear()} ShigureDD. Built with Docusaurus.
+                <Translate
+                  id="footer.copyright"
+                  description="Footer copyright notice"
+                  values={{year: new Date().getFullYear()}}>
+                  {'© {year} ShigureDD. Built with Docusaurus.'}
+                </Translate>
               </p>
             </div>
         </div>

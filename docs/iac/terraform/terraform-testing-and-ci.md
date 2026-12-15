@@ -181,7 +181,7 @@ jobs:
 How it fits together:
 
 - **OIDC instead of access keys.** The role trust policy is in
-  [Terraform + GitHub Actions to EC2](../../cloud/aws/devops/terraform-github-actions-ec2.md).
+  [Terraform + GitHub Actions to EC2](/docs/cloud/aws/devops/terraform-github-actions-ec2).
 - **Two roles.** The plan role can only read. The apply role trusts only the `main` branch, so a
   pull request can never change production.
 - **Apply the saved plan.** `apply tfplan` does exactly what was reviewed. If the state changed
