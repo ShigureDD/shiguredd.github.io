@@ -30,7 +30,7 @@
 :global([data-theme='light']) .root {
   --bg: #e9ecef;
   --ink: #1e2228;
-  --amber: #9a6412;
+  --amber: #8b580c;
   --muted: #565c66;
   --panel: #f8f9fa;
   --bar: #dee2e6;
@@ -92,7 +92,9 @@
 .ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
 
 .primary, .secondary {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.7rem 1.1rem;
   border-radius: 4px;
   font-weight: 600;
@@ -104,11 +106,13 @@
 .root .primary:hover { background: var(--amber-strong); border-color: var(--amber-strong); }
 .root .secondary { border: 1px solid var(--rule); color: var(--ink); }
 .root .secondary:hover { border-color: var(--amber); }
-.primary:active, .secondary:active, .chip:active { transform: translateY(1px); }
 
 .root .more { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1.25rem; font-size: 0.95rem; }
 
 .root .more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   text-decoration: underline;
   text-decoration-color: var(--amber);
   text-decoration-thickness: 1px;
@@ -239,7 +243,9 @@
 .root .chips ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .root .chip {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.4rem 0.85rem;
   border: 1px solid var(--rule);
   border-radius: 999px;
@@ -307,6 +313,7 @@
 
 .noteTitle {
   min-width: 0;
+  overflow-wrap: anywhere;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
@@ -335,6 +342,7 @@
   .ctas { grid-area: ctas; }
   .root .more { grid-area: more; align-self: end; }
   .window, .chips, .notesHead, .noteList { grid-column: 1 / -1; }
+  .dir, .logLine, .result { min-height: 44px; align-items: center; align-content: center; }
 }
 
 /* Mobile: one column. */
@@ -371,6 +379,7 @@
   }
 
   .root .chip:hover { transform: translateY(-1px); }
+  .primary:active, .secondary:active, .chip:active { transform: translateY(1px); }
 }
 
 @keyframes rise {

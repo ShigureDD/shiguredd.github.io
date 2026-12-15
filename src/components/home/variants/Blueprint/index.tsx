@@ -99,7 +99,7 @@ export default function Blueprint(): ReactNode {
 
         <figure className={styles.drawing} style={vars({'--n': tower.length})}>
           <div className={styles.dim}>
-            <svg viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
+            <svg viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
               <path d="M50 0 V380 M50 620 V1000 M18 0 H100 M18 1000 H100 M40 14 L60 -14 M40 1014 L60 986" />
             </svg>
             <span className={styles.dimLabel}>{plural(totalDocs, 'note')}</span>
@@ -115,7 +115,7 @@ export default function Blueprint(): ReactNode {
                 />
               ))}
             </div>
-            <svg className={styles.leaders} viewBox="0 0 100 1000" preserveAspectRatio="none">
+            <svg className={styles.leaders} viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
               {tower.map((t) => (
                 <path key={t.key} className={styles.leader} d={t.d} style={vars({'--i': t.rise})} />
               ))}

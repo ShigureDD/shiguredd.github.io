@@ -5,7 +5,7 @@
   --ink: #e6edf3;
   --muted: #9aa4b2;
   --rule: #262d38;
-  --rule-strong: #3d4757;
+  --rule-strong: #576477;
   --sage: #e58fa8;
   --ochre: #d2a24c;
   --steel: #4d9fff;
@@ -34,7 +34,7 @@
   --ink: #1f2328;
   --muted: #57606a;
   --rule: #d8dee4;
-  --rule-strong: #c1c9d2;
+  --rule-strong: #838d99;
   --sage: #4f7d4c;
   --ochre: #a5741c;
   --steel: #3f6e99;
@@ -103,19 +103,21 @@
 .btnSecondary,
 .btnSecondary:hover { border-color: var(--rule-strong); color: var(--ink); text-decoration: none; }
 .btnSecondary:hover { border-color: var(--ink); }
-.btnPrimary:active,
-.btnSecondary:active { transform: translateY(1px); }
 
 .quiet { display: inline-flex; gap: 1.25rem; margin-left: 0.5rem; }
 
 .quietLink,
 .quietLink:hover {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--muted);
   text-decoration: underline;
   text-decoration-color: var(--rule-strong);
   text-underline-offset: 4px;
 }
-.quietLink:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.quietLink:hover,
+.quietLink:focus-visible { color: var(--ink); text-decoration-color: var(--ink); }
 
 /* Graph rows. Rows touch, so per-row lane segments read as one continuous line. */
 
@@ -179,9 +181,6 @@
 .headRow .laneNotes,
 .headRow .laneBlog { top: 48px; }
 .forkRow .laneMain { bottom: auto; height: var(--node-y); }
-
-.row:hover .node,
-.row:focus-within .node { transform: scale(1.4); }
 
 /* Row text: hash column, then the title with its meta line below. */
 
@@ -266,7 +265,8 @@
   text-decoration-color: var(--steel);
   text-underline-offset: 4px;
 }
-.forkText a:hover { text-decoration-thickness: 2px; }
+.forkText a:hover,
+.forkText a:focus-visible { text-decoration-thickness: 2px; }
 
 /* Right rail */
 
@@ -396,9 +396,13 @@
   .railInner { animation: fade 700ms ease-out 520ms backwards; }
 
   .node { transition: transform 240ms var(--ease); }
+  .row:hover .node,
+  .row:focus-within .node { transform: scale(1.4); }
   .title,
   .quietLink,
   .forkText a { transition: text-decoration-color 180ms ease, color 180ms ease; }
   .btnPrimary,
   .btnSecondary { transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease; }
+  .btnPrimary:active,
+  .btnSecondary:active { transform: translateY(1px); }
 }

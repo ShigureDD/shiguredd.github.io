@@ -119,7 +119,6 @@
 .secondary, .secondary:hover { color: var(--ink); }
 .secondary { border-color: var(--rule); }
 .secondary:hover { border-color: var(--accent); background: var(--hover); }
-.primary:active, .secondary:active { transform: translateY(1px); }
 
 /* Board: rows and panels share 1px rules (gap over a rule-coloured background) */
 .board {
@@ -154,12 +153,13 @@
 }
 
 .panelMeta, .headLink { font-size: 0.8125rem; color: var(--muted); }
-.headLink:hover { color: var(--accent); }
+.headLink { display: inline-flex; align-items: center; min-height: 44px; }
+.headLink:hover, .headLink:focus-visible { color: var(--accent); }
 
 /* Stat panels */
 .stat { display: flex; transition: background-color 0.2s var(--ease); }
 .stat, .stat:hover { color: var(--ink); }
-.stat:hover { --panel-bg: var(--hover); }
+.stat:hover, .stat:focus-visible { --panel-bg: var(--hover); }
 .statInner { display: flex; flex: 1; flex-direction: column; gap: 8px; }
 .value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 
@@ -172,7 +172,7 @@
 }
 
 .statWide .num { font-size: clamp(2.75rem, 1.75rem + 2.6vw, 4rem); }
-.stat:hover .num { color: var(--accent); }
+.stat:hover .num, .stat:focus-visible .num { color: var(--accent); }
 .unit { font-family: var(--mono); font-size: 0.875rem; color: var(--muted); }
 .statLabel { display: block; max-width: 34ch; font-size: 0.875rem; line-height: 1.45; color: var(--muted); }
 .statLabel::first-letter { text-transform: uppercase; }
@@ -213,9 +213,9 @@
 }
 
 .barLink, .barLink:hover { color: var(--ink); }
-.barLink:hover { background: var(--hover); }
+.barLink:hover, .barLink:focus-visible { background: var(--hover); }
 .barLabel { grid-area: label; font-weight: 500; transition: color 0.2s var(--ease); }
-.barLink:hover .barLabel { color: var(--accent); }
+.barLink:hover .barLabel, .barLink:focus-visible .barLabel { color: var(--accent); }
 
 .track {
   grid-area: track;
@@ -282,7 +282,7 @@
   transition: color 0.2s var(--ease), text-decoration-color 0.2s var(--ease);
 }
 
-.eventLink:hover { color: var(--accent); text-decoration-color: currentColor; }
+.eventLink:hover, .eventLink:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 
 /* Stack and links */
 .stackList { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -303,8 +303,8 @@
 
 .routes li:first-child .routeLink { border-top: 0; }
 .routeLink, .routeLink:hover { color: var(--ink); }
-.routeLink:hover { background: var(--hover); }
-.routeLink:hover .routeLabel { color: var(--accent); }
+.routeLink:hover, .routeLink:focus-visible { background: var(--hover); }
+.routeLink:hover .routeLabel, .routeLink:focus-visible .routeLabel { color: var(--accent); }
 
 .routePath {
   overflow-wrap: anywhere;
@@ -324,6 +324,8 @@
 @keyframes wipe { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: no-preference) {
+  .primary:active, .secondary:active { transform: translateY(1px); }
+
   .enter {
     animation: rise 0.56s var(--ease) both;
     animation-delay: calc(var(--i, 0) * 70ms);
@@ -360,5 +362,6 @@
   .panel { padding: 16px; }
   .barLink, .axis { grid-template-columns: 6rem minmax(0, 1fr) 2rem; column-gap: 12px; }
   .ctas > a { flex: 1 1 auto; }
+  .eventLink { display: inline-flex; align-items: center; min-height: 44px; }
   .board { margin-bottom: 40px; }
 }

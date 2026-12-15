@@ -88,7 +88,7 @@
   position: absolute;
   display: none;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-stretch: 75%;
   font-weight: 500;
   line-height: 1;
@@ -166,7 +166,6 @@
 }
 .root .stamp:hover { color: var(--accent); transform: rotate(0deg) translateY(-1px); }
 .root .stampPrimary:hover { color: var(--on-accent); }
-.root .stamp:active { transform: rotate(0deg) scale(0.98); }
 .stampMain { font-size: 1.0625rem; font-stretch: 112%; font-weight: 700; }
 .stampSub { font-size: 0.8125rem; font-stretch: 75%; font-weight: 500; }
 
@@ -256,7 +255,7 @@
   padding: 0;
   list-style: none;
 }
-.callout { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.callout { display: flex; align-items: center; gap: 0.5rem; min-width: 0; min-height: 44px; }
 .balloon {
   display: inline-grid;
   flex: none;
@@ -273,8 +272,9 @@
 .callout:hover .balloon,
 .callout:focus-within .balloon { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .calloutText { display: grid; min-width: 0; line-height: 1.2; }
-.root .calloutLink { font-stretch: 112%; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
-.root .calloutLink:hover { text-decoration: underline; }
+.root .calloutLink { display: inline-block; padding-block: 0.35rem; font-stretch: 112%; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.root .calloutLink:hover,
+.root .calloutLink:focus-visible { text-decoration: underline; }
 .count { color: var(--muted); font-size: 0.8125rem; font-stretch: 75%; }
 
 /* Hovering a callout picks out its block and leader (same order in both lists). */
@@ -334,6 +334,19 @@
   gap: 1rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--rule);
+}
+.noteList li a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 996px) {
+  .noteList li a,
+  .table tbody a,
+  .titleBlock dd a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 .noteSection { flex: none; color: var(--muted); font-size: 0.8125rem; font-stretch: 75%; }
 
@@ -457,6 +470,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .root a { transition: color 0.2s, text-decoration-color 0.2s; }
   .root .stamp { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s; }
+  .root .stamp:focus-visible { transform: rotate(0deg) translateY(-1px); }
+  .root .stamp:active { transform: rotate(0deg) scale(0.98); }
   .block { transition: color 0.2s; }
   .leader { transition: stroke 0.2s; }
 
