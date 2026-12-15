@@ -1,0 +1,404 @@
+/* Git graph home layout. Dark is the default; light overrides the same tokens. */
+
+.root {
+  --bg: #1a1a2e;
+  --ink: #e4e6ee;
+  --muted: #a3abbd;
+  --rule: #2a3050;
+  --rule-strong: #47507a;
+  --sage: #e58fa8;
+  --ochre: #d2a24c;
+  --steel: #7aa2f7;
+  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Graph geometry: lane x positions inside the graph column. */
+  --graph-w: 64px;
+  --x-main: 12px;
+  --x-notes: 32px;
+  --x-blog: 52px;
+  --node-y: 24px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ifm-font-family-base: var(--sans);
+  --ifm-heading-font-family: var(--sans);
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+:global([data-theme='light']) .root {
+  --bg: #f6f7f9;
+  --ink: #1c2027;
+  --muted: #535a66;
+  --rule: #dde1e6;
+  --rule-strong: #aab1bc;
+  --sage: #4f7d4c;
+  --ochre: #a5741c;
+  --steel: #3f6e99;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 2.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem 5rem;
+}
+
+.primaryCol { grid-column: span 8; min-width: 0; }
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.root a:focus-visible {
+  outline: 2px solid var(--steel);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Header: text aligns with the commit hashes; the graph column stays empty until HEAD. */
+
+.header { display: grid; grid-template-columns: var(--graph-w) minmax(0, 1fr); }
+.intro { grid-column: 2; padding-bottom: 2.75rem; }
+
+.name {
+  margin: 0 0 0.75rem;
+  font-family: var(--sans);
+  font-size: clamp(2.5rem, 1.9rem + 2.4vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.role { margin: 0 0 1rem; font-size: 1.125rem; font-weight: 500; color: var(--ink); }
+.summary { max-width: 58ch; margin: 0 0 1.75rem; font-size: 1.0625rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+
+.btnPrimary,
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.btnPrimary,
+.btnPrimary:hover { background: var(--ink); color: var(--bg); text-decoration: none; }
+.btnPrimary:hover { background: var(--steel); }
+.btnSecondary,
+.btnSecondary:hover { border-color: var(--rule-strong); color: var(--ink); text-decoration: none; }
+.btnSecondary:hover { border-color: var(--ink); }
+.btnPrimary:active,
+.btnSecondary:active { transform: translateY(1px); }
+
+.quiet { display: inline-flex; gap: 1.25rem; margin-left: 0.5rem; }
+
+.quietLink,
+.quietLink:hover {
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+.quietLink:hover { color: var(--ink); text-decoration-color: var(--ink); }
+
+/* Graph rows. Rows touch, so per-row lane segments read as one continuous line. */
+
+.log { margin: 0; padding: 0; list-style: none; }
+
+.row {
+  display: grid;
+  grid-template-columns: var(--graph-w) minmax(0, 1fr);
+  grid-column: 1 / -1;
+  min-height: 48px;
+  margin: 0;
+}
+
+.graph { position: relative; }
+
+.lane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--c);
+}
+
+.laneMain { --x: var(--x-main); --c: var(--steel); }
+.laneNotes { --x: var(--x-notes); --c: var(--sage); }
+.laneBlog { --x: var(--x-blog); --c: var(--ochre); }
+
+.node {
+  position: absolute;
+  top: var(--node-y);
+  left: var(--x);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+
+.nodeNotes { --x: var(--x-notes); --c: var(--sage); }
+.nodeBlog { --x: var(--x-blog); --c: var(--ochre); }
+
+.nodeRef {
+  --x: var(--x-main);
+  --c: var(--steel);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--c);
+  background: var(--bg);
+}
+
+.curves { position: absolute; top: 0; left: 0; overflow: visible; }
+.curves path { fill: none; stroke-width: 2; stroke-linecap: round; }
+.curveNotes { stroke: var(--sage); }
+.curveBlog { stroke: var(--ochre); }
+
+.headRow .laneMain { top: var(--node-y); }
+.headRow .laneNotes,
+.headRow .laneBlog { top: 48px; }
+.forkRow .laneMain { bottom: auto; height: var(--node-y); }
+
+.row:hover .node,
+.row:focus-within .node { transform: scale(1.4); }
+
+/* Row text: hash column, then the title with its meta line below. */
+
+.body {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  grid-template-areas: 'hash title' '. meta';
+  align-items: baseline;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 0 0.875rem;
+}
+
+.hash,
+.branchName {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  vertical-align: baseline;
+  font-family: var(--mono);
+}
+
+.hash { grid-area: hash; font-size: 0.8125rem; color: var(--muted); }
+
+.title,
+.refText,
+.forkText { grid-area: title; min-width: 0; line-height: 1.5rem; overflow-wrap: anywhere; }
+
+.rowNotes { --c: var(--sage); }
+.rowBlog { --c: var(--ochre); }
+
+.title,
+.title:hover {
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.title:hover,
+.title:focus-visible { text-decoration-color: var(--c); text-decoration-thickness: 2px; }
+
+.meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink); }
+.tag::before { content: ''; width: 12px; height: 2px; background: var(--c); }
+.tagNotes { --c: var(--sage); }
+.tagBlog { --c: var(--ochre); }
+
+.refText { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem; }
+
+.ref {
+  padding: 0 0.5rem;
+  border: 1px solid var(--steel);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.refHead { color: var(--steel); }
+.counts { font-size: 0.9375rem; color: var(--muted); }
+.forkText { margin: 0; font-size: 0.9375rem; color: var(--muted); }
+
+.forkText a,
+.forkText a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--steel);
+  text-underline-offset: 4px;
+}
+.forkText a:hover { text-decoration-thickness: 2px; }
+
+/* Right rail */
+
+.rail { grid-column: span 4; min-width: 0; }
+.railInner { padding-left: 2rem; border-left: 1px solid var(--rule); }
+
+@media (min-width: 997px) and (min-height: 760px) {
+  .railInner { position: sticky; top: calc(var(--ifm-navbar-height, 4.5rem) + 1.5rem); }
+}
+
+.railHeading { margin: 0 0 0.25rem; font-family: var(--sans); font-size: 1rem; font-weight: 600; color: var(--ink); }
+.railNote { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--muted); }
+.branches { margin: 0; padding: 0; list-style: none; }
+.branchItem { --dot-y: 1.3rem; position: relative; margin: 0; }
+
+/* Connector from this branch dot to the next one. */
+.branchItem:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: var(--dot-y);
+  left: 3px;
+  width: 2px;
+  height: 100%;
+  background: var(--rule-strong);
+}
+
+.branch,
+.branch:hover {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr) auto;
+  grid-template-areas: 'dot name count' '. blurb blurb';
+  align-items: baseline;
+  padding: 0.625rem 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.dot {
+  grid-area: dot;
+  align-self: start;
+  width: 8px;
+  height: 8px;
+  margin-top: calc(var(--dot-y) - 0.625rem - 4px);
+  border-radius: 50%;
+  background: var(--steel);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+
+.branchName { grid-area: name; font-size: 0.875rem; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+
+.branch:hover .branchName,
+.branch:focus-visible .branchName {
+  text-decoration: underline;
+  text-decoration-color: var(--steel);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.count { grid-area: count; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.blurb { grid-area: blurb; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+.stackBlock { margin-top: 2rem; }
+.stack { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+
+.stack li {
+  margin: 0;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+/* Tablet: the rail drops below the history and splits into two columns. */
+@media (max-width: 996px) {
+  .layout { padding-top: 3.5rem; }
+  .primaryCol,
+  .rail { grid-column: 1 / -1; }
+  .railInner {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 2.5rem;
+    margin-top: 2.5rem;
+    padding: 2rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .stackBlock { margin-top: 0; }
+}
+
+/* Mobile: one lane line; the hash moves next to the meta line. */
+@media (max-width: 767px) {
+  .root { --graph-w: 28px; --x-notes: var(--x-main); --x-blog: var(--x-main); }
+  .layout { padding: 2.5rem 1rem 3.5rem; }
+  .laneNotes,
+  .laneBlog,
+  .curves { display: none; }
+  .body { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'title title' 'hash meta'; column-gap: 0.875rem; }
+  .headRow .body,
+  .forkRow .body { grid-template-areas: 'title title' 'hash hash'; }
+  .quiet { margin-left: 0.25rem; }
+  .railInner { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* One page-load sequence: the header settles, then the graph draws itself row by row. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes slide { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .intro > * { animation: rise 600ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+  .headRow .nodeRef { animation: pop 420ms var(--ease) 340ms backwards; }
+  .headRow .curves { animation: fade 360ms ease-out 440ms backwards; }
+  .headRow .body { animation: slide 480ms var(--ease) 380ms backwards; }
+  .headRow .lane { transform-origin: top; animation: draw 220ms linear 460ms backwards; }
+
+  .log .lane {
+    transform-origin: top;
+    animation: draw 70ms linear backwards;
+    animation-delay: calc(680ms + var(--i) * 70ms);
+  }
+  .log .node { animation: pop 360ms var(--ease) backwards; animation-delay: calc(720ms + var(--i) * 70ms); }
+  .log .curves { animation: fade 300ms ease-out backwards; animation-delay: calc(700ms + var(--i) * 70ms); }
+  .log .body { animation: slide 520ms var(--ease) backwards; animation-delay: calc(700ms + var(--i) * 70ms); }
+  .railInner { animation: fade 700ms ease-out 520ms backwards; }
+
+  .node { transition: transform 240ms var(--ease); }
+  .title,
+  .quietLink,
+  .forkText a { transition: text-decoration-color 180ms ease, color 180ms ease; }
+  .btnPrimary,
+  .btnSecondary { transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease; }
+}
