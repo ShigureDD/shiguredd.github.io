@@ -1,0 +1,8 @@
+{
+  "label": "Google Analytics 4 (GA4)",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "GA4 data model, tagging setup and BigQuery export."
+  }
+}
