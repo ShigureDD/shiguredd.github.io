@@ -6,61 +6,39 @@ sidebar_position: 7
 
 ## High-Level Architecture
 
+The system has three parts: document ingestion, question answering, and operations and cost control.
+
+### Document ingestion and processing
+
 ```mermaid
-graph TB
-    subgraph "User Interface Layer"
+flowchart TB
+    subgraph "Upload"
         UI[Web Application<br/>React/Vue/Angular]
-    end
-
-    subgraph "API Gateway Layer"
         API[Amazon API Gateway<br/>REST/HTTP API]
-    end
-
-    subgraph "Authentication & Authorization"
         COGNITO[Amazon Cognito<br/>User Pools]
-    end
-
-    subgraph "Upload & Processing Pipeline"
+        LAMBDA_UPLOAD[Lambda Function<br/>Upload Handler]
         S3_UPLOAD[S3 Bucket<br/>PDF Uploads<br/>Lifecycle Policies]
         S3_QUEUE[SQS Queue<br/>Upload Notifications]
-        LAMBDA_UPLOAD[Lambda Function<br/>Upload Handler]
+    end
+
+    subgraph "Orchestration"
         STEP_FUNCTIONS[Step Functions<br/>Orchestration]
+        SQS_DLQ[SQS DLQ<br/>Failed Processing]
     end
 
-    subgraph "PDF Processing"
-        TEXTRACT[Amazon Textract<br/>PDF Text Extraction]
+    subgraph "Processing"
         LAMBDA_EXTRACT[Lambda Function<br/>Text Extraction Handler]
-    end
-
-    subgraph "AI Processing Layer"
-        BEDROCK[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>Summarization]
+        TEXTRACT[Amazon Textract<br/>PDF Text Extraction]
         LAMBDA_SUMMARY[Lambda Function<br/>Summary Generator]
+        BEDROCK[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>Summarization]
         LAMBDA_EMBED[Lambda Function<br/>Embedding Generator]
         BEDROCK_EMBED[Amazon Bedrock<br/>Titan Embeddings<br/>or Cohere Embed]
     end
 
-    subgraph "Storage Layer"
+    subgraph "Storage"
         S3_PROCESSED[S3 Bucket<br/>Processed Documents<br/>IA/Glacier for old]
         DYNAMODB[DynamoDB Table<br/>Document Metadata<br/>GSI for queries]
         OPENSEARCH[Amazon OpenSearch<br/>Vector Store<br/>Embeddings]
-    end
-
-    subgraph "Q&A Layer"
-        LAMBDA_QA[Lambda Function<br/>Q&A Handler]
-        BEDROCK_QA[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>RAG Q&A]
-        LAMBDA_RAG[Lambda Function<br/>RAG Retrieval]
-    end
-
-    subgraph "Monitoring & Cost Optimization"
-        CLOUDWATCH[CloudWatch<br/>Metrics & Logs]
-        COST_EXPLORER[Cost Explorer<br/>Billing Alerts]
-        EVENTBRIDGE[EventBridge<br/>Scheduled Jobs<br/>Cleanup Tasks]
-    end
-
-    subgraph "Cost Control Mechanisms"
-        SQS_DLQ[SQS DLQ<br/>Failed Processing]
-        LAMBDA_RESERVED[Lambda Reserved Concurrency<br/>Cost Limits]
-        BEDROCK_THROTTLE[Bedrock Request Throttling]
     end
 
     UI -->|HTTPS| API
@@ -71,30 +49,54 @@ graph TB
     S3_QUEUE -->|Trigger| STEP_FUNCTIONS
 
     STEP_FUNCTIONS -->|Extract| LAMBDA_EXTRACT
-    LAMBDA_EXTRACT -->|Process| TEXTRACT
-    TEXTRACT -->|Return Text| LAMBDA_EXTRACT
-
     STEP_FUNCTIONS -->|Generate Summary| LAMBDA_SUMMARY
-    LAMBDA_SUMMARY -->|Invoke| BEDROCK
-    BEDROCK -->|Return Summary| LAMBDA_SUMMARY
-
     STEP_FUNCTIONS -->|Generate Embeddings| LAMBDA_EMBED
-    LAMBDA_EMBED -->|Invoke| BEDROCK_EMBED
-    BEDROCK_EMBED -->|Return Embeddings| LAMBDA_EMBED
+    STEP_FUNCTIONS -->|Error| SQS_DLQ
 
+    LAMBDA_EXTRACT <-->|Process / Return Text| TEXTRACT
+    LAMBDA_SUMMARY <-->|Invoke / Return Summary| BEDROCK
+    LAMBDA_EMBED <-->|Invoke / Return Embeddings| BEDROCK_EMBED
+
+    LAMBDA_EXTRACT -->|Store Processed| S3_PROCESSED
     LAMBDA_SUMMARY -->|Store Metadata| DYNAMODB
     LAMBDA_EMBED -->|Store Vectors| OPENSEARCH
-    LAMBDA_EXTRACT -->|Store Processed| S3_PROCESSED
+```
 
+### Question answering (RAG)
+
+```mermaid
+flowchart TB
+    UI[Web Application<br/>React/Vue/Angular]
+    API[Amazon API Gateway<br/>REST/HTTP API]
+    LAMBDA_QA[Lambda Function<br/>Q&A Handler]
+    LAMBDA_RAG[Lambda Function<br/>RAG Retrieval]
+    OPENSEARCH[Amazon OpenSearch<br/>Vector Store<br/>Embeddings]
+    BEDROCK_QA[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>RAG Q&A]
+
+    UI -->|HTTPS| API
     API -->|POST /ask| LAMBDA_QA
     LAMBDA_QA -->|Retrieve Context| LAMBDA_RAG
     LAMBDA_RAG -->|Vector Search| OPENSEARCH
-    LAMBDA_QA -->|Generate Answer| BEDROCK_QA
-    BEDROCK_QA -->|Return Answer| LAMBDA_QA
+    LAMBDA_QA <-->|Generate Answer / Return Answer| BEDROCK_QA
+```
 
-    STEP_FUNCTIONS -->|Error| SQS_DLQ
+### Operations and cost control
 
-    All[All Services] -->|Metrics| CLOUDWATCH
+```mermaid
+flowchart TB
+    All[All Services]
+    CLOUDWATCH[CloudWatch<br/>Metrics & Logs]
+    COST_EXPLORER[Cost Explorer<br/>Billing Alerts]
+    EVENTBRIDGE[EventBridge<br/>Scheduled Jobs<br/>Cleanup Tasks]
+    S3_PROCESSED[S3 Bucket<br/>Processed Documents<br/>IA/Glacier for old]
+
+    subgraph "Cost Control Mechanisms"
+        SQS_DLQ[SQS DLQ<br/>Failed Processing]
+        LAMBDA_RESERVED[Lambda Reserved Concurrency<br/>Cost Limits]
+        BEDROCK_THROTTLE[Bedrock Request Throttling]
+    end
+
+    All -->|Metrics| CLOUDWATCH
     All -->|Cost Tracking| COST_EXPLORER
     EVENTBRIDGE -->|Scheduled| S3_PROCESSED
 ```
