@@ -277,10 +277,19 @@
 [data-theme='dark'] .skillCategory,
 [data-theme='dark'] .timelineContent,
 [data-theme='dark'] .education {
-  background: var(--ifm-color-emphasis-100);
+  background: #161b22;
+  border: 1px solid #262d38;
 }
 
 [data-theme='dark'] .skillCategory:hover,
 [data-theme='dark'] .timelineContent:hover {
-  background: var(--ifm-color-emphasis-200);
+  background: #1c2330;
+}
+
+[data-theme='dark'] .ctaButtons :global(.button--primary) {
+  color: #0e1116;
+}
+
+[data-theme='dark'] .ctaButtons :global(.button--outline):hover {
+  color: #0e1116;
 }
