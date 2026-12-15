@@ -13,8 +13,8 @@
   --sans: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --step-gap: 0.34s;
-  --run-start: 0.55s;
+  --step-gap: 0.2s;
+  --run-start: 0.3s;
 
   /* Keep Infima from re-colouring links and headings inside this page. */
   --ifm-font-family-base: var(--sans);
@@ -66,7 +66,7 @@
 .intro {
   grid-column: 1 / span 5;
   min-width: 0;
-  padding-top: 1.5rem;
+  padding-top: 0.5rem;
 }
 
 .name {
@@ -86,15 +86,9 @@
 
 .summary {
   max-width: 42ch;
-  margin: 0 0 0.75rem;
+  margin: 0 0 1.5rem;
   color: var(--muted);
   font-size: 1.05rem;
-}
-
-.facts {
-  margin: 0 0 1.75rem;
-  color: var(--muted);
-  font-size: 0.95rem;
 }
 
 .ctas {
@@ -162,7 +156,7 @@
 
 .stack {
   max-width: 44ch;
-  margin: 1.75rem 0 0;
+  margin: 1.25rem 0 0;
   color: var(--muted);
   font-size: 0.875rem;
 }
@@ -247,6 +241,7 @@
   grid-template-columns: 9.5rem minmax(0, 1fr);
   align-items: baseline;
   gap: 0.15rem 1rem;
+  min-height: 44px;
   padding: 0.75rem;
   border-radius: 4px;
 }
@@ -348,6 +343,10 @@
   border-top: 1px solid var(--rule);
 }
 
+.sectionList > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .sectionLink,
 .postLink,
 .noteLink {
@@ -414,6 +413,7 @@
 .postLink:focus-visible,
 .noteLink:focus-visible {
   background: var(--tint);
+  outline-offset: -2px;
 }
 
 /* Posts and notes: asymmetric 7/5 split. */
@@ -450,6 +450,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
+  min-height: 44px;
   padding-block: 0.85rem;
 }
 
@@ -503,9 +504,22 @@
     padding-inline: 0.75rem;
   }
 
+  .step {
+    padding-left: 1.75rem;
+  }
+
+  .stepLink {
+    padding: 0.65rem 0.5rem;
+  }
+
   .stepLink,
   .postLink {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .noteLink {
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
   }
 
   .stepSub,

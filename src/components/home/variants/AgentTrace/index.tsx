@@ -87,9 +87,6 @@ function Intro(): ReactNode {
         {owner.role} in {owner.location} with {owner.years} years of experience
       </p>
       <p className={styles.summary}>{owner.summary}</p>
-      <p className={styles.facts}>
-        {totalDocs} notes across {sections.length} sections, plus {posts.length} blog posts.
-      </p>
       <div className={styles.ctas}>
         <Link to="/docs/intro" className={styles.primary}>
           Read the notes
@@ -169,6 +166,9 @@ function Recent(): ReactNode {
           <h2 id="recent-notes" className={styles.h2}>
             Recently updated notes
           </h2>
+          <Link to="/docs/intro" className={styles.textLink}>
+            All notes
+          </Link>
         </div>
         <ul className={styles.list}>
           {notes.slice(0, 7).map((n) => (
