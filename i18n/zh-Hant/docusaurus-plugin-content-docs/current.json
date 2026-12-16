@@ -183,6 +183,18 @@
     "message": "React",
     "description": "The generated-index page title for category 'React' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Reverse Proxy": {
+    "message": "反向代理",
+    "description": "The label for category 'Reverse Proxy' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Reverse Proxy.link.generated-index.title": {
+    "message": "反向代理 (Reverse Proxy)",
+    "description": "The generated-index page title for category 'Reverse Proxy' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Reverse Proxy.link.generated-index.description": {
+    "message": "反向代理筆記：以 nginx 置於應用程式前端，處理路由、TLS、負載平衡、快取及限流。",
+    "description": "The generated-index page description for category 'Reverse Proxy' in sidebar 'docs'"
+  },
   "sidebar.docs.category..NET": {
     "message": ".NET",
     "description": "The label for category '.NET' in sidebar 'docs'"
