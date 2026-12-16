@@ -52,6 +52,7 @@ yarn typecheck             # tsc
 3. **Verify UI changes in a real browser with the Chrome DevTools MCP** (see `.agents/skills/verify-site`).
    - Check desktop (1440px) and mobile (390px), light and dark mode.
    - Check there is no horizontal overflow and no console errors.
+   - For new pages, components or restyling, follow `.agents/skills/frontend-design` (installed with `npx skills add anthropics/skills@frontend-design`, pinned in `skills-lock.json`).
 4. **Conventional commit messages**, for example `feat(docs): add AWS networking notes`, `fix(about): restore outline button borders`.
 
 ## Writing docs
