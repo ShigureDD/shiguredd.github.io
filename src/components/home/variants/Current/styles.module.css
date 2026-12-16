@@ -1,9 +1,12 @@
 /* "Current": the classic Docusaurus home (tinted hero banner + features band), rebuilt on
    Infima and the site's own tokens. Signature: the features band is the docs tree drawn as a
-   build pipeline (one linked stage per section, largest first, fill = share of the largest).
-   Dark (Graphite) is the default; light (Drafting Paper) below, with its own drafting grid. */
+   build pipeline (one linked stage per section, largest first, fill = share of the largest);
+   recent posts echo it as a dated timeline on the same rail and markers.
+   Dark (Graphite) is the default; light (Drafting Paper) below, with its own drafting grid
+   and solid blue markers. */
 
 .root {
+  /* Colour */
   --bg: #0e1116;
   --surface: #161b22;
   --band: #1a2431; /* surface + 7% accent */
@@ -13,8 +16,37 @@
   --accent: #4d9fff;
   --accent-ink: #0e1116;
   --tint: rgba(77, 159, 255, 0.09);
-  --node-bg: var(--bg);
+  --node-bg: var(--surface);
   --node-ink: var(--accent);
+
+  /* Type scale (one scale; mono never below --fs-sm) */
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: 1.75rem;
+  --fs-h1: clamp(2.75rem, 1.8rem + 3.6vw, 4.5rem);
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --gutter: 1.5rem;
+  --panel-pad: 1.5rem;
+  --section-gap: 2.5rem;
+
+  /* Shape */
+  --radius: 8px;
+  --radius-sm: 4px;
+  --radius-xs: 2px;
+
+  /* Motion */
+  --dur-fast: 0.2s;
+  --dur-base: 0.45s;
+  --stagger: 0.05s;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Site fonts, via the site's own Infima variables. */
@@ -34,6 +66,7 @@
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
+  font-size: var(--fs-base);
   line-height: 1.6;
   overflow-x: clip;
 }
@@ -49,26 +82,59 @@
   --accent-ink: #ffffff;
   --tint: rgba(9, 105, 218, 0.07);
   --grid: rgba(9, 105, 218, 0.05);
-  /* Light signature: stage markers print as solid blue drafting tags. */
+  /* Light signature: stage and timeline markers print as solid blue drafting tags. */
   --node-bg: var(--accent);
   --node-ink: #ffffff;
+}
+
+@media (min-width: 768px) {
+  .root {
+    --section-gap: 3rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .root {
+    --section-gap: 3.5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .root {
+    --panel-pad: 1.25rem;
+  }
 }
 
 .root a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
+/* One side gutter at every width. */
 .root .wrap {
   max-width: 1240px;
+  padding-inline: var(--gutter);
+}
+
+/* Main content groups sit on a surface panel. */
+.panel {
+  min-width: 0;
+  padding: var(--panel-pad);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-base);
 }
 
 /* ---------- Hero banner: tinted band, left-aligned 7/12 intro + 4/12 results ---------- */
 
 .hero {
   background-color: var(--band);
-  border-bottom: 1px solid var(--rule);
 }
 
 /* Light signature: Drafting Paper gets a faint 24px drafting grid behind the hero. */
@@ -77,15 +143,14 @@
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 24px 24px;
-  border-bottom-color: var(--accent);
 }
 
 .heroGrid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: 2rem;
+  column-gap: var(--space-6);
   align-items: start;
-  padding-block: clamp(3rem, 7vw, 5rem) clamp(2.5rem, 5vw, 3.5rem);
+  padding-block: calc(var(--section-gap) * 1.5) var(--section-gap);
 }
 
 .intro {
@@ -96,11 +161,11 @@
 .eyebrow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.5rem;
-  margin: 0 0 1rem;
+  gap: 0 var(--space-2);
+  margin: 0 0 var(--space-4);
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .handle {
@@ -109,10 +174,10 @@
 }
 
 .name {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-3);
   color: var(--ink);
   font-family: var(--display);
-  font-size: clamp(2.75rem, 1.8rem + 3.6vw, 4.5rem);
+  font-size: var(--fs-h1);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -123,26 +188,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0;
-  margin: 0 0 1.1rem;
-  font-size: 1.2rem;
+  gap: var(--space-1) 0;
+  margin: 0 0 var(--space-4);
+  font-size: var(--fs-md);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .dot {
   width: 4px;
   height: 4px;
-  margin-inline: 0.7rem;
+  margin-inline: var(--space-3);
   border-radius: 50%;
   background: var(--muted);
 }
 
 .summary {
   max-width: 46ch;
-  margin: 0 0 1.75rem;
+  margin: 0 0 var(--space-6);
   color: var(--muted);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   line-height: 1.6;
 }
 
@@ -151,26 +216,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .ctaLinks {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 0 1.5rem;
-  margin-left: 0.75rem;
+  gap: 0 var(--space-5);
+  margin-left: var(--space-3);
 }
 
-/* Infima .button look (site radius and weight), with this page's tokens. */
+/* Infima .button look, with this page's tokens; both buttons share one height. */
 .root .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 0 1.4rem;
+  padding: 0 var(--space-5);
   border: 1px solid transparent;
-  border-radius: 6px;
-  font-size: 1.05rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -191,6 +256,7 @@
   border-color: color-mix(in srgb, var(--accent) 85%, var(--ink));
 }
 
+/* Control-defining outline (muted on band: 6.21 dark, 5.98 light). */
 .root a.btnSecondary,
 .root a.btnSecondary:hover {
   background-color: transparent;
@@ -216,6 +282,7 @@
   align-items: center;
   min-height: 44px;
   color: var(--ink);
+  font-size: var(--fs-base);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: var(--muted);
@@ -229,25 +296,26 @@
   text-decoration-thickness: 2px;
 }
 
-/* Results: a real heading and numerals on an accent rule, but below the h1 in weight. */
+/* Results: a real heading and numerals on an accent rule, below the h1 in weight. */
 .results {
   grid-column: 9 / span 4;
   min-width: 0;
-  padding-top: 0.25rem;
+  padding-top: var(--space-1);
 }
 
 .resultsTitle {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-3);
   color: var(--ink);
   font-family: var(--display);
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 600;
   line-height: 1.3;
 }
 
 .statList,
 .stages,
-.list {
+.list,
+.timeline {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -255,7 +323,7 @@
 
 .statList {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .statLink {
@@ -263,9 +331,9 @@
   flex-direction: column;
   justify-content: center;
   min-height: 44px;
-  padding: 0.35rem 0.75rem 0.45rem 0.9rem;
+  padding: var(--space-1) var(--space-3) var(--space-2) var(--space-4);
   border-left: 2px solid var(--accent);
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
 .statLink:hover {
@@ -276,10 +344,11 @@
   outline-offset: 2px;
 }
 
+/* Value : unit = 1.75rem : 0.875rem = 2 : 1. */
 .statValue {
   color: var(--ink);
   font-family: var(--display);
-  font-size: 1.75rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -289,15 +358,15 @@
 .statUnit {
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   letter-spacing: 0;
 }
 
 .statLabel {
   color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.4;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -309,26 +378,22 @@
   text-underline-offset: 5px;
 }
 
-/* ---------- Features band = the pipeline (signature) ---------- */
-
-.band {
-  padding-block: clamp(2.5rem, 5vw, 3.75rem);
-}
+/* ---------- Section heads ---------- */
 
 .bandHead {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.25rem 1.5rem;
-  margin-bottom: 1.25rem;
+  gap: var(--space-1) var(--space-5);
+  margin-bottom: var(--space-4);
 }
 
 .h2 {
   margin: 0;
   color: var(--ink);
   font-family: var(--display);
-  font-size: 1.6rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.015em;
@@ -338,20 +403,27 @@
   margin: 0;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
+}
+
+/* ---------- Features band = the pipeline (signature), on a surface panel ---------- */
+
+.band {
+  padding-top: var(--section-gap);
 }
 
 /* Base (<= 1099px): a vertical pipeline. Rail on the left, one stage per row. */
 .stages {
   position: relative;
   display: grid;
+  row-gap: var(--space-4);
 }
 
 .stages::before {
   content: '';
   position: absolute;
-  top: 1rem;
-  bottom: 1.5rem;
+  top: var(--space-4);
+  bottom: var(--space-5);
   left: 1.125rem;
   width: 1px;
   background: var(--rule);
@@ -365,10 +437,9 @@
     'node head'
     '.    blurb'
     '.    topics';
-  column-gap: 0.875rem;
+  column-gap: var(--space-4);
   align-items: start;
   min-width: 0;
-  padding-bottom: 1rem;
 }
 
 .node {
@@ -380,13 +451,13 @@
   justify-self: center;
   min-width: 2.25rem;
   height: 1.75rem;
-  margin-top: 0.55rem;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent); /* marker outline, not a separator */
   background: var(--node-bg);
   color: var(--node-ink);
   font-family: var(--mono);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -404,12 +475,12 @@
     'label count'
     'seg   seg';
   align-items: baseline;
-  column-gap: 0.75rem;
-  row-gap: 0.4rem;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
   min-height: 44px;
-  margin-inline: -0.5rem;
-  padding: 0.5rem 0.5rem 0.55rem;
-  border-radius: 4px;
+  margin-inline: calc(var(--space-2) * -1);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
   color: var(--ink);
 }
 
@@ -425,7 +496,7 @@
   grid-area: label;
   min-width: 0;
   font-family: var(--display);
-  font-size: 1.2rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -443,7 +514,7 @@
   grid-area: count;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -455,7 +526,7 @@
   position: relative;
   display: block;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--rule);
   overflow: hidden;
 }
@@ -465,7 +536,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--share, 1) * 100%);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--accent);
   transform-origin: left center;
 }
@@ -473,9 +544,9 @@
 .stageBlurb {
   grid-area: blurb;
   min-width: 0;
-  margin: 0.2rem 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   line-height: 1.5;
 }
 
@@ -486,30 +557,27 @@
 .topics {
   grid-area: topics;
   min-width: 0;
-  margin: 0.2rem 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .topicsLabel {
   font-weight: 600;
 }
 
-/* Desktop (>= 1100px): the pipeline runs left to right; the lead stage gets the wide column. */
+/* Desktop (>= 1100px): lead stage in a wide column, then three stages per row, wrapping.
+   Each stage carries its own rail segment, so the pipeline reads left to right. */
 @media (min-width: 1100px) {
   .stages {
-    grid-template-columns: minmax(0, 1.75fr) repeat(6, minmax(0, 1fr));
-    column-gap: 1.25rem;
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
   }
 
   .stages::before {
-    top: 0.875rem;
-    bottom: auto;
-    left: 0;
-    right: 0;
-    width: auto;
-    height: 1px;
+    content: none;
   }
 
   .stage {
@@ -519,12 +587,26 @@
       'head'
       'blurb'
       'topics';
-    padding-bottom: 0;
+    align-content: start;
+  }
+
+  .stage::before {
+    content: '';
+    position: absolute;
+    top: 0.875rem;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  .stageLead {
+    grid-row: span 2;
   }
 
   .node {
     justify-self: start;
-    margin: 0 0 0.75rem;
+    margin: 0 0 var(--space-3);
   }
 
   .stageLink {
@@ -533,15 +615,15 @@
       'seg'
       'label'
       'count';
-    row-gap: 0.3rem;
+    row-gap: var(--space-1);
   }
 
   .seg {
-    margin-bottom: 0.3rem;
+    margin-bottom: var(--space-1);
   }
 
   .stageLead .stageLabel {
-    font-size: 1.6rem;
+    font-size: var(--fs-xl);
     letter-spacing: -0.015em;
   }
 
@@ -550,22 +632,18 @@
   }
 
   .stageLead .stageBlurb {
-    font-size: 1.05rem;
+    font-size: var(--fs-md);
   }
 }
 
-/* ---------- Notes (6) then posts (4) ---------- */
+/* ---------- Notes (6) and posts (4): two panels, list vs dated timeline ---------- */
 
 .lower {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 3rem 4rem;
-  padding-block: clamp(2.5rem, 5vw, 3.5rem) clamp(3.5rem, 7vw, 5rem);
-  border-top: 1px solid var(--rule);
-}
-
-.list > li {
-  border-top: 1px solid var(--rule);
+  align-items: start;
+  gap: var(--space-5);
+  padding-block: var(--section-gap);
 }
 
 .noteRow {
@@ -573,16 +651,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 1rem;
-  padding-block: 0.25rem;
-}
-
-.postRow {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0 1.25rem;
-  padding-block: 0.25rem 0.6rem;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-1);
 }
 
 .rowLink {
@@ -591,8 +661,9 @@
   min-width: 0;
   min-height: 44px;
   color: var(--ink);
+  font-size: var(--fs-base);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -604,21 +675,55 @@
   text-underline-offset: 4px;
 }
 
-.meta,
-.tags {
+.meta {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-.tags {
-  grid-column: 2;
+/* Timeline: the pipeline's rail, turned vertical, with one marker per dated post. */
+.timeline {
+  position: relative;
+  display: grid;
+  row-gap: var(--space-3);
+  padding-left: var(--space-6);
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  left: 5px;
+  width: 1px;
+  background: var(--rule);
+}
+
+.event {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.tick {
+  position: absolute;
+  top: 0.4rem;
+  left: calc(var(--space-6) * -1);
+  width: 11px;
+  height: 11px;
+  border-radius: var(--radius-xs);
+  border: 2px solid var(--accent); /* marker outline, not a separator */
+  background: var(--node-bg);
 }
 
 .date {
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -636,16 +741,12 @@
   }
 
   .results {
-    margin-top: 2.25rem;
+    margin-top: var(--space-6);
   }
 
   .statList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem 2rem;
-  }
-
-  .lower {
-    gap: 3rem 2.5rem;
+    gap: var(--space-3) var(--space-5);
   }
 }
 
@@ -656,29 +757,19 @@
     grid-template-areas:
       'node head blurb'
       'node head topics';
-    column-gap: 1.25rem;
-    padding-bottom: 1.25rem;
+    column-gap: var(--space-5);
   }
 
   .stageBlurb {
-    margin-top: 0.5rem;
+    margin-top: var(--space-2);
   }
 }
 
 /* ---------- Mobile (<= 767px, checked at 390px) ---------- */
 
 @media (max-width: 767px) {
-  .lower,
-  .postRow {
+  .lower {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tags {
-    grid-column: 1;
-  }
-
-  .role {
-    font-size: 1.1rem;
   }
 
   .ctaLinks {
@@ -686,29 +777,13 @@
     margin-left: 0;
   }
 
-  /* Two proof points only, so the sections arrive soon after the hero. */
-  .results {
-    margin-top: 1.75rem;
-  }
-
+  /* All four results, as a compact 2 x 2 grid. */
   .statList {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
+    gap: var(--space-3) var(--space-4);
   }
 
-  .statList > li:nth-child(even) {
-    display: none;
-  }
-
-  .statValue {
-    font-size: 1.5rem;
-  }
-
-  /* Topics as one truncated line. */
-  .topics {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .statLink {
+    padding-left: var(--space-3);
   }
 }
 
@@ -718,21 +793,21 @@
   }
 }
 
-/* ---------- Motion: one short entrance (<= ~1s total), all gated ---------- */
+/* ---------- Motion: one named system, transform only, <= ~1s total, all gated ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
   .intro {
-    animation: rise 0.5s var(--ease) both;
+    animation: rise var(--dur-base) var(--ease) both;
   }
 
   .results {
-    animation: rise 0.5s var(--ease) 0.08s both;
+    animation: rise var(--dur-base) var(--ease) var(--stagger) both;
   }
 
   /* Stage bars fill in pipeline order: 0.2s + 6 x 0.05s + 0.45s = 0.95s. */
   .seg::after {
-    animation: fill 0.45s var(--ease) both;
-    animation-delay: calc(0.2s + var(--i, 0) * 0.05s);
+    animation: fill var(--dur-base) var(--ease) both;
+    animation-delay: calc(var(--dur-fast) + var(--i, 0) * var(--stagger));
   }
 
   .root .btn,
@@ -740,8 +815,8 @@
   .statLink,
   .stageLink,
   .rowLink {
-    transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease),
-      text-decoration-color 0.2s var(--ease);
+    transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+      text-decoration-color var(--dur-fast) var(--ease);
   }
 
   .root a.btn:active {
@@ -750,12 +825,10 @@
 
   @keyframes rise {
     from {
-      opacity: 0;
       transform: translateY(10px);
     }
 
     to {
-      opacity: 1;
       transform: none;
     }
   }

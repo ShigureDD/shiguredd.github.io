@@ -52,6 +52,7 @@ function TrunkGraph({
 }
 
 function Branches(): ReactNode {
+  if (branches.length === 0) return null;
   return (
     <section className={styles.branchesPanel} aria-labelledby="gg-branches">
       <h2 id="gg-branches" className={styles.sectionHeading}>
@@ -101,12 +102,13 @@ function Branches(): ReactNode {
 }
 
 function History(): ReactNode {
+  if (timeline.length === 0) return null;
   return (
-    <section className={styles.history} aria-labelledby="gg-history">
-      <h2 id="gg-history" className={styles.sectionHeading}>
+    <section className={`${styles.card} ${styles.history}`} aria-labelledby="gg-history">
+      <h2 id="gg-history" className={styles.railHeading}>
         Recent posts
       </h2>
-      <p className={styles.lede}>The latest writing from the blog, newest first.</p>
+      <p className={styles.railNote}>The latest writing from the blog, newest first.</p>
       <ol className={styles.log}>
         {timeline.map((p, i) => (
           <li key={p.to} className={styles.row} style={step(i)}>
@@ -173,38 +175,44 @@ export default function GitGraph(): ReactNode {
 
         <Branches />
 
-        <aside className={styles.rail} aria-label="Results and stack">
-          <section aria-labelledby="gg-results">
-            <h2 id="gg-results" className={styles.railHeading}>
-              Results
-            </h2>
-            <p className={styles.railNote}>From the About page; each links to the note behind it.</p>
-            <ul className={styles.results}>
-              {stats.map((s) => (
-                <li key={s.label}>
-                  <Link className={styles.result} to={s.to}>
-                    <span className={styles.resultValue}>
-                      {s.value}
-                      {s.unit && <span className={styles.unit}> {s.unit}</span>}
-                    </span>
-                    <span className={styles.resultLabel}>{s.label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {(stats.length > 0 || stack.length > 0) && (
+          <aside className={styles.rail} aria-label="Results and stack">
+            {stats.length > 0 && (
+              <section className={styles.card} aria-labelledby="gg-results">
+                <h2 id="gg-results" className={styles.railHeading}>
+                  Results
+                </h2>
+                <p className={styles.railNote}>From the About page; each links to the note behind it.</p>
+                <ul className={styles.results}>
+                  {stats.map((s) => (
+                    <li key={s.label}>
+                      <Link className={styles.result} to={s.to}>
+                        <span className={styles.resultValue}>
+                          {s.value}
+                          {s.unit && <span className={styles.unit}> {s.unit}</span>}
+                        </span>
+                        <span className={styles.resultLabel}>{s.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-          <section className={styles.railBlock} aria-labelledby="gg-stack">
-            <h2 id="gg-stack" className={styles.railHeading}>
-              Stack
-            </h2>
-            <ul className={styles.stack}>
-              {stack.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </section>
-        </aside>
+            {stack.length > 0 && (
+              <section className={styles.card} aria-labelledby="gg-stack">
+                <h2 id="gg-stack" className={styles.railHeading}>
+                  Stack
+                </h2>
+                <ul className={styles.stack}>
+                  {stack.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+        )}
 
         <History />
       </div>

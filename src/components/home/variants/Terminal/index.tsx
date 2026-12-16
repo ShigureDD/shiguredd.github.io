@@ -24,7 +24,7 @@ const sessionStats = stats.slice(0, 2);
 const introStats = stats.slice(2);
 
 /** Session order: sections first, then results, then blog posts. */
-const blocks = [
+const allBlocks = [
   {id: 'term-ls', jump: 'sections', heading: 'Notes by section', cmd: ['ls', '-l', 'notes/']},
   {id: 'term-cat', jump: 'results', heading: 'Results', cmd: ['cat', 'results.txt']},
   {
@@ -34,6 +34,12 @@ const blocks = [
     cmd: ['git', 'log', '--oneline', `-${LOG_LENGTH}`, 'blog/'],
   },
 ] as const;
+
+/** `ls` and `git log` print their own empty output ("total 0", "fatal: ..."); the results block is
+    skipped entirely when there are no stats, so its jump link and anchor go with it. */
+const blocks = allBlocks.filter((b) => b.id !== 'term-cat' || sessionStats.length > 0);
+const [ls, cat, log] = allBlocks;
+const recentPosts = posts.slice(0, LOG_LENGTH);
 
 /** 'AI Agents' -> 'ai-agents', '.NET' -> 'net' */
 function slugify(label: string): string {
@@ -62,7 +68,7 @@ function Prompt({cmd, style}: {cmd?: readonly string[]; style: Step}): ReactNode
         <span className={styles.userHost}>
           {user}@{host}:
         </span>
-        <span className={styles.cwd}>~</span>
+        <span>~</span>
         <span className={styles.dollar}>$</span>
       </span>
       {cmd ? (
@@ -99,7 +105,6 @@ export default function Terminal(): ReactNode {
   blocks.forEach((b) => brokenLinks.collectAnchor(b.id));
 
   const step = stagger();
-  const [ls, cat, log] = blocks;
   const recentNotes = notes.slice(0, VISIBLE_NOTES);
 
   return (
@@ -130,9 +135,13 @@ export default function Terminal(): ReactNode {
             <div className={styles.ctaButtons}>
               <Link className={styles.primary} to="/docs/intro">
                 Read the notes
-                <span className={styles.srOnly}>, </span>
-                <span className={styles.primaryCount}>{totalDocs}</span>
-                <span className={styles.srOnly}> docs</span>
+                {totalDocs > 0 && (
+                  <>
+                    <span className={styles.srOnly}>, </span>
+                    <span className={styles.primaryCount}>{totalDocs}</span>
+                    <span className={styles.srOnly}> docs</span>
+                  </>
+                )}
               </Link>
               <Link className={styles.secondary} to="/blog">
                 Read the blog
@@ -143,22 +152,24 @@ export default function Terminal(): ReactNode {
                 <Link to="/about">About me</Link>
               </li>
               <li>
-                <Link to={owner.github}>GitHub</Link>
+                <Link to={owner.github}>GitHub ({owner.handle})</Link>
               </li>
             </ul>
           </div>
 
-          <ul className={styles.proof} style={step()}>
-            {introStats.map((s) => (
-              <li key={s.label}>
-                <Link to={s.to} className={styles.stat}>
-                  <span className={styles.statValue}>{s.value}</span>
-                  <span className={styles.statUnit}>{s.unit}</span>
-                  <span className={styles.statLabel}>{s.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {introStats.length > 0 && (
+            <ul className={styles.proof} style={step()}>
+              {introStats.map((s) => (
+                <li key={s.label}>
+                  <Link to={s.to} className={styles.stat}>
+                    <span className={styles.statValue}>{s.value}</span>
+                    <span className={styles.statUnit}>{s.unit}</span>
+                    <span className={styles.statLabel}>{s.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </header>
 
         <section className={styles.window} aria-labelledby="term-session-heading" style={step()}>
@@ -194,7 +205,12 @@ export default function Terminal(): ReactNode {
               <BlockHead style={step()}>{ls.heading}</BlockHead>
               <Prompt cmd={ls.cmd} style={step()} />
               <div className={styles.out} style={step()}>
-                <p className={styles.total}>total {totalDocs} docs</p>
+                {sections.length === 0 ? (
+                  <p className={styles.total}>total 0</p>
+                ) : (
+                  <p className={styles.total}>total {totalDocs} docs</p>
+                )}
+                {sections.length > 0 && (
                 <ul className={styles.ls}>
                   {sections.map((s) => (
                     <li key={s.key} className={styles.lsRow}>
@@ -215,9 +231,11 @@ export default function Terminal(): ReactNode {
                     </li>
                   ))}
                 </ul>
+                )}
               </div>
             </div>
 
+            {sessionStats.length > 0 && (
             <div id={cat.id} className={styles.block}>
               <BlockHead style={step()}>{cat.heading}</BlockHead>
               <Prompt cmd={cat.cmd} style={step()} />
@@ -233,12 +251,18 @@ export default function Terminal(): ReactNode {
                 ))}
               </ul>
             </div>
+            )}
 
             <div id={log.id} className={styles.block}>
               <BlockHead style={step()}>{log.heading}</BlockHead>
               <Prompt cmd={log.cmd} style={step()} />
+              {recentPosts.length === 0 ? (
+                <p className={`${styles.out} ${styles.total}`} style={step()}>
+                  fatal: no commits yet
+                </p>
+              ) : (
               <ol className={`${styles.out} ${styles.log}`} style={step()}>
-                {posts.slice(0, LOG_LENGTH).map((p) => {
+                {recentPosts.map((p) => {
                   const d = splitDate(p.date);
                   return (
                     <li key={p.to}>
@@ -253,16 +277,22 @@ export default function Terminal(): ReactNode {
                   );
                 })}
               </ol>
+              )}
             </div>
 
             <Prompt style={step()} />
           </div>
         </section>
 
+        {recentNotes.length > 0 && (
         <section className={styles.notes} aria-labelledby="terminal-notes-heading">
           <div className={styles.notesHead}>
             <h2 id="terminal-notes-heading">Recently updated notes</h2>
-            <p>The {recentNotes.length} most recently updated, newest first.</p>
+            <p>
+              {recentNotes.length === 1
+                ? 'The most recently updated note.'
+                : `The ${recentNotes.length} most recently updated, newest first.`}
+            </p>
             <Link className={styles.allNotes} to="/docs/intro">
               All notes
             </Link>
@@ -278,6 +308,7 @@ export default function Terminal(): ReactNode {
             ))}
           </ul>
         </section>
+        )}
       </div>
     </main>
   );

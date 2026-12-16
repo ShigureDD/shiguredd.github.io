@@ -11,8 +11,8 @@ type Step = {
   detail: string;
 };
 
-function noteBySlug(slug: string): Note {
-  return notes.find((n) => n.to.endsWith(`/${slug}`)) ?? notes[0];
+function noteBySlug(slug: string): Note | undefined {
+  return notes.find((n) => n.to.endsWith(`/${slug}`));
 }
 
 // The detail line under a step: the About-page results that note explains, else its section.
@@ -24,26 +24,28 @@ function detailFor(note: Note): string {
   return results.map((s) => [s.value, s.unit, s.label].filter(Boolean).join(' ')).join('; ');
 }
 
-function step(verb: string, arg: string, slug: string): Step {
-  const note = noteBySlug(slug);
-  return {verb, arg, note, detail: detailFor(note)};
-}
-
 // A reading path: one real note per step, in the order they build on each other.
-const steps: Step[] = [
-  step('read', 'spec', 'spec-driven-development'),
-  step('call', 'mcp', 'model-context-protocol'),
-  step('load', 'skills', 'agent-skills'),
-  step('apply', 'terraform', 'terraform-agent-skills'),
-  step('test', 'k6 on ecs', 'k6-load-testing-on-ecs'),
-  step('migrate', 'mongodb', 'mongodb-to-documentdb-migration'),
+// Steps whose note is missing from data.ts are dropped rather than guessed.
+const plan: Array<[verb: string, arg: string, slug: string]> = [
+  ['read', 'spec', 'spec-driven-development'],
+  ['call', 'mcp', 'model-context-protocol'],
+  ['load', 'skills', 'agent-skills'],
+  ['apply', 'terraform', 'terraform-agent-skills'],
+  ['test', 'k6 on ecs', 'k6-load-testing-on-ecs'],
+  ['migrate', 'mongodb', 'mongodb-to-documentdb-migration'],
 ];
 
+const steps: Step[] = plan.flatMap(([verb, arg, slug]) => {
+  const note = noteBySlug(slug);
+  return note ? [{verb, arg, note, detail: detailFor(note)}] : [];
+});
+
 const pathNotes = new Set(steps.map((s) => s.note.to));
+// Recently updated notes not already on the path, grouped under their section below.
 const moreNotes = notes.filter((n) => !pathNotes.has(n.to));
 const recentPosts = posts.slice(0, 4);
 const tracedSections = Array.from(new Set(steps.map((s) => s.note.section)));
-const maxDocs = Math.max(...sections.map((s) => s.docs));
+const maxDocs = sections.length > 0 ? Math.max(...sections.map((s) => s.docs)) : 0;
 const runId = `run ${owner.handle.toLowerCase()}/notes`;
 
 function listJoin(items: string[]): string {
@@ -51,11 +53,16 @@ function listJoin(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-function docCount(n: number): string {
-  return `${n} ${n === 1 ? 'doc' : 'docs'}`;
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function barWidth(docs: number): string {
+  return maxDocs > 0 ? `${(docs / maxDocs) * 100}%` : '0%';
 }
 
 function RunPanel(): ReactNode {
+  if (steps.length === 0) return null;
   return (
     <section className={styles.run} aria-labelledby="agent-run-title" style={{'--n': steps.length} as CSSProperties}>
       <header className={styles.runHead}>
@@ -91,7 +98,7 @@ function RunPanel(): ReactNode {
       </ol>
       <p className={styles.runEnd}>
         <span className={styles.dot} aria-hidden="true" />
-        {steps.length} notes across {listJoin(tracedSections)}
+        {plural(steps.length, 'note', 'notes')} across {listJoin(tracedSections)}
       </p>
     </section>
   );
@@ -128,34 +135,56 @@ function Intro(): ReactNode {
 }
 
 function SectionList(): ReactNode {
+  if (sections.length === 0) return null;
   return (
     <section className={styles.block} aria-labelledby="notes-by-section">
       <div className={styles.blockHead}>
         <h2 id="notes-by-section" className={styles.h2}>
           Notes by section
         </h2>
-        <p className={styles.headNote}>
-          {totalDocs} docs in {sections.length} sections, bar length is doc count
-        </p>
+        <Link to="/docs/intro" className={styles.textLink}>
+          All notes
+        </Link>
       </div>
+      <p className={styles.headNote}>
+        {plural(totalDocs, 'doc', 'docs')} in {plural(sections.length, 'section', 'sections')}, bar length is doc count
+      </p>
       <ul className={styles.spans}>
         {sections.map((s) => {
           const blurbId = `agent-section-${s.key}-blurb`;
+          const newId = `agent-section-${s.key}-new`;
+          const recent = moreNotes.filter((n) => n.section === s.label);
           return (
             <li key={s.key} className={styles.span}>
               <h3 className={styles.sectionName}>
                 <Link to={s.to} className={styles.sectionLink} aria-describedby={blurbId}>
                   <span className={styles.sectionLabel}>{s.label}</span>
                   <span className={styles.bar} aria-hidden="true">
-                    <span className={styles.barFill} style={{'--w': `${(s.docs / maxDocs) * 100}%`} as CSSProperties} />
+                    <span className={styles.barFill} style={{'--w': barWidth(s.docs)} as CSSProperties} />
                   </span>
-                  <span className={styles.count}>{docCount(s.docs)}</span>
+                  <span className={styles.count}>{plural(s.docs, 'doc', 'docs')}</span>
                 </Link>
               </h3>
               <p id={blurbId} className={styles.blurb}>
                 {s.blurb}
               </p>
-              <p className={styles.topics}>{s.topics.join(' / ')}</p>
+              {s.topics.length > 0 && <p className={styles.topics}>{s.topics.join(' / ')}</p>}
+              {recent.length > 0 && (
+                <div className={styles.sectionNotes}>
+                  <span id={newId} className={styles.sectionNotesLabel}>
+                    recently updated
+                  </span>
+                  <ul className={styles.noteList} aria-labelledby={newId}>
+                    {recent.map((n) => (
+                      <li key={n.to}>
+                        <Link to={n.to} className={styles.noteLink}>
+                          {n.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           );
         })}
@@ -164,38 +193,20 @@ function SectionList(): ReactNode {
   );
 }
 
-function Recent(): ReactNode {
+function RecentPosts(): ReactNode {
   return (
-    <div className={styles.lower}>
-      <section aria-labelledby="more-notes">
-        <div className={styles.blockHead}>
-          <h2 id="more-notes" className={styles.h2}>
-            More recent notes
-          </h2>
-          <Link to="/docs/intro" className={styles.textLink}>
-            All notes
-          </Link>
-        </div>
-        <ul className={styles.list}>
-          {moreNotes.map((n) => (
-            <li key={n.to}>
-              <Link to={n.to} className={styles.noteLink}>
-                <span className={styles.noteTitle}>{n.title}</span>
-                <span className={styles.noteSection}>{n.section}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section aria-labelledby="recent-posts">
-        <div className={styles.blockHead}>
-          <h2 id="recent-posts" className={styles.h2}>
-            Recent posts
-          </h2>
+    <section className={styles.panel} aria-labelledby="recent-posts">
+      <div className={styles.blockHead}>
+        <h2 id="recent-posts" className={styles.h2}>
+          Recent posts
+        </h2>
+        {recentPosts.length > 0 && (
           <Link to="/blog" className={styles.textLink}>
             All posts
           </Link>
-        </div>
+        )}
+      </div>
+      {recentPosts.length > 0 ? (
         <ol className={styles.list}>
           {recentPosts.map((p) => (
             <li key={p.to}>
@@ -204,22 +215,27 @@ function Recent(): ReactNode {
                   {formatDate(p.date)}
                 </time>
                 <span className={styles.postTitle}>{p.title}</span>
-                <span className={styles.tags}>{p.tags.join(', ')}</span>
+                {p.tags.length > 0 && <span className={styles.tags}>{p.tags.join(', ')}</span>}
               </Link>
             </li>
           ))}
         </ol>
-      </section>
-    </div>
+      ) : (
+        <p className={styles.empty}>No posts yet.</p>
+      )}
+    </section>
   );
 }
 
 function Stack(): ReactNode {
+  if (stack.length === 0) return null;
   return (
-    <section className={styles.stackBlock} aria-labelledby="agent-stack">
-      <h2 id="agent-stack" className={styles.h2}>
-        Stack
-      </h2>
+    <section className={`${styles.panel} ${styles.stackBlock}`} aria-labelledby="agent-stack">
+      <div className={styles.blockHead}>
+        <h2 id="agent-stack" className={styles.h2}>
+          Stack
+        </h2>
+      </div>
       <ul className={styles.chips}>
         {stack.map((t) => (
           <li key={t} className={styles.chip}>
@@ -240,8 +256,10 @@ export default function AgentTrace(): ReactNode {
           <RunPanel />
         </div>
         <SectionList />
-        <Recent />
-        <Stack />
+        <div className={styles.lower}>
+          <RecentPosts />
+          <Stack />
+        </div>
       </div>
     </main>
   );

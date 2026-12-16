@@ -9,18 +9,21 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Parts are numbered by size: item 1 is the largest section and forms the base of the tower.
 const parts = [...sections].sort((a, b) => b.docs - a.docs).map((s, i) => ({...s, no: i + 1}));
-const count = parts.length;
-const maxDocs = parts[0].docs;
+const maxDocs = parts.reduce((m, p) => Math.max(m, p.docs), 0);
 // Drawn top-down: the smallest part sits on top, item 1 rests on the ground line.
-const tower = [...parts].reverse().map((p, j) => ({
-  ...p,
-  ratio: (p.docs / maxDocs).toFixed(4), // block width is proportional to the note count
-  rise: count - 1 - j, // the base block is drawn first
-}));
+const tower =
+  maxDocs > 0
+    ? [...parts].reverse().map((p, j) => ({
+        ...p,
+        ratio: (p.docs / maxDocs).toFixed(4), // block width is proportional to the note count
+        rise: parts.length - 1 - j, // the base block is drawn first
+      }))
+    : [];
 
+const recentNotes = notes.slice(0, 5);
 const recentPosts = posts.slice(0, 4);
-const latest = posts[0];
-const latestDate = formatDate(latest.date);
+const latest = posts.length > 0 ? posts[0] : undefined;
+const latestDate = latest ? formatDate(latest.date) : undefined;
 
 function Arrow({className}: {className?: string}): ReactNode {
   return (
@@ -68,7 +71,7 @@ function Head(): ReactNode {
           <Link to="/blog" className={styles.secondary}>
             <span className={styles.ctaText}>
               <span className={styles.ctaMain}>Read the blog</span>
-              <span className={styles.ctaSub}>Latest post {latestDate}</span>
+              {latestDate ? <span className={styles.ctaSub}>Latest post {latestDate}</span> : null}
             </span>
           </Link>
         </div>
@@ -90,8 +93,10 @@ function Head(): ReactNode {
 /**
  * Elevation: one block per section, its width is the note count. Each row is the single link
  * to its section; the parts list further down adds what each section covers.
+ * Hidden entirely when there are no sections (nothing to draw).
  */
 function Elevation(): ReactNode {
+  if (tower.length === 0) return null;
   return (
     <section className={styles.drawing} aria-labelledby="bp-sections">
       <div className={styles.sectionHead}>
@@ -138,24 +143,29 @@ function RecentNotes(): ReactNode {
           All notes
         </Link>
       </div>
-      <ul className={styles.noteList}>
-        {notes.slice(0, 5).map((note) => (
-          <li key={note.to}>
-            <Link to={note.to} className={styles.noteLink}>
-              <span className={styles.noteTitle}>{note.title}</span>
-              <span className={styles.noteSection}>{note.section}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {recentNotes.length > 0 ? (
+        <ul className={styles.rowList}>
+          {recentNotes.map((note) => (
+            <li key={note.to}>
+              <Link to={note.to} className={styles.noteLink}>
+                <span className={styles.noteTitle}>{note.title}</span>
+                <span className={styles.noteSection}>{note.section}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.empty}>No notes yet.</p>
+      )}
     </section>
   );
 }
 
 /* Explicit table roles keep the semantics when the rows are restyled as grids on phones. */
 function PartsList(): ReactNode {
+  if (parts.length === 0) return null;
   return (
-    <section aria-labelledby="bp-parts">
+    <section className={styles.panel} aria-labelledby="bp-parts">
       <div className={styles.sectionHead}>
         <h2 id="bp-parts" className={styles.h2}>
           What each section covers <span className={styles.sub}>(parts list)</span>
@@ -201,84 +211,86 @@ function PartsList(): ReactNode {
   );
 }
 
+/** Revision history as a list of post links: title first, then date and tags. */
 function RecentPosts(): ReactNode {
   return (
-    <section aria-labelledby="bp-revs">
+    <section className={styles.panel} aria-labelledby="bp-revs">
       <div className={styles.sectionHead}>
         <h2 id="bp-revs" className={styles.h2}>
           Recent posts <span className={styles.sub}>(revision history)</span>
         </h2>
-        <Link to="/blog" className={styles.more}>
-          All posts
-        </Link>
+        {recentPosts.length > 0 ? (
+          <Link to="/blog" className={styles.more}>
+            All posts
+          </Link>
+        ) : null}
       </div>
-      <table role="table" className={`${styles.table} ${styles.revs}`} aria-labelledby="bp-revs">
-        <thead role="rowgroup" className={styles.thead}>
-          <tr role="row">
-            <th role="columnheader" scope="col">
-              Date
-            </th>
-            <th role="columnheader" scope="col">
-              Post
-            </th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
+      {recentPosts.length > 0 ? (
+        <ol className={styles.rowList}>
           {recentPosts.map((post) => (
-            <tr role="row" key={post.to}>
-              <td role="cell" className={styles.date}>
-                <time dateTime={post.date}>{formatDate(post.date)}</time>
-              </td>
-              <td role="cell" className={styles.change}>
-                <Link to={post.to} className={styles.revLink}>
-                  {post.title}
-                </Link>
-                <span className={styles.tags}>{post.tags.join(', ')}</span>
-              </td>
-            </tr>
+            <li key={post.to}>
+              <Link to={post.to} className={styles.revLink}>
+                <span className={styles.revTitle}>{post.title}</span>
+                <span className={styles.revMeta}>
+                  <time dateTime={post.date}>{formatDate(post.date)}</time>
+                  {post.tags.length > 0 ? <span className={styles.tags}>{post.tags.join(', ')}</span> : null}
+                </span>
+              </Link>
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ol>
+      ) : (
+        <p className={styles.empty}>No posts yet.</p>
+      )}
     </section>
   );
 }
 
-/** Title block: results from the About page (each links to the note that explains it) and the stack. */
+/** Title block: results from the About page (each links to the note that explains it), the stack
+ * and the latest post date. Each part is omitted when its data is empty; the block is omitted
+ * when all of them are. */
 function TitleBlock(): ReactNode {
+  if (stats.length === 0 && stack.length === 0 && !latest) return null;
   return (
     <aside className={styles.titleBlock} aria-labelledby="bp-results">
       <div className={styles.tbHead}>
         <h2 id="bp-results" className={styles.h2}>
-          Results <span className={styles.sub}>(test report)</span>
+          {stats.length > 0 ? 'Results' : 'Title block'}
         </h2>
       </div>
-      <ul className={styles.specs}>
-        {stats.map((s) => (
-          <li key={s.label} className={styles.spec}>
-            <span className={styles.specValue}>
-              {s.value}
-              {s.unit ? <span className={styles.specUnit}> {s.unit}</span> : null}
-            </span>
-            <Link to={s.to} className={styles.specLink}>
-              {s.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className={styles.tbStack}>
-        <h3 className={styles.h3}>
-          Stack <span className={styles.sub}>(parts in use)</span>
-        </h3>
-        <ul className={styles.stackList}>
-          {stack.map((s) => (
-            <li key={s}>{s}</li>
+      {stats.length > 0 ? (
+        <ul className={styles.specs}>
+          {stats.map((s) => (
+            <li key={s.label} className={styles.spec}>
+              <span className={styles.specValue}>
+                {s.value}
+                {s.unit ? <span className={styles.specUnit}> {s.unit}</span> : null}
+              </span>
+              <Link to={s.to} className={styles.specLink}>
+                {s.label}
+              </Link>
+            </li>
           ))}
         </ul>
-      </div>
-      <p className={styles.tbFoot}>
-        <span className={styles.tbKey}>Last revised</span>
-        <time dateTime={latest.date}>{latestDate}</time>
-      </p>
+      ) : null}
+      {stack.length > 0 ? (
+        <div className={styles.tbStack}>
+          <h3 className={styles.h3}>
+            Stack <span className={styles.sub}>(parts in use)</span>
+          </h3>
+          <ul className={styles.stackList}>
+            {stack.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {latest && latestDate ? (
+        <p className={styles.tbFoot}>
+          <span className={styles.tbKey}>Latest post</span>
+          <time dateTime={latest.date}>{latestDate}</time>
+        </p>
+      ) : null}
     </aside>
   );
 }

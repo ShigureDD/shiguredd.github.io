@@ -9,7 +9,9 @@ import styles from './styles.module.css';
 // section, largest first. Every word and number below comes from ../../data.
 
 const ranked = [...sections].sort((a, b) => b.docs - a.docs);
-const maxDocs = ranked[0].docs;
+const maxDocs = Math.max(1, ranked[0]?.docs ?? 1);
+const recentNotes = notes.slice(0, 6);
+const recentPosts = posts.slice(0, 4);
 
 function docCount(n: number): string {
   return `${n} ${n === 1 ? 'doc' : 'docs'}`;
@@ -20,7 +22,7 @@ function pad(n: number): string {
 }
 
 function vars(docs: number, i: number): CSSProperties {
-  return {'--share': (docs / maxDocs).toFixed(3), '--i': i} as CSSProperties;
+  return {'--share': Math.min(1, docs / maxDocs).toFixed(3), '--i': i} as CSSProperties;
 }
 
 const blurbId = (key: string) => `current-stage-${key}-blurb`;
@@ -62,24 +64,26 @@ function Hero(): ReactNode {
           </div>
         </div>
 
-        <aside className={styles.results} aria-labelledby="current-results">
-          <h2 id="current-results" className={styles.resultsTitle}>
-            Results from the notes
-          </h2>
-          <ul className={styles.statList}>
-            {stats.map((s) => (
-              <li key={s.label}>
-                <Link to={s.to} className={styles.statLink}>
-                  <span className={styles.statValue}>
-                    {s.value}
-                    {s.unit && <span className={styles.statUnit}> {s.unit}</span>}
-                  </span>{' '}
-                  <span className={styles.statLabel}>{s.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </aside>
+        {stats.length > 0 && (
+          <aside className={styles.results} aria-labelledby="current-results">
+            <h2 id="current-results" className={styles.resultsTitle}>
+              Results from the notes
+            </h2>
+            <ul className={styles.statList}>
+              {stats.map((s) => (
+                <li key={s.label}>
+                  <Link to={s.to} className={styles.statLink}>
+                    <span className={styles.statValue}>
+                      {s.value}
+                      {s.unit && <span className={styles.statUnit}> {s.unit}</span>}
+                    </span>{' '}
+                    <span className={styles.statLabel}>{s.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
       </div>
     </header>
   );
@@ -95,33 +99,43 @@ function Pipeline(): ReactNode {
           <h2 id="current-sections" className={styles.h2}>
             Notes by section
           </h2>
-          <p className={styles.headNote}>
-            {totalDocs} docs in {sections.length} sections, largest first
-          </p>
+          {ranked.length > 0 && totalDocs > 0 && (
+            <p className={styles.headNote}>
+              {docCount(totalDocs)} in {ranked.length} {ranked.length === 1 ? 'section' : 'sections'}, largest first
+            </p>
+          )}
         </div>
 
-        <ol className={styles.stages}>
-          {ranked.map((s, i) => (
-            <li key={s.key} className={clsx(styles.stage, i === 0 && styles.stageLead)} style={vars(s.docs, i)}>
-              <span className={styles.node} aria-hidden="true">
-                {pad(i + 1)}
-              </span>
-              <h3 className={styles.stageHead}>
-                <Link to={s.to} className={styles.stageLink} aria-describedby={blurbId(s.key)}>
-                  <span className={styles.stageLabel}>{s.label}</span>{' '}
-                  <span className={styles.stageCount}>{docCount(s.docs)}</span>
-                  <span className={styles.seg} aria-hidden="true" />
-                </Link>
-              </h3>
-              <p id={blurbId(s.key)} className={styles.stageBlurb}>
-                {s.blurb}
-              </p>
-              <p className={styles.topics}>
-                <span className={styles.topicsLabel}>Topics:</span> {s.topics.join(', ')}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <div className={styles.panel}>
+          {ranked.length > 0 ? (
+            <ol className={styles.stages}>
+              {ranked.map((s, i) => (
+                <li key={s.key} className={clsx(styles.stage, i === 0 && styles.stageLead)} style={vars(s.docs, i)}>
+                  <span className={styles.node} aria-hidden="true">
+                    {pad(i + 1)}
+                  </span>
+                  <h3 className={styles.stageHead}>
+                    <Link to={s.to} className={styles.stageLink} aria-describedby={blurbId(s.key)}>
+                      <span className={styles.stageLabel}>{s.label}</span>{' '}
+                      <span className={styles.stageCount}>{docCount(s.docs)}</span>
+                      <span className={styles.seg} aria-hidden="true" />
+                    </Link>
+                  </h3>
+                  <p id={blurbId(s.key)} className={styles.stageBlurb}>
+                    {s.blurb}
+                  </p>
+                  {s.topics.length > 0 && (
+                    <p className={styles.topics}>
+                      <span className={styles.topicsLabel}>Topics:</span> {s.topics.join(', ')}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className={styles.empty}>No notes yet.</p>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -130,7 +144,7 @@ function Pipeline(): ReactNode {
 function Recent(): ReactNode {
   return (
     <div className={clsx('container', styles.wrap, styles.lower)}>
-      <section aria-labelledby="current-notes">
+      <section className={styles.panel} aria-labelledby="current-notes">
         <div className={styles.bandHead}>
           <h2 id="current-notes" className={styles.h2}>
             Recently updated notes
@@ -139,19 +153,24 @@ function Recent(): ReactNode {
             All notes
           </Link>
         </div>
-        <ul className={styles.list}>
-          {notes.slice(0, 6).map((n) => (
-            <li key={n.to} className={styles.noteRow}>
-              <Link to={n.to} className={styles.rowLink}>
-                {n.title}
-              </Link>
-              <span className={styles.meta}>{n.section}</span>
-            </li>
-          ))}
-        </ul>
+        {recentNotes.length > 0 ? (
+          <ul className={styles.list}>
+            {recentNotes.map((n) => (
+              <li key={n.to} className={styles.noteRow}>
+                <Link to={n.to} className={styles.rowLink}>
+                  {n.title}
+                </Link>
+                <span className={styles.meta}>{n.section}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.empty}>No notes yet.</p>
+        )}
       </section>
 
-      <section aria-labelledby="current-posts">
+      {/* Posts are dated, so they get a timeline whose rail and markers echo the pipeline. */}
+      <section className={styles.panel} aria-labelledby="current-posts">
         <div className={styles.bandHead}>
           <h2 id="current-posts" className={styles.h2}>
             Recent posts
@@ -160,19 +179,24 @@ function Recent(): ReactNode {
             All posts
           </Link>
         </div>
-        <ol className={styles.list}>
-          {posts.slice(0, 4).map((p) => (
-            <li key={p.to} className={styles.postRow}>
-              <time dateTime={p.date} className={styles.date}>
-                {formatDate(p.date)}
-              </time>
-              <Link to={p.to} className={styles.rowLink}>
-                {p.title}
-              </Link>
-              <span className={styles.tags}>{p.tags.join(', ')}</span>
-            </li>
-          ))}
-        </ol>
+        {recentPosts.length > 0 ? (
+          <ol className={styles.timeline}>
+            {recentPosts.map((p) => (
+              <li key={p.to} className={styles.event}>
+                <span className={styles.tick} aria-hidden="true" />
+                <time dateTime={p.date} className={styles.date}>
+                  {formatDate(p.date)}
+                </time>
+                <Link to={p.to} className={styles.rowLink}>
+                  {p.title}
+                </Link>
+                {p.tags.length > 0 && <span className={styles.meta}>{p.tags.join(', ')}</span>}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className={styles.empty}>No posts yet.</p>
+        )}
       </section>
     </div>
   );
