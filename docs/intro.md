@@ -25,6 +25,7 @@ More about my background is on the [About](/about) page.
 | [AWS](./cloud/aws/overview.md) | EKS vs ECS, zero-downtime deploys, Lambda + API Gateway in Go, DocumentDB migration, CloudFront + WAF, Terraform CI/CD and k6 load testing |
 | [GCP](./cloud/gcp/overview.md) | Google Cloud overview (resource hierarchy, IAM, APAC regions) and GA4 notes (data model, gtag/GTM setup, BigQuery export) |
 | [IaC](./iac/overview.md) | Infrastructure as Code with Terraform: project structure, state and environments, testing and CI/CD, and Terraform Agent Skills |
+| [Redis](./redis/overview.md) | Redis vs Valkey, data structures, caching patterns, rate limiting and locks, persistence and high availability |
 | [Azure](./cloud/azure/choose-an-azure-compute-service.mdx) | App Service, Azure SQL, API Management and Function App cron jobs |
 | [React](./react/useState.mdx) | Hooks, error boundaries and shadcn/ui |
 | [.NET](./dotNet/cqrs.mdx) | CQRS and data access layer patterns |
@@ -33,6 +34,8 @@ More about my background is on the [About](/about) page.
 
 ## What's new
 
+- **Redis**: a new section on data structures, caching patterns, rate limiting, locks and
+  running Redis reliably.
 - **IaC**: a new Infrastructure as Code section with Terraform notes and the Terraform Agent Skills
   I use with AI coding agents.
 - **AI Agents**: a new section on how I work with Gemini, Codex and Google Antigravity every day.

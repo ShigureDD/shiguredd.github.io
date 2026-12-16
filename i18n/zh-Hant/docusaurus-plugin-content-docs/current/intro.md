@@ -22,6 +22,7 @@ last_update:
 | [AWS](./cloud/aws/overview.md) | EKS vs ECS、零停機部署、Go 語言 Lambda + API Gateway、DocumentDB 遷移、CloudFront + WAF、Terraform CI/CD 及 k6 負載測試 |
 | [GCP](./cloud/gcp/overview.md) | Google Cloud 概覽（資源階層、IAM、亞太區域）及 GA4 筆記（資料模型、gtag/GTM 設定、BigQuery 匯出） |
 | [IaC](/docs/iac/overview) | 使用 Terraform 實踐基礎設施即程式碼：專案結構、State 與環境管理、測試與 CI/CD，以及 Terraform Agent Skills |
+| [Redis](/docs/redis/overview) | Redis 與 Valkey 比較、資料結構、快取模式、限流與分散式鎖、持久化及高可用性 |
 | [Azure](./cloud/azure/choose-an-azure-compute-service.mdx) | App Service、Azure SQL、API Management 及 Function App 定時工作 |
 | [React](/docs/react/useState) | Hooks、Error Boundaries 與 shadcn/ui |
 | [.NET](/docs/dotNet/cqrs) | CQRS 與資料存取層模式 |
@@ -31,6 +32,7 @@ last_update:
 ## 最新更新
 
 - **GCP 與 GA4**：新增 Google Cloud 概覽及 Google Analytics 4（資料模型、gtag/GTM 設定與 BigQuery 匯出）參考筆記。
+- **Redis**：新增 Redis 章節，涵蓋資料結構、快取模式、限流、分散式鎖及可靠運維。
 - **IaC**：新增基礎設施即程式碼（Terraform）章節，涵蓋實務筆記與配合 AI 編程代理使用的 Terraform Agent Skills。
 - **AI Agents**：新增日常使用 Gemini、Codex 及 Google Antigravity 的工作流程筆記。
 - **AWS**：新增運算與容器、無伺服器架構、資料庫、網絡與邊緣運算，以及 DevOps 與測試章節。
