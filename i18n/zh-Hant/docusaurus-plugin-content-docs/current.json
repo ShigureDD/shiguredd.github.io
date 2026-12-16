@@ -167,6 +167,18 @@
     "message": "基礎設施即程式碼筆記：Terraform 專案結構、State 管理、測試、CI/CD 及相關 Agent Skills。",
     "description": "The generated-index page description for category 'IaC' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Redis": {
+    "message": "Redis",
+    "description": "The label for category 'Redis' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Redis.link.generated-index.title": {
+    "message": "Redis",
+    "description": "The generated-index page title for category 'Redis' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Redis.link.generated-index.description": {
+    "message": "Redis 筆記：資料結構、快取模式、限流與分散式鎖、持久化及高可用性。",
+    "description": "The generated-index page description for category 'Redis' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Terraform": {
     "message": "Terraform",
     "description": "The label for category 'Terraform' in sidebar 'docs'"

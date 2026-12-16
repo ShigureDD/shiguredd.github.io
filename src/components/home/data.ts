@@ -67,6 +67,14 @@ export const sections: Section[] = [
     topics: ['Terraform', 'State', 'terraform test', 'GitHub Actions'],
   },
   {
+    key: 'redis',
+    label: 'Redis',
+    to: '/docs/category/redis',
+    docs: 5,
+    blurb: 'Data structures, caching patterns, rate limiting, locks and high availability.',
+    topics: ['Caching', 'Sorted sets', 'Rate limiting', 'Cluster'],
+  },
+  {
     key: 'react',
     label: 'React',
     to: '/docs/category/react',
