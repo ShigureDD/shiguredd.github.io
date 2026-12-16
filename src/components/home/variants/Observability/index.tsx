@@ -1,90 +1,49 @@
 import type {CSSProperties, ReactNode} from 'react';
 import Link from '@docusaurus/Link';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {owner, sections, totalDocs, posts, notes, stats, stack, formatDate} from '../../data';
 import styles from './styles.module.css';
 
 /** Inline custom properties (stagger index, bar width, tick count). */
 const vars = (o: Record<string, number | string>): CSSProperties => o as CSSProperties;
 
-/* Decorative sparkline shapes, one per stat. Values 0..1, fixed so SSR and client match. */
-const SERIES: number[][] = [
-  [0.2, 0.22, 0.21, 0.26, 0.3, 0.28, 0.36, 0.42, 0.48, 0.46, 0.58, 0.66, 0.72, 0.8, 0.86, 0.9],
-  [0.82, 0.74, 0.79, 0.62, 0.55, 0.58, 0.46, 0.4, 0.43, 0.36, 0.34, 0.38, 0.33, 0.32, 0.35, 0.33],
-  [0.04, 0.1, 0.17, 0.25, 0.31, 0.4, 0.47, 0.55, 0.62, 0.68, 0.75, 0.81, 0.86, 0.91, 0.95, 0.97],
-  [0.08, 0.08, 0.2, 0.2, 0.32, 0.32, 0.45, 0.5, 0.5, 0.62, 0.7, 0.7, 0.8, 0.88, 0.94, 0.96],
-];
-
-function Sparkline({values}: {values: number[]}): ReactNode {
-  const w = 120;
-  const h = 32;
-  const step = w / (values.length - 1);
-  const pts = values.map((y, i) => `${(i * step).toFixed(1)},${(h - 2 - y * (h - 4)).toFixed(1)}`);
-  const line = `M${pts.join(' L')}`;
-  return (
-    <span className={styles.spark} aria-hidden="true">
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" focusable="false">
-        <path className={styles.sparkArea} d={`${line} L${w},${h} L0,${h} Z`} />
-        <path className={styles.sparkLine} d={line} vectorEffect="non-scaling-stroke" />
-      </svg>
-    </span>
-  );
-}
-
-type LogEvent =
-  | {kind: 'post'; title: string; to: string; date: string}
-  | {kind: 'note'; title: string; to: string; section: string};
-
-// Posts and notes interleaved, newest first in each stream.
-const events: LogEvent[] = posts.slice(0, 4).flatMap((p, i): LogEvent[] => {
-  const n = notes[i];
-  const post: LogEvent = {kind: 'post', title: p.title, to: p.to, date: p.date};
-  return n ? [post, {kind: 'note', title: n.title, to: n.to, section: n.section}] : [post];
-});
-
+/* Section bars: largest first, axis rounded up to the next 5. */
 const bySize = [...sections].sort((a, b) => b.docs - a.docs);
 const axisMax = Math.max(5, Math.ceil(Math.max(...sections.map((s) => s.docs)) / 5) * 5);
 const ticks = Array.from({length: axisMax / 5 + 1}, (_, i) => i * 5);
 
-const routes = [
-  {label: 'Read the notes', to: '/docs/intro', path: '/docs/intro'},
-  {label: 'Read the blog', to: '/blog', path: '/blog'},
-  {label: 'About', to: '/about', path: '/about'},
-  {label: 'GitHub profile', to: owner.github, path: owner.github.replace(/^https?:\/\//, '')},
-];
+const toNumber = (v: string): number => Number(v.replace(/,/g, ''));
+
+/** Before/after pair when a stat label states its baseline ("... (from 700)"). Only uses data.ts text. */
+function baseline(value: string, label: string): {from: string; ratio: number} | null {
+  const m = label.match(/\(from ([\d,.]+)\)/);
+  if (!m) return null;
+  const before = toNumber(m[1]);
+  const after = toNumber(value);
+  if (!Number.isFinite(before) || !Number.isFinite(after) || after <= 0 || before >= after) return null;
+  return {from: m[1], ratio: before / after};
+}
+
+/** Last path segment of the note a stat links to, shown as its source. */
+const sourceOf = (to: string): string => to.split('/').filter(Boolean).pop() ?? to;
+
+const recentPosts = posts.slice(0, 4);
+const recentNotes = notes.slice(0, 6);
 
 export default function Observability(): ReactNode {
+  const {siteConfig} = useDocusaurusContext();
+  const host = siteConfig.url.replace(/^https?:\/\//, '').replace(/\/$/, '').toLowerCase();
   const latest = posts[0];
+
   return (
     <main className={styles.root}>
-      <div className={styles.service}>
-        <div className={`${styles.wrap} ${styles.serviceInner} ${styles.enter}`} style={vars({'--i': 0})}>
-          <p className={styles.serviceName}>
-            <span className={styles.host}>shiguredd.github.io</span>
-          </p>
-          <dl className={styles.counters}>
-            <div>
-              <dt>Notes</dt>
-              <dd>{totalDocs}</dd>
-            </div>
-            <div>
-              <dt>Posts</dt>
-              <dd>{posts.length}</dd>
-            </div>
-            {latest && (
-              <div>
-                <dt>Last post</dt>
-                <dd>
-                  <time dateTime={latest.date}>{formatDate(latest.date)}</time>
-                </dd>
-              </div>
-            )}
-          </dl>
-        </div>
-      </div>
-
       <div className={styles.wrap}>
-        <header className={`${styles.header} ${styles.enter}`} style={vars({'--i': 1})}>
-          <div>
+        <header className={`${styles.header} ${styles.enter}`} style={vars({'--i': 0})}>
+          <div className={styles.identity}>
+            <p className={styles.host}>
+              <span className={styles.dot} aria-hidden="true" />
+              {host}
+            </p>
             <h1 className={styles.name}>{owner.name}</h1>
             <p className={styles.role}>
               {owner.role}, {owner.location}
@@ -92,44 +51,42 @@ export default function Observability(): ReactNode {
             <p className={styles.summary}>{owner.summary}</p>
           </div>
           <div className={styles.ctas}>
-            <Link className={styles.primary} to="/docs/intro">
-              Read the notes
-            </Link>
-            <Link className={styles.secondary} to="/blog">
-              Read the blog
-            </Link>
+            <div className={styles.ctaMain}>
+              <Link className={styles.primary} to="/docs/intro">
+                Read the notes
+              </Link>
+              <Link className={styles.secondary} to="/blog">
+                Read the blog
+              </Link>
+            </div>
+            <ul className={styles.ctaLinks}>
+              <li>
+                <Link className={styles.textLink} to="/about">
+                  About me
+                </Link>
+              </li>
+              <li>
+                <Link className={styles.textLink} to={owner.github}>
+                  GitHub ({owner.handle})
+                </Link>
+              </li>
+            </ul>
           </div>
         </header>
 
         <div className={styles.board}>
-          <section className={`${styles.row} ${styles.stats}`} aria-labelledby="obs-results">
-            <h2 id="obs-results" className={styles.srOnly}>
-              Results written up in the notes
-            </h2>
-            {stats.map((s, i) => (
-              <Link
-                key={s.label}
-                to={s.to}
-                className={`${styles.panel} ${styles.stat} ${i === 0 ? styles.statWide : ''}`}>
-                <span className={`${styles.statInner} ${styles.enter}`} style={vars({'--i': 2 + i})}>
-                  <span className={styles.value}>
-                    <span className={styles.num}>{s.value}</span>
-                    {s.unit && <span className={styles.unit}>{s.unit}</span>}
-                  </span>
-                  <span className={styles.statLabel}>{s.label}</span>
-                  <Sparkline values={SERIES[i % SERIES.length]} />
-                </span>
-              </Link>
-            ))}
-          </section>
-
-          <div className={`${styles.row} ${styles.split}`}>
-            <section className={styles.panel} aria-labelledby="obs-sections">
-              <div className={styles.enter} style={vars({'--i': 6})}>
+          <div className={`${styles.row} ${styles.hero}`}>
+            <section className={`${styles.panel} ${styles.heroPanel}`} aria-labelledby="obs-sections">
+              <div className={styles.enter} style={vars({'--i': 1})}>
                 <div className={styles.panelHead}>
-                  <h2 id="obs-sections" className={styles.panelTitle}>
-                    Notes per section
-                  </h2>
+                  <div>
+                    <h2 id="obs-sections" className={styles.panelTitle}>
+                      Notes by section
+                    </h2>
+                    <p className={styles.query} aria-hidden="true">
+                      docs | count by section | sort desc
+                    </p>
+                  </div>
                   <span className={styles.panelMeta}>
                     <span className={styles.mono}>{totalDocs}</span> notes in{' '}
                     <span className={styles.mono}>{sections.length}</span> sections
@@ -137,15 +94,26 @@ export default function Observability(): ReactNode {
                 </div>
                 <ol className={styles.chart} style={vars({'--ticks': ticks.length - 1})}>
                   {bySize.map((s, i) => (
-                    <li key={s.key} style={vars({'--i': i, '--w': s.docs / axisMax})}>
-                      <Link to={s.to} className={styles.barLink} aria-label={`${s.label}: ${s.docs} notes`}>
+                    <li key={s.key} className={styles.chartRow} style={vars({'--i': i, '--w': s.docs / axisMax})}>
+                      <Link to={s.to} className={styles.barLink} aria-describedby={`obs-blurb-${s.key}`}>
                         <span className={styles.barLabel}>{s.label}</span>
                         <span className={styles.track} aria-hidden="true">
                           <span className={styles.bar} />
                         </span>
-                        <span className={styles.count}>{s.docs}</span>
-                        <span className={styles.blurb}>{s.blurb}</span>
+                        <span className={styles.count}>
+                          {s.docs}
+                          <span className={styles.srOnly}> {s.docs === 1 ? 'note' : 'notes'}</span>
+                        </span>
                       </Link>
+                      <div className={styles.detail}>
+                        <p id={`obs-blurb-${s.key}`} className={styles.blurb}>
+                          {s.blurb}
+                        </p>
+                        <p className={styles.topics}>
+                          <span className={styles.srOnly}>Topics: </span>
+                          {s.topics.join(' · ')}
+                        </p>
+                      </div>
                     </li>
                   ))}
                 </ol>
@@ -161,45 +129,138 @@ export default function Observability(): ReactNode {
               </div>
             </section>
 
-            <section className={styles.panel} aria-labelledby="obs-events">
-              <div className={styles.enter} style={vars({'--i': 7})}>
+            <section className={styles.panel} aria-labelledby="obs-notes">
+              <div className={styles.enter} style={vars({'--i': 2})}>
                 <div className={styles.panelHead}>
-                  <h2 id="obs-events" className={styles.panelTitle}>
-                    Recent events
+                  <div>
+                    <h2 id="obs-notes" className={styles.panelTitle}>
+                      Recently updated notes
+                    </h2>
+                    <p className={styles.query} aria-hidden="true">
+                      notes | sort updated desc | head {recentNotes.length}
+                    </p>
+                  </div>
+                  <Link to="/docs/intro" className={styles.headLink}>
+                    All notes
+                  </Link>
+                </div>
+                <ul className={styles.events}>
+                  {recentNotes.map((n) => (
+                    <li key={n.to} className={styles.event}>
+                      <span className={styles.eventMeta}>{n.section}</span>
+                      <Link to={n.to} className={styles.eventLink}>
+                        {n.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.footnote}>Listed newest first; notes carry no published dates.</p>
+              </div>
+            </section>
+          </div>
+
+          <section className={styles.panel} aria-labelledby="obs-results">
+            <div className={styles.enter} style={vars({'--i': 3})}>
+              <div className={styles.panelHead}>
+                <div>
+                  <h2 id="obs-results" className={styles.panelTitle}>
+                    Results from the notes
                   </h2>
+                  <p className={styles.query} aria-hidden="true">
+                    results | source=notes
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className={`${styles.stats} ${styles.enter}`} style={vars({'--i': 4})}>
+              {stats.map((s, i) => {
+                const base = i === 0 ? baseline(s.value, s.label) : null;
+                return (
+                  <Link
+                    key={s.label}
+                    to={s.to}
+                    className={`${styles.stat} ${i === 0 ? styles.statWide : ''} ${i >= 2 ? styles.statExtra : ''}`}>
+                    <span className={styles.value}>
+                      <span className={styles.num}>{s.value}</span>
+                      {s.unit && <span className={styles.unit}>{s.unit}</span>}
+                    </span>
+                    <span className={styles.statLabel}>{s.label}</span>
+                    <span className={styles.statFoot}>
+                      {base && (
+                        <span className={styles.compare} aria-hidden="true">
+                          <span className={styles.cmpRow}>
+                            <span className={styles.cmpKey}>before</span>
+                            <span className={styles.cmpTrack}>
+                              <span
+                                className={`${styles.cmpBar} ${styles.cmpBefore}`}
+                                style={vars({'--w': base.ratio})}
+                              />
+                            </span>
+                            <span className={styles.cmpVal}>{base.from}</span>
+                          </span>
+                          <span className={styles.cmpRow}>
+                            <span className={styles.cmpKey}>after</span>
+                            <span className={styles.cmpTrack}>
+                              <span className={styles.cmpBar} style={vars({'--w': 1})} />
+                            </span>
+                            <span className={styles.cmpVal}>{s.value}</span>
+                          </span>
+                        </span>
+                      )}
+                      <span className={styles.source} aria-hidden="true">
+                        source: {sourceOf(s.to)}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className={`${styles.row} ${styles.lower}`}>
+            <section className={styles.panel} aria-labelledby="obs-posts">
+              <div className={styles.enter} style={vars({'--i': 5})}>
+                <div className={styles.panelHead}>
+                  <div>
+                    <h2 id="obs-posts" className={styles.panelTitle}>
+                      Recent posts
+                    </h2>
+                    {latest && (
+                      <p className={styles.query} aria-hidden="true">
+                        posts | sort date desc | head {recentPosts.length}
+                      </p>
+                    )}
+                  </div>
                   <Link to="/blog" className={styles.headLink}>
-                    All posts
+                    All {posts.length} posts
                   </Link>
                 </div>
                 <ol className={styles.events}>
-                  {events.map((e) => (
-                    <li key={e.to} className={styles.event}>
-                      <span className={`${styles.level} ${e.kind === 'post' ? styles.levelPost : ''}`}>
-                        {e.kind}
-                      </span>
-                      <span className={styles.eventMeta}>
-                        {e.kind === 'post' ? <time dateTime={e.date}>{formatDate(e.date)}</time> : e.section}
-                      </span>
-                      <Link to={e.to} className={styles.eventLink}>
-                        {e.title}
+                  {recentPosts.map((p) => (
+                    <li key={p.to} className={`${styles.event} ${styles.eventDated}`}>
+                      <time className={styles.eventMeta} dateTime={p.date}>
+                        {formatDate(p.date)}
+                      </time>
+                      <Link to={p.to} className={styles.eventLink}>
+                        {p.title}
                       </Link>
                     </li>
                   ))}
                 </ol>
               </div>
             </section>
-          </div>
 
-          <div className={`${styles.row} ${styles.bottom}`}>
             <section className={styles.panel} aria-labelledby="obs-stack">
-              <div className={styles.enter} style={vars({'--i': 8})}>
+              <div className={styles.enter} style={vars({'--i': 6})}>
                 <div className={styles.panelHead}>
-                  <h2 id="obs-stack" className={styles.panelTitle}>
-                    Stack
-                  </h2>
-                  <span className={styles.panelMeta}>
-                    <span className={styles.mono}>{stack.length}</span> tools in use
-                  </span>
+                  <div>
+                    <h2 id="obs-stack" className={styles.panelTitle}>
+                      Stack
+                    </h2>
+                    <p className={styles.query} aria-hidden="true">
+                      stack | count = {stack.length}
+                    </p>
+                  </div>
                 </div>
                 <ul className={styles.stackList}>
                   {stack.map((t) => (
@@ -208,26 +269,6 @@ export default function Observability(): ReactNode {
                 </ul>
               </div>
             </section>
-
-            <nav className={styles.panel} aria-labelledby="obs-start">
-              <div className={styles.enter} style={vars({'--i': 9})}>
-                <div className={styles.panelHead}>
-                  <h2 id="obs-start" className={styles.panelTitle}>
-                    Start here
-                  </h2>
-                </div>
-                <ul className={styles.routes}>
-                  {routes.map((r) => (
-                    <li key={r.path}>
-                      <Link to={r.to} className={styles.routeLink}>
-                        <span className={styles.routeLabel}>{r.label}</span>
-                        <span className={styles.routePath}>{r.path}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </nav>
           </div>
         </div>
       </div>

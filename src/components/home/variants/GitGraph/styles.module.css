@@ -1,22 +1,30 @@
-/* Git graph home layout. Dark is the default; light overrides the same tokens. */
+/* Git graph home layout. Dark is the default; light overrides the same tokens.
+   Lane hues are identical in both themes: trunk/main lines = neutral slate, branches and commits = site primary blue.
+   Light signature: the sections graph sits on white graph paper. */
 
 .root {
   --bg: #0e1116;
+  --surface: #161b22;
   --ink: #e6edf3;
   --muted: #9aa4b2;
   --rule: #262d38;
-  --rule-strong: #576477;
-  --sage: #e58fa8;
-  --ochre: #d2a24c;
-  --steel: #4d9fff;
+  --rule-strong: #6b788b;
+  --accent: #4d9fff;
+  --accent-hover: #79b8ff;
+  --on-accent: #0e1116;
+  --grid: transparent;
+  --halo: var(--bg);
+  --row-hover: var(--surface);
+  /* Lanes */
+  --lane-main: var(--muted);
+  --lane-branch: var(--accent);
   --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  /* Graph geometry: lane x positions inside the graph column. */
-  --graph-w: 64px;
-  --x-main: 12px;
-  --x-notes: 32px;
-  --x-blog: 52px;
-  --node-y: 24px;
+  /* Graph geometry */
+  --graph-w: 48px;
+  --x-trunk: 12px;
+  --x-branch: 32px;
+  --node-y: 22px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ifm-font-family-base: var(--sans);
   --ifm-heading-font-family: var(--sans);
@@ -31,46 +39,44 @@
 
 :global([data-theme='light']) .root {
   --bg: #f6f7f9;
+  --surface: #ffffff;
   --ink: #1f2328;
   --muted: #57606a;
   --rule: #d8dee4;
-  --rule-strong: #838d99;
-  --sage: #4f7d4c;
-  --ochre: #a5741c;
-  --steel: #3f6e99;
+  --rule-strong: #7d8794;
+  --accent: #0969da;
+  --accent-hover: #0550ae;
+  --on-accent: #ffffff;
+  --grid: #e9edf1;
 }
 
+/* Desktop: main column (intro, sections graph, posts) with the rail beside it. DOM order is the mobile order. */
 .layout {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: 2.5rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas:
+    'intro rail'
+    'branches rail'
+    'history rail';
+  grid-template-rows: auto auto 1fr;
+  column-gap: 3rem;
   max-width: 1200px;
   margin: 0 auto;
   padding: 4.5rem 1.5rem 5rem;
 }
 
-.primaryCol { grid-column: span 8; min-width: 0; }
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
+.intro { grid-area: intro; min-width: 0; padding-bottom: 3rem; }
+.branchesPanel { grid-area: branches; min-width: 0; }
+.rail { grid-area: rail; align-self: start; min-width: 0; padding-left: 2rem; border-left: 1px solid var(--rule); }
+.history { grid-area: history; min-width: 0; margin-top: 3rem; }
 
 .root a:focus-visible {
-  outline: 2px solid var(--steel);
-  outline-offset: 3px;
-  border-radius: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-/* Header: text aligns with the commit hashes; the graph column stays empty until HEAD. */
-
-.header { display: grid; grid-template-columns: var(--graph-w) minmax(0, 1fr); }
-.intro { grid-column: 2; padding-bottom: 2.75rem; }
+/* Header */
 
 .name {
   margin: 0 0 0.75rem;
@@ -90,44 +96,79 @@
 .btnSecondary {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 1.125rem;
-  border: 1px solid transparent;
+  min-height: 48px;
+  padding: 0 1.375rem;
+  border: 2px solid transparent;
   border-radius: 6px;
-  font-weight: 500;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .btnPrimary,
-.btnPrimary:hover { background: var(--ink); color: var(--bg); text-decoration: none; }
-.btnPrimary:hover { background: var(--steel); }
-.btnSecondary,
-.btnSecondary:hover { border-color: var(--rule-strong); color: var(--ink); text-decoration: none; }
-.btnSecondary:hover { border-color: var(--ink); }
+.btnPrimary:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); text-decoration: none; }
+.btnPrimary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-.quiet { display: inline-flex; gap: 1.25rem; margin-left: 0.5rem; }
+.btnSecondary,
+.btnSecondary:hover { border-color: var(--accent); color: var(--ink); text-decoration: none; }
+.btnSecondary:hover { background: var(--surface); }
+
+.quiet { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-top: 0.5rem; }
 
 .quietLink,
 .quietLink:hover {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--muted);
+  font-weight: 500;
+  color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--rule-strong);
-  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
 }
 .quietLink:hover,
-.quietLink:focus-visible { color: var(--ink); text-decoration-color: var(--ink); }
+.quietLink:focus-visible { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+
+/* Section headings and one-line summaries */
+
+.sectionHeading {
+  margin: 0 0 0.25rem;
+  font-family: var(--sans);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.lede { max-width: 60ch; margin: 0 0 1rem; font-size: 0.9375rem; color: var(--muted); }
+
+/* Sections graph panel. Light theme: white graph paper (grid lines in --grid). */
+.branchesPanel {
+  --halo: var(--surface);
+  --row-hover: var(--bg);
+  padding: 1.5rem 1.5rem 1rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.branchesPanel > .sectionHeading,
+.branchesPanel > .lede { margin-left: 0.5rem; }
 
 /* Graph rows. Rows touch, so per-row lane segments read as one continuous line. */
 
 .log { margin: 0; padding: 0; list-style: none; }
+.branch { margin: 0; }
 
 .row {
   display: grid;
   grid-template-columns: var(--graph-w) minmax(0, 1fr);
-  grid-column: 1 / -1;
-  min-height: 48px;
+  min-height: 44px;
   margin: 0;
 }
 
@@ -137,198 +178,165 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--x);
+  left: var(--lx);
   width: 2px;
   margin-left: -1px;
-  background: var(--c);
 }
 
-.laneMain { --x: var(--x-main); --c: var(--steel); }
-.laneNotes { --x: var(--x-notes); --c: var(--sage); }
-.laneBlog { --x: var(--x-blog); --c: var(--ochre); }
+.trunk { --lx: var(--x-trunk); background: var(--lane-main); }
+.branchLane { --lx: var(--x-branch); background: var(--lane-branch); }
+.segFromNode { top: var(--node-y); }
+.segToNode { bottom: auto; height: var(--node-y); }
+
+.curve { position: absolute; top: 0; left: 0; overflow: visible; }
+.curve path { fill: none; stroke: var(--lane-branch); stroke-width: 2; stroke-linecap: round; }
 
 .node {
   position: absolute;
   top: var(--node-y);
-  left: var(--x);
+  left: var(--nx);
   width: 10px;
   height: 10px;
   margin: -5px 0 0 -5px;
   border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 0 0 3px var(--bg);
+  box-shadow: 0 0 0 3px var(--halo);
 }
 
-.nodeNotes { --x: var(--x-notes); --c: var(--sage); }
-.nodeBlog { --x: var(--x-blog); --c: var(--ochre); }
-
-.nodeRef {
-  --x: var(--x-main);
-  --c: var(--steel);
+/* Section branch head: ring on the branch lane. */
+.nodeFork {
+  --nx: var(--x-branch);
   width: 14px;
   height: 14px;
   margin: -7px 0 0 -7px;
-  border: 2px solid var(--c);
-  background: var(--bg);
+  border: 2px solid var(--lane-branch);
+  background: var(--halo);
 }
 
-.curves { position: absolute; top: 0; left: 0; overflow: visible; }
-.curves path { fill: none; stroke-width: 2; stroke-linecap: round; }
-.curveNotes { stroke: var(--sage); }
-.curveBlog { stroke: var(--ochre); }
+.nodeNote { --nx: var(--x-branch); width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--lane-branch); }
+.nodePost { --nx: var(--x-trunk); background: var(--lane-branch); }
 
-.headRow .laneMain { top: var(--node-y); }
-.headRow .laneNotes,
-.headRow .laneBlog { top: 48px; }
-.forkRow .laneMain { bottom: auto; height: var(--node-y); }
+.nodeEnd {
+  --nx: var(--x-trunk);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--lane-main);
+  background: var(--halo);
+}
 
-/* Row text: hash column, then the title with its meta line below. */
-
-.body {
+/* Branch head rows: a real h3 link (label + doc count), blurb below. */
+.branchBody {
   display: grid;
-  grid-template-columns: 4.75rem minmax(0, 1fr);
-  grid-template-areas: 'hash title' '. meta';
-  align-items: baseline;
+  row-gap: 0.125rem;
   min-width: 0;
-  margin: 0;
-  padding: 0.75rem 0 0.875rem;
+  padding: 0 0.75rem 0.75rem;
 }
 
-.hash,
-.branchName {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  vertical-align: baseline;
-  font-family: var(--mono);
-}
+.branchHeading { margin: 0; font-family: var(--sans); font-size: 1.0625rem; font-weight: 600; line-height: 1.5rem; }
 
-.hash { grid-area: hash; font-size: 0.8125rem; color: var(--muted); }
-
-.title,
-.refText,
-.forkText { grid-area: title; min-width: 0; line-height: 1.5rem; overflow-wrap: anywhere; }
-
-.rowNotes { --c: var(--sage); }
-.rowBlog { --c: var(--ochre); }
-
-.title,
-.title:hover {
-  font-weight: 500;
+.branchLink,
+.branchLink:hover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 44px;
   color: var(--ink);
+  text-decoration: none;
+}
+
+.branchLabel {
   text-decoration: underline;
   text-decoration-color: var(--rule-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
 
-.title:hover,
-.title:focus-visible { text-decoration-color: var(--c); text-decoration-thickness: 2px; }
+.branchLink:hover .branchLabel,
+.branchLink:focus-visible .branchLabel { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+
+.count { font-family: var(--mono); font-size: 0.875rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.blurb { max-width: 56ch; margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
+
+/* Each commit row is one block link, at least 44px tall. */
+.commit,
+.commit:hover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.625rem 0.75rem;
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.commit:hover { background: var(--row-hover); }
+
+.title {
+  font-weight: 500;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.commit:hover .title,
+.commit:focus-visible .title { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 
 .meta {
-  grid-area: meta;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 0.875rem;
-  margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.tag { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink); }
-.tag::before { content: ''; width: 12px; height: 2px; background: var(--c); }
-.tagNotes { --c: var(--sage); }
-.tagBlog { --c: var(--ochre); }
+.date { font-family: var(--mono); color: var(--ink); }
+.tags { font-family: var(--mono); overflow-wrap: anywhere; }
 
-.refText { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.875rem; }
+.endRow { margin-top: 0.25rem; }
+.endLink .title { font-weight: 600; }
 
-.ref {
-  padding: 0 0.5rem;
-  border: 1px solid var(--steel);
-  border-radius: 4px;
-  font-family: var(--mono);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
+/* Rail */
 
-.refHead { color: var(--steel); }
-.counts { font-size: 0.9375rem; color: var(--muted); }
-.forkText { margin: 0; font-size: 0.9375rem; color: var(--muted); }
+.railHeading { margin: 0 0 0.25rem; font-family: var(--sans); font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.railNote { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
+.railBlock { margin-top: 2.5rem; }
 
-.forkText a,
-.forkText a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--steel);
-  text-underline-offset: 4px;
-}
-.forkText a:hover,
-.forkText a:focus-visible { text-decoration-thickness: 2px; }
+.results { margin: 0; padding: 0; list-style: none; }
+.results li { margin: 0; border-top: 1px solid var(--rule); }
+.results li:last-child { border-bottom: 1px solid var(--rule); }
 
-/* Right rail */
-
-.rail { grid-column: span 4; min-width: 0; }
-.railInner { padding-left: 2rem; border-left: 1px solid var(--rule); }
-
-@media (min-width: 997px) and (min-height: 760px) {
-  .railInner { position: sticky; top: calc(var(--ifm-navbar-height, 4.5rem) + 1.5rem); }
-}
-
-.railHeading { margin: 0 0 0.25rem; font-family: var(--sans); font-size: 1rem; font-weight: 600; color: var(--ink); }
-.railNote { margin: 0 0 0.75rem; font-size: 0.8125rem; color: var(--muted); }
-.branches { margin: 0; padding: 0; list-style: none; }
-.branchItem { --dot-y: 1.3rem; position: relative; margin: 0; }
-
-/* Connector from this branch dot to the next one. */
-.branchItem:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  top: var(--dot-y);
-  left: 3px;
-  width: 2px;
-  height: 100%;
-  background: var(--rule-strong);
-}
-
-.branch,
-.branch:hover {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.125rem minmax(0, 1fr) auto;
-  grid-template-areas: 'dot name count' '. blurb blurb';
-  align-items: baseline;
-  padding: 0.625rem 0;
+.result,
+.result:hover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.625rem 0 0.625rem 0.875rem;
+  border-left: 2px solid var(--accent);
   color: var(--ink);
   text-decoration: none;
 }
 
-.dot {
-  grid-area: dot;
-  align-self: start;
-  width: 8px;
-  height: 8px;
-  margin-top: calc(var(--dot-y) - 0.625rem - 4px);
-  border-radius: 50%;
-  background: var(--steel);
-  box-shadow: 0 0 0 3px var(--bg);
-}
+.resultValue { font-family: var(--mono); font-size: 1.25rem; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.unit { font-size: 0.875rem; color: var(--muted); }
+.resultLabel { font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
 
-.branchName { grid-area: name; font-size: 0.875rem; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
-
-.branch:hover .branchName,
-.branch:focus-visible .branchName {
+.result:hover .resultValue,
+.result:focus-visible .resultValue {
   text-decoration: underline;
-  text-decoration-color: var(--steel);
+  text-decoration-color: var(--accent);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
-.count { grid-area: count; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.blurb { grid-area: blurb; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
-.stackBlock { margin-top: 2rem; }
 .stack { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
 
 .stack li {
@@ -336,73 +344,73 @@
   padding: 0.0625rem 0.5rem;
   border: 1px solid var(--rule);
   border-radius: 4px;
-  font-size: 0.8125rem;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.875rem;
   color: var(--ink);
 }
 
-/* Tablet: the rail drops below the history and splits into two columns. */
+/* Tablet and below: one column in DOM order (intro, sections, results + stack, posts). */
 @media (max-width: 996px) {
-  .layout { padding-top: 3.5rem; }
-  .primaryCol,
-  .rail { grid-column: 1 / -1; }
-  .railInner {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'intro' 'branches' 'rail' 'history';
+    grid-template-rows: auto;
+    padding-top: 3.5rem;
+  }
+  .rail {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 2.5rem;
-    margin-top: 2.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 2.5rem;
+    margin-top: 3rem;
     padding: 2rem 0 0;
     border-left: 0;
     border-top: 1px solid var(--rule);
   }
-  .stackBlock { margin-top: 0; }
+  .railBlock { margin-top: 0; }
 }
 
-/* Mobile: one lane line; the hash moves next to the meta line. */
 @media (max-width: 767px) {
-  .root { --graph-w: 28px; --x-notes: var(--x-main); --x-blog: var(--x-main); }
   .layout { padding: 2.5rem 1rem 3.5rem; }
-  .laneNotes,
-  .laneBlog,
-  .curves { display: none; }
-  .body { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'title title' 'hash meta'; column-gap: 0.875rem; }
-  .headRow .body,
-  .forkRow .body { grid-template-areas: 'title title' 'hash hash'; }
-  .quiet { margin-left: 0.25rem; }
-  .railInner { grid-template-columns: minmax(0, 1fr); }
+  .intro { padding-bottom: 2rem; }
+  .branchesPanel { padding: 1rem 0.75rem 0.75rem 0.5rem; }
+  .commit { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .branchBody { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .rail { grid-template-columns: minmax(0, 1fr); }
+  .history { margin-top: 2.5rem; }
 }
 
-/* One page-load sequence: the header settles, then the graph draws itself row by row. */
+/* Small phones: an 18px graph column. The trunk and fork curves drop; each section keeps its blue branch lane. */
+@media (max-width: 480px) {
+  .root { --graph-w: 18px; --x-trunk: 8px; --x-branch: 8px; }
+  .branchesPanel .trunk,
+  .curve { display: none; }
+}
+
+/* One page-load sequence, settled by ~0.85s. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @keyframes slide { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-  .intro > * { animation: rise 600ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
-  .headRow .nodeRef { animation: pop 420ms var(--ease) 340ms backwards; }
-  .headRow .curves { animation: fade 360ms ease-out 440ms backwards; }
-  .headRow .body { animation: slide 480ms var(--ease) 380ms backwards; }
-  .headRow .lane { transform-origin: top; animation: draw 220ms linear 460ms backwards; }
+  .intro > * { animation: rise 420ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 
-  .log .lane {
-    transform-origin: top;
-    animation: draw 70ms linear backwards;
-    animation-delay: calc(680ms + var(--i) * 70ms);
-  }
-  .log .node { animation: pop 360ms var(--ease) backwards; animation-delay: calc(720ms + var(--i) * 70ms); }
-  .log .curves { animation: fade 300ms ease-out backwards; animation-delay: calc(700ms + var(--i) * 70ms); }
-  .log .body { animation: slide 520ms var(--ease) backwards; animation-delay: calc(700ms + var(--i) * 70ms); }
-  .railInner { animation: fade 700ms ease-out 520ms backwards; }
+  .branchesPanel { animation: fade 360ms ease-out 200ms backwards; }
+  .branch .branchLane { transform-origin: top; animation: draw 240ms ease-out backwards; animation-delay: calc(300ms + var(--i, 0) * 40ms); }
+  .branch .node { animation: pop 280ms var(--ease) backwards; animation-delay: calc(320ms + var(--i, 0) * 40ms); }
+  .rail { animation: fade 360ms ease-out 380ms backwards; }
+  .history { animation: fade 360ms ease-out 460ms backwards; }
 
-  .node { transition: transform 240ms var(--ease); }
-  .row:hover .node,
-  .row:focus-within .node { transform: scale(1.4); }
+  .node { transition: transform 200ms var(--ease); }
+  .row:has(a:hover) .node,
+  .row:focus-within .node { transform: scale(1.35); }
+  .commit,
   .title,
-  .quietLink,
-  .forkText a { transition: text-decoration-color 180ms ease, color 180ms ease; }
+  .branchLabel,
+  .quietLink { transition: background-color 160ms ease, text-decoration-color 160ms ease, color 160ms ease; }
   .btnPrimary,
-  .btnSecondary { transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease; }
+  .btnSecondary { transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease; }
   .btnPrimary:active,
   .btnSecondary:active { transform: translateY(1px); }
 }

@@ -1,280 +1,301 @@
 import type {CSSProperties, ReactNode} from 'react';
 import Link from '@docusaurus/Link';
-import {owner, sections, totalDocs, posts, notes, formatDate} from '../../data';
+import {owner, sections, totalDocs, posts, notes, stats, stack, formatDate} from '../../data';
 import styles from './styles.module.css';
 
 /** Lets us pass CSS custom properties through `style`. */
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// Item numbers follow the order in data.ts, so the drawing's balloons match the parts list.
-const parts = sections.map((s, i) => ({...s, no: i + 1}));
+// Parts are numbered by size: item 1 is the largest section and forms the base of the tower.
+const parts = [...sections].sort((a, b) => b.docs - a.docs).map((s, i) => ({...s, no: i + 1}));
+const count = parts.length;
+const maxDocs = parts[0].docs;
+// Drawn top-down: the smallest part sits on top, item 1 rests on the ground line.
+const tower = [...parts].reverse().map((p, j) => ({
+  ...p,
+  ratio: (p.docs / maxDocs).toFixed(4), // block width is proportional to the note count
+  rise: count - 1 - j, // the base block is drawn first
+}));
 
-// The elevation stacks the smallest section on top and the largest at the base.
-const BLOCKS_WIDTH = 46; // % of the stage taken by the tower
-const ELBOW = 84; // x where each leader line turns horizontal
-function buildTower() {
-  const sorted = [...parts].sort((a, b) => a.docs - b.docs);
-  const n = sorted.length;
-  let top = 0;
-  return sorted.map((p, rank) => {
-    const width = 40 + (60 * rank) / Math.max(n - 1, 1); // % of the tower column
-    const mid = ((top + p.docs / 2) / totalDocs) * 1000;
-    const callout = ((rank + 0.5) / n) * 1000;
-    const edge = (BLOCKS_WIDTH * width) / 100;
-    top += p.docs;
-    return {
-      ...p,
-      width,
-      rise: n - 1 - rank, // the base block rises first
-      d: `M${edge.toFixed(2)} ${mid.toFixed(1)} L${ELBOW} ${callout.toFixed(1)} L100 ${callout.toFixed(1)}`,
-    };
-  });
+const recentPosts = posts.slice(0, 4);
+const latest = posts[0];
+const latestDate = formatDate(latest.date);
+
+function Arrow({className}: {className?: string}): ReactNode {
+  return (
+    <svg className={className} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" />
+    </svg>
+  );
 }
-const tower = buildTower();
 
-const ZONE_NUMBERS = ['1', '2', '3', '4'];
-const ZONE_LETTERS = ['A', 'B', 'C', 'D'];
+/** Sheet frame: outer and inner line with centring marks (tablet and up). */
+function Frame(): ReactNode {
+  return (
+    <div className={styles.frame} aria-hidden="true">
+      {(['mTop', 'mBottom', 'mLeft', 'mRight'] as const).map((k) => (
+        <span key={k} className={`${styles.mark} ${styles[k]}`} />
+      ))}
+    </div>
+  );
+}
+
+function Head(): ReactNode {
+  return (
+    <header className={styles.head}>
+      <p className={styles.eyebrow} style={vars({'--i': 0})}>
+        {owner.handle}
+      </p>
+      <h1 className={styles.name} style={vars({'--i': 0})}>
+        {owner.name}
+      </h1>
+      <p className={styles.role} style={vars({'--i': 1})}>
+        {owner.role} in {owner.location}, {owner.years} years of experience
+      </p>
+      <p className={styles.summary} style={vars({'--i': 2})}>
+        {owner.summary}
+      </p>
+      <div className={styles.ctaGroup} style={vars({'--i': 3})}>
+        <div className={styles.ctas}>
+          <Link to="/docs/intro" className={styles.primary}>
+            <span className={styles.ctaText}>
+              <span className={styles.ctaMain}>Read the notes</span>
+              <span className={styles.ctaSub}>Start with the introduction</span>
+            </span>
+            <Arrow className={styles.arrow} />
+          </Link>
+          <Link to="/blog" className={styles.secondary}>
+            <span className={styles.ctaText}>
+              <span className={styles.ctaMain}>Read the blog</span>
+              <span className={styles.ctaSub}>Latest post {latestDate}</span>
+            </span>
+          </Link>
+        </div>
+        <p className={styles.links}>
+          <Link to="/about" className={styles.textLink}>
+            About me
+            <Arrow className={styles.linkArrow} />
+          </Link>
+          <Link href={owner.github} className={styles.textLink}>
+            GitHub ({owner.handle})
+            <Arrow className={styles.linkArrow} />
+          </Link>
+        </p>
+      </div>
+    </header>
+  );
+}
+
+/**
+ * Elevation: one block per section, its width is the note count. Each row is the single link
+ * to its section; the parts list further down adds what each section covers.
+ */
+function Elevation(): ReactNode {
+  return (
+    <section className={styles.drawing} aria-labelledby="bp-sections">
+      <div className={styles.sectionHead}>
+        <h2 id="bp-sections" className={styles.h2}>
+          Notes by section <span className={styles.sub}>(elevation)</span>
+        </h2>
+      </div>
+      <ol className={styles.tower}>
+        {tower.map((t) => (
+          <li key={t.key} style={vars({'--r': t.ratio, '--i': t.rise})}>
+            <Link to={t.to} className={styles.row}>
+              <span className={styles.callText}>
+                <span className={styles.callLabel}>{t.label}</span>
+                <span className={styles.callCount}>{plural(t.docs, 'note')}</span>
+              </span>
+              <span className={styles.block} aria-hidden="true" />
+              <span className={styles.leader} aria-hidden="true" />
+              <span className={styles.balloon} aria-hidden="true">
+                {t.no}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <div className={styles.base} aria-hidden="true">
+        <span className={styles.ground} />
+        <span className={styles.scale}>{plural(maxDocs, 'note')}</span>
+      </div>
+      <p className={styles.caption}>
+        Block width is the number of notes in each section, {totalDocs} in total. Item numbers match the parts list.
+      </p>
+    </section>
+  );
+}
+
+function RecentNotes(): ReactNode {
+  return (
+    <section className={styles.notes} aria-labelledby="bp-notes">
+      <div className={styles.sectionHead}>
+        <h2 id="bp-notes" className={styles.h2}>
+          Recent notes <span className={styles.sub}>(latest changes)</span>
+        </h2>
+        <Link to="/docs/intro" className={styles.more}>
+          All notes
+        </Link>
+      </div>
+      <ul className={styles.noteList}>
+        {notes.slice(0, 5).map((note) => (
+          <li key={note.to}>
+            <Link to={note.to} className={styles.noteLink}>
+              <span className={styles.noteTitle}>{note.title}</span>
+              <span className={styles.noteSection}>{note.section}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* Explicit table roles keep the semantics when the rows are restyled as grids on phones. */
+function PartsList(): ReactNode {
+  return (
+    <section aria-labelledby="bp-parts">
+      <div className={styles.sectionHead}>
+        <h2 id="bp-parts" className={styles.h2}>
+          What each section covers <span className={styles.sub}>(parts list)</span>
+        </h2>
+      </div>
+      <table role="table" className={`${styles.table} ${styles.parts}`} aria-labelledby="bp-parts">
+        <thead role="rowgroup" className={styles.thead}>
+          <tr role="row">
+            <th role="columnheader" scope="col">
+              Item
+            </th>
+            <th role="columnheader" scope="col">
+              Section
+            </th>
+            <th role="columnheader" scope="col">
+              Covers
+            </th>
+            <th role="columnheader" scope="col">
+              Topics
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {parts.map((p) => (
+            <tr role="row" key={p.key}>
+              <td role="cell" className={styles.item}>
+                <span className={styles.balloon}>{p.no}</span>
+              </td>
+              <th role="rowheader" scope="row" className={styles.part}>
+                {p.label}
+              </th>
+              <td role="cell" className={styles.blurb}>
+                {p.blurb}
+              </td>
+              <td role="cell" className={styles.topics}>
+                {p.topics.join(', ')}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function RecentPosts(): ReactNode {
+  return (
+    <section aria-labelledby="bp-revs">
+      <div className={styles.sectionHead}>
+        <h2 id="bp-revs" className={styles.h2}>
+          Recent posts <span className={styles.sub}>(revision history)</span>
+        </h2>
+        <Link to="/blog" className={styles.more}>
+          All posts
+        </Link>
+      </div>
+      <table role="table" className={`${styles.table} ${styles.revs}`} aria-labelledby="bp-revs">
+        <thead role="rowgroup" className={styles.thead}>
+          <tr role="row">
+            <th role="columnheader" scope="col">
+              Date
+            </th>
+            <th role="columnheader" scope="col">
+              Post
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {recentPosts.map((post) => (
+            <tr role="row" key={post.to}>
+              <td role="cell" className={styles.date}>
+                <time dateTime={post.date}>{formatDate(post.date)}</time>
+              </td>
+              <td role="cell" className={styles.change}>
+                <Link to={post.to} className={styles.revLink}>
+                  {post.title}
+                </Link>
+                <span className={styles.tags}>{post.tags.join(', ')}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** Title block: results from the About page (each links to the note that explains it) and the stack. */
+function TitleBlock(): ReactNode {
+  return (
+    <aside className={styles.titleBlock} aria-labelledby="bp-results">
+      <div className={styles.tbHead}>
+        <h2 id="bp-results" className={styles.h2}>
+          Results <span className={styles.sub}>(test report)</span>
+        </h2>
+      </div>
+      <ul className={styles.specs}>
+        {stats.map((s) => (
+          <li key={s.label} className={styles.spec}>
+            <span className={styles.specValue}>
+              {s.value}
+              {s.unit ? <span className={styles.specUnit}> {s.unit}</span> : null}
+            </span>
+            <Link to={s.to} className={styles.specLink}>
+              {s.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className={styles.tbStack}>
+        <h3 className={styles.h3}>
+          Stack <span className={styles.sub}>(parts in use)</span>
+        </h3>
+        <ul className={styles.stackList}>
+          {stack.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      </div>
+      <p className={styles.tbFoot}>
+        <span className={styles.tbKey}>Last revised</span>
+        <time dateTime={latest.date}>{latestDate}</time>
+      </p>
+    </aside>
+  );
+}
 
 export default function Blueprint(): ReactNode {
-  const latest = posts[0];
-  const latestDate = formatDate(latest.date);
-
   return (
     <main className={styles.root}>
       <div className={styles.page}>
-        {/* Sheet frame: outer line, zone strip with coordinates, inner line and grid. */}
-        <div className={styles.frame} aria-hidden="true">
-          {(['top', 'bottom'] as const).map((edge) => (
-            <span key={edge} className={`${styles.zones} ${styles[edge]}`}>
-              {ZONE_NUMBERS.map((z) => (
-                <span key={z}>{z}</span>
-              ))}
-            </span>
-          ))}
-          {(['left', 'right'] as const).map((edge) => (
-            <span key={edge} className={`${styles.zones} ${styles[edge]}`}>
-              {ZONE_LETTERS.map((z) => (
-                <span key={z}>{z}</span>
-              ))}
-            </span>
-          ))}
-        </div>
-
-        <header className={styles.head}>
-          <h1 className={styles.name} style={vars({'--i': 0})}>
-            {owner.name}
-          </h1>
-          <p className={styles.role} style={vars({'--i': 1})}>
-            {owner.role}
-          </p>
-          <p className={styles.summary} style={vars({'--i': 2})}>
-            {owner.summary}
-          </p>
-          <dl className={styles.spec} style={vars({'--i': 3})}>
-            <div>
-              <dt>Based in</dt>
-              <dd>{owner.location}</dd>
-            </div>
-            <div>
-              <dt>Experience</dt>
-              <dd>{owner.years} years</dd>
-            </div>
-            <div>
-              <dt>Writes as</dt>
-              <dd>{owner.handle}</dd>
-            </div>
-          </dl>
-          <div className={styles.stamps}>
-            <Link to="/docs/intro" className={`${styles.stamp} ${styles.stampPrimary}`}>
-              <span className={styles.stampMain}>Read the notes</span>
-              <span className={styles.stampSub}>Start with the intro</span>
-            </Link>
-            <Link to="/blog" className={styles.stamp}>
-              <span className={styles.stampMain}>Read the blog</span>
-              <span className={styles.stampSub}>Latest post {latestDate}</span>
-            </Link>
-          </div>
-        </header>
-
-        <figure className={styles.drawing} style={vars({'--n': tower.length})}>
-          <div className={styles.dim}>
-            <svg viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              <path d="M50 0 V380 M50 620 V1000 M18 0 H100 M18 1000 H100 M40 14 L60 -14 M40 1014 L60 986" />
-            </svg>
-            <span className={styles.dimLabel}>{plural(totalDocs, 'note')}</span>
-          </div>
-
-          <div className={styles.stage} aria-hidden="true">
-            <div className={styles.blocks}>
-              {tower.map((t) => (
-                <span
-                  key={t.key}
-                  className={styles.block}
-                  style={vars({'--grow': t.docs, '--w': `${t.width}%`, '--i': t.rise})}
-                />
-              ))}
-            </div>
-            <svg className={styles.leaders} viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              {tower.map((t) => (
-                <path key={t.key} className={styles.leader} d={t.d} style={vars({'--i': t.rise})} />
-              ))}
-            </svg>
-          </div>
-
-          <ul className={styles.callouts}>
-            {tower.map((t) => (
-              <li key={t.key} className={styles.callout} style={vars({'--i': t.rise})}>
-                <span className={styles.balloon} aria-hidden="true">
-                  {t.no}
-                </span>
-                <span className={styles.calloutText}>
-                  <Link to={t.to} className={styles.calloutLink}>
-                    {t.label}
-                  </Link>
-                  <span className={styles.count}>{plural(t.docs, 'note')}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <span className={styles.ground} aria-hidden="true" />
-          <figcaption className={styles.caption}>
-            <span className={styles.viewTitle}>Elevation</span>
-            Each block is one section of the notes. Its height is the number of notes in it, {totalDocs} in
-            total.
-          </figcaption>
-        </figure>
-
-        <section className={styles.notes} aria-labelledby="bp-notes">
-          <h2 id="bp-notes" className={styles.h2}>
-            Recently updated notes
-          </h2>
-          <ul className={styles.noteList}>
-            {notes.slice(0, 5).map((note) => (
-              <li key={note.to}>
-                <Link to={note.to}>{note.title}</Link>
-                <span className={styles.noteSection}>{note.section}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
+        <Frame />
+        <Head />
+        <Elevation />
+        <RecentNotes />
         <div className={styles.lists}>
-          <section aria-labelledby="bp-parts">
-            <h2 id="bp-parts" className={styles.h2}>
-              Parts list
-            </h2>
-            <p className={styles.lede}>Every section of the notes and how many notes it holds.</p>
-            <div className={styles.scroll} role="region" aria-labelledby="bp-parts" tabIndex={0}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col">Part</th>
-                    <th scope="col" className={styles.num}>
-                      Qty
-                    </th>
-                    <th scope="col">Notes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {parts.map((p) => (
-                    <tr key={p.key}>
-                      <td>
-                        <span className={styles.balloon}>{p.no}</span>
-                      </td>
-                      <th scope="row">
-                        <Link to={p.to}>{p.label}</Link>
-                      </th>
-                      <td className={styles.num}>{p.docs}</td>
-                      <td className={styles.blurb}>{p.blurb}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" colSpan={2}>
-                      Total
-                    </th>
-                    <td className={styles.num}>{totalDocs}</td>
-                    <td />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </section>
-
-          <section aria-labelledby="bp-revs">
-            <h2 id="bp-revs" className={styles.h2}>
-              Revision history
-            </h2>
-            <p className={styles.lede}>Blog posts, newest first.</p>
-            <div className={styles.scroll} role="region" aria-labelledby="bp-revs" tabIndex={0}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Change</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {posts.map((post) => (
-                    <tr key={post.to}>
-                      <td className={styles.date}>
-                        <time dateTime={post.date}>{formatDate(post.date)}</time>
-                      </td>
-                      <td>
-                        <Link to={post.to}>{post.title}</Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <PartsList />
+          <RecentPosts />
         </div>
-
-        <aside className={styles.titleBlock} aria-label="Title block">
-          <dl className={styles.tbGrid}>
-            <div className={`${styles.cell} ${styles.cellWide}`}>
-              <dt>Project</dt>
-              <dd className={styles.project}>{`${owner.handle}'s Blog`}</dd>
-            </div>
-            <div className={styles.cell}>
-              <dt>Drawn by</dt>
-              <dd>{owner.handle}</dd>
-            </div>
-            <div className={styles.cell}>
-              <dt>Sheet</dt>
-              <dd>1 of 1</dd>
-            </div>
-            <div className={styles.cell}>
-              <dt>Rev</dt>
-              <dd>
-                <Link to={latest.to} aria-label={`${latestDate}, latest post: ${latest.title}`}>
-                  <time dateTime={latest.date}>{latestDate}</time>
-                </Link>
-              </dd>
-            </div>
-            <div className={styles.cell}>
-              <dt>Scale</dt>
-              <dd>1:1</dd>
-            </div>
-            <div className={styles.cell}>
-              <dt>About</dt>
-              <dd>
-                <Link to="/about">About {owner.name}</Link>
-              </dd>
-            </div>
-            <div className={styles.cell}>
-              <dt>Code</dt>
-              <dd>
-                <Link href={owner.github}>GitHub</Link>
-              </dd>
-            </div>
-          </dl>
-        </aside>
+        <TitleBlock />
       </div>
     </main>
   );

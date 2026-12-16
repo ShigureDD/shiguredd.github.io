@@ -1,17 +1,25 @@
-/* Terminal session: graphite panel, phosphor amber accent. Dark is the default. */
+/* Terminal session.
+   Dark: graphite screen. Light: "paper terminal", a teletype printout on white tractor-feed paper.
+   Site blue is the one interactive accent (CTAs, links, focus, hover selection, `ls --color`
+   directory names). Amber appears only as prompt decoration (user@host, cwd, cursor).
+   Dark is the default. */
 
 .root {
   --bg: #0e1116;
-  --ink: #dcdfe4;
-  --amber: #e2a84b;
-  --muted: #9aa4b2;
   --panel: #161b22;
   --bar: #1c2330;
+  --ink: #e6edf3;
+  --muted: #9aa4b2;
   --rule: #262d38;
-  --on-amber: #0e1116;
-  --amber-strong: #ecbc6e;
-  --mark: rgb(226 168 75 / 0.13);
+  --rule-strong: #66748a; /* 3.32:1 on --bar, 3.65:1 on --panel, 3.99:1 on --bg */
+  --accent: #4d9fff;
+  --accent-strong: #79b8ff;
+  --on-accent: #0e1116;
+  --prompt: #e2a84b;
+  --mark: rgb(77 159 255 / 0.1);
+  --shadow: 0 1px 0 rgb(230 237 243 / 0.04) inset, 0 10px 24px -18px rgb(1 4 9 / 0.55);
   --gap: clamp(1.5rem, 3vw, 3rem);
+  --pad: clamp(1rem, 2.5vw, 1.75rem);
   --sans: 'Sora', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
   /* Neutralise Infima link colours inside this layout. */
@@ -28,25 +36,41 @@
 }
 
 :global([data-theme='light']) .root {
-  --bg: #e9ecef;
-  --ink: #1e2228;
-  --amber: #8b580c;
-  --muted: #565c66;
-  --panel: #f8f9fa;
-  --bar: #dee2e6;
-  --rule: #c9ced5;
-  --on-amber: #f8f9fa;
-  --amber-strong: #7f520e;
-  --mark: rgb(154 100 18 / 0.1);
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --bar: #eef1f4;
+  --ink: #1f2328;
+  --muted: #57606a;
+  --rule: #d8dee4;
+  --rule-strong: #7a8594; /* 3.30:1 on --bar, 3.74:1 on --panel, 3.49:1 on --bg */
+  --accent: #0969da;
+  --accent-strong: #0550ae;
+  --on-accent: #ffffff;
+  --prompt: #8b580c;
+  --mark: rgb(9 105 218 / 0.07);
+  --shadow: 0 1px 2px rgb(31 35 40 / 0.05), 0 8px 20px -16px rgb(31 35 40 / 0.2);
 }
 
 .root ul, .root ol, .root dl, .root p { margin: 0; padding: 0; }
 .root li { list-style: none; margin: 0; }
+.root ::selection { background: var(--accent); color: var(--on-accent); }
 
 .root a:focus-visible {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .grid {
@@ -59,27 +83,45 @@
   row-gap: 1.25rem;
 }
 
-/* Intro: left 4/12, pinned while the terminal scrolls past. */
+/* ---------- Intro: left 4/12. Not pinned, so h1 + primary CTA lead without competing. ---------- */
 
 .intro {
   grid-column: 1 / span 4;
   align-self: start;
-  position: sticky;
-  top: calc(var(--ifm-navbar-height) + 2rem);
-  padding-top: 2.25rem;
+  padding-top: 0.5rem;
+  min-width: 0;
 }
+
+.root .eyebrow {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+.eyebrowMark { color: var(--muted); }
 
 .intro .name {
   font-family: var(--sans);
   font-weight: 600;
-  font-size: clamp(2.5rem, 3.6vw, 3.25rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.5rem, 4.4vw, 3.75rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
   color: var(--ink);
-  margin: 0 0 0.85rem;
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
 }
 
-.role { font-size: 1.125rem; line-height: 1.4; }
+.root .role {
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.roleSep { color: var(--rule-strong); }
+.roleWhere { color: var(--muted); font-weight: 400; }
 
 .root .summary {
   margin-top: 1.25rem;
@@ -89,85 +131,227 @@
   line-height: 1.65;
 }
 
-.ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+/* CTA group: the two buttons, then About / GitHub as a clear secondary link row. */
+.ctas { margin-top: 2rem; }
 
-.primary, .secondary {
+.ctaButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.root .primary {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0.7rem 1.1rem;
-  border-radius: 4px;
+  gap: 0.85rem;
+  min-height: 48px;
+  padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.2;
 }
 
-.root .primary { background: var(--amber); color: var(--on-amber); border: 1px solid var(--amber); }
-.root .primary:hover { background: var(--amber-strong); border-color: var(--amber-strong); }
-.root .secondary { border: 1px solid var(--rule); color: var(--ink); }
-.root .secondary:hover { border-color: var(--amber); }
+.primaryCount {
+  padding-left: 0.75rem;
+  border-left: 1px solid currentColor;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 
-.root .more { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1.25rem; font-size: 0.95rem; }
+.root .primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 
-.root .more a {
+.root .secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0.75rem 1.15rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.root .secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+.root .ctaLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.root .ctaLinks a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
 }
 
-.root .more a:hover { text-decoration-thickness: 2px; }
+.root .ctaLinks a:hover { color: var(--accent); text-decoration-thickness: 2px; }
 
-/* Terminal window: right 8/12. */
+/* Two standalone results, after the CTAs so they back up the h1 without outranking it. */
+.root .proof {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 36ch;
+  margin-top: 1.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.6rem;
+  row-gap: 0.1rem;
+  min-height: 44px;
+  padding: 0.5rem 0;
+}
+
+.statValue {
+  font-family: var(--mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.statUnit { font-family: var(--mono); font-size: 0.875rem; color: var(--muted); }
+
+.statLabel {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.stat:hover .statValue { color: var(--accent); }
+.stat:hover .statLabel { text-decoration-color: var(--accent); }
+
+/* ---------- Terminal window: right 8/12, the one bold element. ---------- */
 
 .window {
   grid-column: 5 / -1;
   min-width: 0;
   background: var(--panel);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
 .titlebar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 0.6rem 1rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
   background: var(--bar);
   border-bottom: 1px solid var(--rule);
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
-.status { display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
-.statusMark { width: 0.5rem; height: 0.5rem; background: var(--amber); }
+/* Window controls: small hollow rings, decoration only (no traffic-light colours, no hover). */
+.controls { display: inline-flex; gap: 0.4rem; flex-shrink: 0; }
+.controls span {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+}
+
+.title { min-width: 0; overflow-wrap: anywhere; }
+
+/* Jump to: a plain link list (desktop and tablet only). */
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.25rem;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.jumpLabel { color: var(--muted); }
+
+.root .jump ul { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+
+.root .jumpLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.root .jumpLink:hover { text-decoration-thickness: 2px; }
+
+/* Screen. */
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
-  padding: clamp(1rem, 2.5vw, 1.75rem);
+  gap: 1.75rem;
+  padding: var(--pad);
   font-family: var(--mono);
-  font-size: 0.9rem;
-  line-height: 1.7;
+  font-size: 0.9375rem;
+  line-height: 1.65;
   overflow-wrap: anywhere;
+}
+
+/* Paper terminal: tractor-feed perforations down both edges of the printout. */
+:global([data-theme='light']) .root .body {
+  --feed: 1.35rem;
+  padding-left: calc(var(--pad) + var(--feed));
+  padding-right: calc(var(--pad) + var(--feed));
+  background-image:
+    radial-gradient(circle, var(--bg) 0 0.2rem, var(--rule) 0.2rem 0.27rem, transparent 0.28rem),
+    radial-gradient(circle, var(--bg) 0 0.2rem, var(--rule) 0.2rem 0.27rem, transparent 0.28rem),
+    repeating-linear-gradient(to bottom, var(--rule) 0 4px, transparent 4px 8px),
+    repeating-linear-gradient(to bottom, var(--rule) 0 4px, transparent 4px 8px);
+  background-size: var(--feed) 1.5rem, var(--feed) 1.5rem, 1px 100%, 1px 100%;
+  background-position: left top, right top, var(--feed) 0, calc(100% - var(--feed)) 0;
+  background-repeat: repeat-y;
 }
 
 .block {
   position: relative;
   isolation: isolate;
   margin: 0 -0.75rem;
-  padding: 0.25rem 0.75rem;
+  padding: 0.35rem 0.75rem;
   scroll-margin-top: calc(var(--ifm-navbar-height) + 1.5rem);
 }
 
-/* Highlight layer for the block a chip jumped to. */
+/* Highlight layer for the block a "Jump to" link landed on. */
 .block::before {
   content: '';
   position: absolute;
@@ -175,113 +359,163 @@
   z-index: -1;
   border-radius: 4px;
   background: var(--mark);
-  box-shadow: inset 3px 0 0 var(--amber);
+  box-shadow: inset 3px 0 0 var(--accent);
   opacity: 0;
   pointer-events: none;
 }
 
 .block:target::before { opacity: 1; }
 
-.prompt { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75ch; }
-.cwd { color: var(--amber); }
-.dollar { color: var(--muted); }
-.cmd { font-weight: 700; }
-.cursor { display: inline-block; width: 0.62em; height: 1.2em; background: var(--amber); }
-
-.root .whoami {
-  display: grid;
-  grid-template-columns: 11ch minmax(0, 1fr);
-  column-gap: 1.5ch;
-  margin-top: 0.2rem;
+/* Block heading: a real h3 written as a shell comment. */
+.root .blockHead {
+  margin: 0 0 0.3rem;
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink);
 }
 
-.whoami dt { color: var(--muted); font-weight: 400; }
-.whoami dd { margin: 0; }
+.hash { color: var(--muted); font-weight: 400; margin-right: 1ch; }
 
-.root .ls {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15ch, 1fr));
-  column-gap: 2.5ch;
-  margin-top: 0.2rem;
-}
-
-.root .log, .root .results { margin-top: 0.2rem; }
-
-.dir, .logLine, .result { margin: 0 -0.35rem; padding: 0 0.35rem; border-radius: 2px; }
-.dir { display: flex; justify-content: space-between; gap: 1ch; font-weight: 500; }
-.count, .unit { color: var(--muted); font-weight: 400; }
-.logLine { display: grid; grid-template-columns: 10ch minmax(0, 1fr); column-gap: 2ch; }
-.hash { color: var(--amber); }
-.result { display: grid; grid-template-columns: 17ch minmax(0, 1fr); column-gap: 2ch; }
-.value { font-weight: 700; }
-
-/* Selection-style hover: the line inverts to amber, like text selected in a terminal. */
-.root .dir:hover, .root .dir:focus-visible,
-.root .logLine:hover, .root .logLine:focus-visible,
-.root .result:hover, .root .result:focus-visible {
-  background: var(--amber);
-  color: var(--on-amber);
-}
-
-.dir:hover .count, .dir:focus-visible .count,
-.logLine:hover .hash, .logLine:focus-visible .hash,
-.result:hover .unit, .result:focus-visible .unit {
-  color: var(--on-amber);
-}
-
-/* Command chips: jump to and highlight a block (anchor + :target). */
-
-.chips {
-  grid-column: 5 / -1;
+.prompt {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
+  align-items: baseline;
+  column-gap: 1ch;
 }
 
-.chipsLabel { font-size: 0.875rem; color: var(--muted); }
-.root .chips ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ps1 { white-space: nowrap; }
+.userHost { color: var(--prompt); font-weight: 700; }
+.cwd { color: var(--prompt); }
+.dollar { color: var(--muted); margin-left: 0.6ch; }
 
-.root .chip {
+.root .cmd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 1ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--ink);
+}
+
+.bin { font-weight: 700; }
+.flag { color: var(--muted); }
+
+.cursor {
+  display: inline-block;
+  align-self: center;
+  width: 0.6em;
+  height: 1.15em;
+  background: var(--prompt);
+}
+
+.root .out { margin-top: 0.35rem; }
+
+/* ls -l notes/: perms, count, blue directory name (like `ls --color`), blurb, topics. */
+.total { color: var(--muted); }
+
+.lsRow {
+  display: grid;
+  grid-template-columns: 10ch 3ch 11ch minmax(0, 1fr);
+  grid-template-areas:
+    'perm count name blurb'
+    '.    .     .    topics';
+  align-items: baseline;
+  column-gap: 2ch;
+  padding: 0.15rem 0 0.55rem;
+}
+
+.perm { grid-area: perm; font-size: 0.8125rem; color: var(--muted); }
+.count { grid-area: count; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.dir {
+  grid-area: name;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0.4rem 0.85rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--panel);
-  font-family: var(--mono);
-  font-size: 0.85rem;
+  margin: 0 -0.4rem;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  font-weight: 700;
+  color: var(--accent);
 }
 
-.root .chip:hover { border-color: var(--amber); }
-.chipDollar { color: var(--chip-dollar, var(--amber)); margin-right: 0.75ch; }
-
-/* The chip for the targeted block stays lit (progressive enhancement via :has). */
-.root:has([id='term-whoami']:target) .chip[href='#term-whoami'],
-.root:has([id='term-ls']:target) .chip[href='#term-ls'],
-.root:has([id='term-log']:target) .chip[href='#term-log'],
-.root:has([id='term-cat']:target) .chip[href='#term-cat'] {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--on-amber);
-  --chip-dollar: currentColor;
+.blurb {
+  grid-area: blurb;
+  min-width: 0;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink);
 }
 
-/* Recent notes: heading on the left 4/12, two-column list on the right. */
+.topics {
+  grid-area: topics;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Results and git log lines: the whole line is the link. */
+.logLine,
+.result {
+  display: grid;
+  align-items: center;
+  align-content: center;
+  min-height: 44px;
+  margin: 0 -0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 3px;
+  column-gap: 2ch;
+}
+
+/* cat results.txt: right-aligned values, unit column, label. */
+.result { grid-template-columns: 6ch 10ch minmax(0, 1fr); }
+.value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.unit { color: var(--muted); }
+.label { min-width: 0; overflow-wrap: anywhere; }
+
+/* git log: title first, short date as muted meta on the right. */
+.logLine { grid-template-columns: minmax(0, 1fr) auto; }
+.logTitle { min-width: 0; overflow-wrap: anywhere; }
+.date { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Selection-style hover: links invert to the blue accent, like text selected in a terminal. */
+.root .dir:hover, .root .dir:focus-visible,
+.root .logLine:hover, .root .logLine:focus-visible,
+.root .result:hover, .root .result:focus-visible {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.logLine:hover .date, .logLine:focus-visible .date,
+.result:hover .unit, .result:focus-visible .unit {
+  color: var(--on-accent);
+}
+
+/* ---------- Recent notes: heading left 4/12, two-column list right 8/12. ---------- */
 
 .notes {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gap);
-  row-gap: 1.25rem;
+  row-gap: 1rem;
   margin-top: clamp(2.5rem, 6vw, 4.5rem);
   padding-top: 2rem;
   border-top: 1px solid var(--rule);
 }
 
-.notesHead { grid-column: 1 / span 4; }
+.notesHead { grid-column: 1 / span 4; min-width: 0; }
 
 .notesHead h2 {
   font-family: var(--sans);
@@ -293,13 +527,29 @@
   margin: 0 0 0.5rem;
 }
 
-.notesHead p { color: var(--muted); font-size: 0.95rem; }
+.root .notesHead p { color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+
+.root .allNotes {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.root .allNotes:hover { color: var(--accent); text-decoration-thickness: 2px; }
 
 .noteList {
   grid-column: 5 / -1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 2.5rem;
+  min-width: 0;
 }
 
 .note {
@@ -307,7 +557,8 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 1rem;
-  padding: 0.85rem 0;
+  min-height: 44px;
+  padding: 0.8rem 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -320,56 +571,115 @@
   text-underline-offset: 0.3em;
 }
 
-.note:hover .noteTitle, .note:focus-visible .noteTitle { text-decoration-color: var(--amber); }
-.noteSection { flex-shrink: 0; color: var(--muted); font-size: 0.85rem; }
+.note:hover .noteTitle, .note:focus-visible .noteTitle { text-decoration-color: var(--accent); }
 
-/* Tablet: intro spreads across the top, terminal goes full width. */
+.noteSection {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* ---------- Tablet: intro spreads across the top, terminal goes full width. ---------- */
 @media (max-width: 996px) {
   .intro {
     grid-column: 1 / -1;
-    position: static;
     padding-top: 0;
     margin-bottom: 1rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'name summary' 'role summary' 'ctas more';
+    grid-template-areas:
+      'eyebrow summary'
+      'name summary'
+      'role summary'
+      'ctas proof';
     column-gap: var(--gap);
   }
 
-  .name { grid-area: name; }
-  .role { grid-area: role; }
-  .root .summary { grid-area: summary; margin-top: 0.4rem; }
+  .root .eyebrow { grid-area: eyebrow; }
+  .intro .name { grid-area: name; }
+  .root .role { grid-area: role; }
+  .root .summary { grid-area: summary; align-self: end; margin-top: 0; }
   .ctas { grid-area: ctas; }
-  .root .more { grid-area: more; align-self: end; }
-  .window, .chips, .notesHead, .noteList { grid-column: 1 / -1; }
-  .dir, .logLine, .result { min-height: 44px; align-items: center; align-content: center; }
+  .root .proof { grid-area: proof; align-self: end; max-width: none; }
+  .window, .notesHead, .noteList { grid-column: 1 / -1; }
 }
 
-/* Mobile: one column. */
+/* ---------- Mobile (390px target): one column, sections first, no horizontal scroll. ---------- */
 @media (max-width: 767px) {
   .grid, .notes, .noteList { grid-template-columns: minmax(0, 1fr); }
   .intro { display: block; }
   .root .summary { margin-top: 1rem; }
-  .root .whoami { grid-template-columns: 10ch minmax(0, 1fr); }
-  .result { grid-template-columns: minmax(0, 1fr); margin-bottom: 0.5rem; }
+  .ctas { margin-top: 1.5rem; }
+
+  /* Two results side by side to keep the intro short before the session. */
+  .root .proof { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; margin-top: 1.25rem; }
+  .statValue { font-size: 1.125rem; }
+
+  /* Jump links push the session down on a phone; the blocks are short enough to scroll. */
+  .jump { display: none; }
+
+  /* Compact prompt: amber "~" stays, user@host drops. */
+  .userHost { display: none; }
+
+  .body { font-size: 0.875rem; gap: 1.5rem; }
+
+  /* ls: drop permissions; count + name, blurb and topics on their own lines underneath. */
+  .lsRow {
+    grid-template-columns: 3ch minmax(0, 1fr);
+    grid-template-areas:
+      'count name'
+      '.     blurb'
+      '.     topics';
+    column-gap: 1.5ch;
+  }
+  .perm { display: none; }
+
+  .logLine { column-gap: 1.5ch; }
+
+  .result {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'value unit' 'label label';
+    column-gap: 1ch;
+    padding-block: 0.45rem;
+  }
+  .value { grid-area: value; text-align: left; }
+  .unit { grid-area: unit; }
+  .label { grid-area: label; }
+
+  /* Paper terminal on phones: perforations on the left edge only. */
+  :global([data-theme='light']) .root .body {
+    --feed: 1.1rem;
+    padding-right: var(--pad);
+    background-image:
+      radial-gradient(circle, var(--bg) 0 0.18rem, var(--rule) 0.18rem 0.25rem, transparent 0.26rem),
+      repeating-linear-gradient(to bottom, var(--rule) 0 4px, transparent 4px 8px);
+    background-size: var(--feed) 1.4rem, 1px 100%;
+    background-position: left top, var(--feed) 0;
+  }
+
+  .note { flex-wrap: wrap; row-gap: 0.15rem; }
 }
 
-/* One load sequence: intro, then the window, then each output line in order. */
+/* ---------- Motion: one short load sequence (under 1s), everything gated. ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .name, .role, .summary, .ctas, .more, .window {
-    animation: rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(var(--i, 0) * 70ms);
+  .eyebrow, .name, .role, .summary, .ctas, .proof, .window {
+    animation: rise 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
   }
 
-  .prompt, .whoami, .ls, .log li, .results li {
-    animation: line 200ms ease-out both;
-    animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+  .blockHead, .prompt, .out {
+    animation: line 180ms ease-out both;
+    animation-delay: calc(var(--i, 0) * 40ms + 120ms);
   }
 
-  .cursor { animation: blink 1.06s steps(1, end) 1.8s infinite; }
-  .block::before { transition: opacity 260ms ease-out; }
+  /* Blinks a few times once the session has printed, then rests solid. */
+  .cursor { animation: blink 1.06s steps(1, end) 1s 3; }
 
-  .chip, .primary, .secondary, .dir, .logLine, .result, .noteTitle {
+  .block::before { transition: opacity 240ms ease-out; }
+
+  .primary, .secondary, .ctaLinks a, .statValue, .statLabel, .jumpLink,
+  .dir, .logLine, .result, .noteTitle, .allNotes {
     transition:
       background-color 120ms ease-out,
       border-color 120ms ease-out,
@@ -378,12 +688,11 @@
       transform 120ms ease-out;
   }
 
-  .root .chip:hover { transform: translateY(-1px); }
-  .primary:active, .secondary:active, .chip:active { transform: translateY(1px); }
+  .primary:active, .secondary:active { transform: translateY(1px); }
 }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 

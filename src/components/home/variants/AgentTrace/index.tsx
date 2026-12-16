@@ -1,79 +1,97 @@
 import type {CSSProperties, ReactNode} from 'react';
 import Link from '@docusaurus/Link';
 import {owner, sections, totalDocs, posts, notes, stats, stack, formatDate} from '../../data';
+import type {Note} from '../../data';
 import styles from './styles.module.css';
 
 type Step = {
-  cmd: string;
+  verb: string;
   arg: string;
-  title: string;
-  to: string;
-  sub?: string;
+  note: Note;
+  detail: string;
 };
 
-function noteBySlug(slug: string) {
+function noteBySlug(slug: string): Note {
   return notes.find((n) => n.to.endsWith(`/${slug}`)) ?? notes[0];
 }
 
-const spec = noteBySlug('spec-driven-development');
-const mcp = noteBySlug('model-context-protocol');
-const skills = noteBySlug('agent-skills');
-const iac = sections.find((s) => s.key === 'iac') ?? sections[0];
-const tests = stats.find((s) => s.unit === 'tests') ?? stats[0];
-const latest = posts[0];
+// The detail line under a step: the About-page results that note explains, else its section.
+function detailFor(note: Note): string {
+  const results = stats.filter((s) => s.to === note.to);
+  if (results.length === 0) {
+    return `${note.section} note`;
+  }
+  return results.map((s) => [s.value, s.unit, s.label].filter(Boolean).join(' ')).join('; ');
+}
 
-// Each step of the "run" is a real link: the note that explains that part of the workflow.
+function step(verb: string, arg: string, slug: string): Step {
+  const note = noteBySlug(slug);
+  return {verb, arg, note, detail: detailFor(note)};
+}
+
+// A reading path: one real note per step, in the order they build on each other.
 const steps: Step[] = [
-  {cmd: 'read', arg: 'spec', title: spec.title, to: spec.to, sub: `${spec.section} note`},
-  {cmd: 'plan', arg: 'from intro', title: 'Docs introduction', to: '/docs/intro', sub: 'Where the notes start'},
-  {cmd: 'call', arg: 'tool via mcp', title: mcp.title, to: mcp.to, sub: `${mcp.section} note`},
-  {cmd: 'load', arg: 'skill', title: skills.title, to: skills.to, sub: `${skills.section} note`},
-  {cmd: 'apply', arg: 'terraform', title: `${iac.label} notes, ${iac.docs} docs`, to: iac.to, sub: iac.blurb},
-  {cmd: 'run', arg: 'tests', title: [tests.value, tests.unit, 'passed'].filter(Boolean).join(' '), to: tests.to, sub: tests.label},
-  {cmd: 'ship', arg: 'to blog', title: 'The blog', to: '/blog', sub: `${posts.length} posts, latest on ${formatDate(latest.date)}`},
+  step('read', 'spec', 'spec-driven-development'),
+  step('call', 'mcp', 'model-context-protocol'),
+  step('load', 'skills', 'agent-skills'),
+  step('apply', 'terraform', 'terraform-agent-skills'),
+  step('test', 'k6 on ecs', 'k6-load-testing-on-ecs'),
+  step('migrate', 'mongodb', 'mongodb-to-documentdb-migration'),
 ];
 
+const pathNotes = new Set(steps.map((s) => s.note.to));
+const moreNotes = notes.filter((n) => !pathNotes.has(n.to));
+const recentPosts = posts.slice(0, 4);
+const tracedSections = Array.from(new Set(steps.map((s) => s.note.section)));
+const maxDocs = Math.max(...sections.map((s) => s.docs));
 const runId = `run ${owner.handle.toLowerCase()}/notes`;
+
+function listJoin(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
 
 function docCount(n: number): string {
   return `${n} ${n === 1 ? 'doc' : 'docs'}`;
 }
 
-function Check(): ReactNode {
-  return (
-    <svg className={styles.mark} viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" focusable="false">
-      <circle cx="11" cy="11" r="9.5" fill="var(--panel)" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M7 11.4l2.7 2.7L15.2 8.6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 function RunPanel(): ReactNode {
   return (
-    <section className={styles.run} aria-labelledby="agent-run-id" style={{'--n': steps.length} as CSSProperties}>
+    <section className={styles.run} aria-labelledby="agent-run-title" style={{'--n': steps.length} as CSSProperties}>
       <header className={styles.runHead}>
-        <h2 id="agent-run-id" className={styles.runId}>
+        <p className={styles.runId} aria-hidden="true">
           {runId}
+        </p>
+        <h2 id="agent-run-title" className={styles.runTitle}>
+          A path through the notes
         </h2>
-        <span className={styles.runMeta}>{totalDocs} docs indexed</span>
       </header>
       <ol className={styles.steps}>
-        {steps.map((step, i) => (
-          <li key={step.cmd} className={styles.step} style={{'--i': i} as CSSProperties}>
-            <Check />
-            <Link to={step.to} className={styles.stepLink}>
-              <span className={styles.cmd}>
-                <span className={styles.verb}>{step.cmd}</span> {step.arg}
+        {steps.map((s, i) => {
+          const detailId = `agent-step-${i}-detail`;
+          return (
+            <li key={s.note.to} className={styles.step} style={{'--i': i} as CSSProperties}>
+              <span className={styles.mark} aria-hidden="true">
+                {i + 1}
               </span>
-              <span className={styles.stepTitle}>{step.title}</span>
-              {step.sub && <span className={styles.stepSub}>{step.sub}</span>}
-            </Link>
-          </li>
-        ))}
+              <span className={styles.cmd}>
+                <span className={styles.verb}>{s.verb}</span> <span className={styles.arg}>{s.arg}</span>
+              </span>
+              <div className={styles.stepBody}>
+                <Link to={s.note.to} className={styles.stepLink} aria-describedby={detailId}>
+                  {s.note.title}
+                </Link>
+                <p id={detailId} className={styles.stepSub}>
+                  {s.detail}
+                </p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
       <p className={styles.runEnd}>
         <span className={styles.dot} aria-hidden="true" />
-        exit 0, {steps.length} of {steps.length} steps done
+        {steps.length} notes across {listJoin(tracedSections)}
       </p>
     </section>
   );
@@ -88,22 +106,23 @@ function Intro(): ReactNode {
       </p>
       <p className={styles.summary}>{owner.summary}</p>
       <div className={styles.ctas}>
-        <Link to="/docs/intro" className={styles.primary}>
-          Read the notes
-        </Link>
-        <Link to="/blog" className={styles.secondary}>
-          Read the blog
-        </Link>
+        <div className={styles.buttons}>
+          <Link to="/docs/intro" className={styles.primary}>
+            Read the notes
+          </Link>
+          <Link to="/blog" className={styles.secondary}>
+            Read the blog
+          </Link>
+        </div>
+        <div className={styles.links}>
+          <Link to="/about" className={styles.textLink}>
+            About me
+          </Link>
+          <Link href={owner.github} className={styles.textLink}>
+            GitHub ({owner.handle})
+          </Link>
+        </div>
       </div>
-      <p className={styles.links}>
-        <Link to="/about" className={styles.textLink}>
-          About me
-        </Link>
-        <Link href={owner.github} className={styles.textLink}>
-          GitHub ({owner.handle})
-        </Link>
-      </p>
-      <p className={styles.stack}>Stack: {stack.join(', ')}.</p>
     </div>
   );
 }
@@ -116,20 +135,30 @@ function SectionList(): ReactNode {
           Notes by section
         </h2>
         <p className={styles.headNote}>
-          {totalDocs} docs in {sections.length} sections
+          {totalDocs} docs in {sections.length} sections, bar length is doc count
         </p>
       </div>
-      <ul className={styles.sectionList}>
-        {sections.map((s) => (
-          <li key={s.key}>
-            <Link to={s.to} className={styles.sectionLink}>
-              <h3 className={styles.sectionName}>{s.label}</h3>
-              <span className={styles.count}>{docCount(s.docs)}</span>
-              <p className={styles.blurb}>{s.blurb}</p>
-              <p className={styles.topics}>{s.topics.join(', ')}</p>
-            </Link>
-          </li>
-        ))}
+      <ul className={styles.spans}>
+        {sections.map((s) => {
+          const blurbId = `agent-section-${s.key}-blurb`;
+          return (
+            <li key={s.key} className={styles.span}>
+              <h3 className={styles.sectionName}>
+                <Link to={s.to} className={styles.sectionLink} aria-describedby={blurbId}>
+                  <span className={styles.sectionLabel}>{s.label}</span>
+                  <span className={styles.bar} aria-hidden="true">
+                    <span className={styles.barFill} style={{'--w': `${(s.docs / maxDocs) * 100}%`} as CSSProperties} />
+                  </span>
+                  <span className={styles.count}>{docCount(s.docs)}</span>
+                </Link>
+              </h3>
+              <p id={blurbId} className={styles.blurb}>
+                {s.blurb}
+              </p>
+              <p className={styles.topics}>{s.topics.join(' / ')}</p>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -138,6 +167,26 @@ function SectionList(): ReactNode {
 function Recent(): ReactNode {
   return (
     <div className={styles.lower}>
+      <section aria-labelledby="more-notes">
+        <div className={styles.blockHead}>
+          <h2 id="more-notes" className={styles.h2}>
+            More recent notes
+          </h2>
+          <Link to="/docs/intro" className={styles.textLink}>
+            All notes
+          </Link>
+        </div>
+        <ul className={styles.list}>
+          {moreNotes.map((n) => (
+            <li key={n.to}>
+              <Link to={n.to} className={styles.noteLink}>
+                <span className={styles.noteTitle}>{n.title}</span>
+                <span className={styles.noteSection}>{n.section}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section aria-labelledby="recent-posts">
         <div className={styles.blockHead}>
           <h2 id="recent-posts" className={styles.h2}>
@@ -148,7 +197,7 @@ function Recent(): ReactNode {
           </Link>
         </div>
         <ol className={styles.list}>
-          {posts.map((p) => (
+          {recentPosts.map((p) => (
             <li key={p.to}>
               <Link to={p.to} className={styles.postLink}>
                 <time dateTime={p.date} className={styles.date}>
@@ -161,27 +210,24 @@ function Recent(): ReactNode {
           ))}
         </ol>
       </section>
-      <section aria-labelledby="recent-notes">
-        <div className={styles.blockHead}>
-          <h2 id="recent-notes" className={styles.h2}>
-            Recently updated notes
-          </h2>
-          <Link to="/docs/intro" className={styles.textLink}>
-            All notes
-          </Link>
-        </div>
-        <ul className={styles.list}>
-          {notes.slice(0, 7).map((n) => (
-            <li key={n.to}>
-              <Link to={n.to} className={styles.noteLink}>
-                <span className={styles.noteTitle}>{n.title}</span>
-                <span className={styles.noteSection}>{n.section}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
+  );
+}
+
+function Stack(): ReactNode {
+  return (
+    <section className={styles.stackBlock} aria-labelledby="agent-stack">
+      <h2 id="agent-stack" className={styles.h2}>
+        Stack
+      </h2>
+      <ul className={styles.chips}>
+        {stack.map((t) => (
+          <li key={t} className={styles.chip}>
+            {t}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -195,6 +241,7 @@ export default function AgentTrace(): ReactNode {
         </div>
         <SectionList />
         <Recent />
+        <Stack />
       </div>
     </main>
   );
