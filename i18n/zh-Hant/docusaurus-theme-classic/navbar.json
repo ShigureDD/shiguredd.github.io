@@ -1,0 +1,38 @@
+{
+  "title": {
+    "message": "ShigureDD",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "ShigureDD 標誌",
+    "description": "The alt text of navbar logo"
+  },
+  "item.label.Learn": {
+    "message": "學習筆記",
+    "description": "Navbar item with label Learn"
+  },
+  "item.label.Blog": {
+    "message": "網誌",
+    "description": "Navbar item with label Blog"
+  },
+  "item.label.About": {
+    "message": "關於",
+    "description": "Navbar item with label About"
+  },
+  "item.label.Redoc": {
+    "message": "Redoc",
+    "description": "Navbar item with label Redoc"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  },
+  "item.label.Using Single YAML": {
+    "message": "使用單一 YAML",
+    "description": "Navbar item with label Using Single YAML"
+  },
+  "item.label.Using Remote URL": {
+    "message": "使用遠端 URL",
+    "description": "Navbar item with label Using Remote URL"
+  }
+}

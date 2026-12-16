@@ -1,0 +1,8 @@
+{
+  "label": "無伺服器架構",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "使用 Terraform 佈建 AWS Lambda 與 API Gateway。"
+  }
+}

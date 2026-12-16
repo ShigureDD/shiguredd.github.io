@@ -1,0 +1,8 @@
+{
+  "label": "資料庫",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "Amazon RDS 與 DocumentDB：遷移、連線管理與資料驗證。"
+  }
+}

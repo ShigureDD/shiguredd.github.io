@@ -1,0 +1,8 @@
+{
+  "label": "網絡與邊緣運算",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "結合 CloudFront、AWS WAF 與 S3 提供高速且受保護的靜態與動態內容。"
+  }
+}

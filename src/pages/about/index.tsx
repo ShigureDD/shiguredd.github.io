@@ -1,5 +1,6 @@
 import React from 'react';
 import type { JSX } from 'react';
+import Translate, { translate } from '@docusaurus/Translate';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import styles from './about.module.css';
@@ -123,40 +124,69 @@ const experiences: Experience[] = [
 const About = (): JSX.Element => {
   return (
     <Layout
-      title="About"
-      description="About Tom Lam (ShigureDD): Full Stack Engineer working with React, NestJS, .NET, AWS, Azure and AI coding agents."
+      title={translate({
+        id: 'about.meta.title',
+        message: 'About',
+        description: 'About page title',
+      })}
+      description={translate({
+        id: 'about.meta.description',
+        message:
+          'About Tom Lam (ShigureDD): Full Stack Engineer working with React, NestJS, .NET, AWS, Azure and AI coding agents.',
+        description: 'About page meta description',
+      })}
     >
       <main className={styles.about}>
         <div className="container">
           <div className="row">
             <div className="col col--8 col--offset-2">
               <header className={styles.hero}>
-                <h1>Hello, I'm Tom Lam 👋</h1>
+                <h1>
+                  <Translate id="about.hero.greeting" description="About page main heading">
+                    Hello, I'm Tom Lam 👋
+                  </Translate>
+                </h1>
                 <p className={styles.subtitle}>
-                  Full Stack Engineer | AWS & Azure | AI-Augmented Development
+                  <Translate id="about.hero.subtitle" description="About page subtitle">
+                    Full Stack Engineer | AWS & Azure | AI-Augmented Development
+                  </Translate>
                 </p>
               </header>
 
               <section className={styles.section}>
-                <h2>About Me</h2>
+                <h2>
+                  <Translate id="about.section.aboutMe" description="About Me section heading">
+                    About Me
+                  </Translate>
+                </h2>
                 <p>
-                  I'm a Full Stack Engineer in Hong Kong with 5+ years of
-                  experience building web applications, APIs and cloud infrastructure with
-                  TypeScript, Go, C# and Python.
+                  <Translate id="about.bio.p1" description="About Me paragraph 1">
+                    I'm a Full Stack Engineer in Hong Kong with 5+ years of
+                    experience building web applications, APIs and cloud infrastructure with
+                    TypeScript, Go, C# and Python.
+                  </Translate>
                 </p>
                 <p>
-                  I work with AI coding agents every day. I write specs first, connect agents to
-                  real tools through MCP and Agent Skills, and let automated tests decide when the
-                  work is done. This lets me ship faster without dropping quality.
+                  <Translate id="about.bio.p2" description="About Me paragraph 2">
+                    I work with AI coding agents every day. I write specs first, connect agents to
+                    real tools through MCP and Agent Skills, and let automated tests decide when the
+                    work is done. This lets me ship faster without dropping quality.
+                  </Translate>
                 </p>
                 <p>
-                  I also enjoy cloud migrations, performance tuning and modernizing legacy systems.
-                  This blog is where I write down what I learn along the way.
+                  <Translate id="about.bio.p3" description="About Me paragraph 3">
+                    I also enjoy cloud migrations, performance tuning and modernizing legacy systems.
+                    This blog is where I write down what I learn along the way.
+                  </Translate>
                 </p>
               </section>
 
               <section className={styles.section}>
-                <h2>Technical Expertise</h2>
+                <h2>
+                  <Translate id="about.section.expertise" description="Technical Expertise heading">
+                    Technical Expertise
+                  </Translate>
+                </h2>
                 <div className={styles.skillsGrid}>
                   {skillCategories.map((category) => (
                     <div key={category.title} className={styles.skillCategory}>
@@ -172,7 +202,11 @@ const About = (): JSX.Element => {
               </section>
 
               <section className={styles.section}>
-                <h2>Experience</h2>
+                <h2>
+                  <Translate id="about.section.experience" description="Experience heading">
+                    Experience
+                  </Translate>
+                </h2>
                 <div className={styles.timeline}>
                   {experiences.map((exp) => (
                     <div key={`${exp.company}-${exp.role}`} className={styles.timelineItem}>
@@ -196,28 +230,57 @@ const About = (): JSX.Element => {
               </section>
 
               <section className={styles.section}>
-                <h2>Education</h2>
+                <h2>
+                  <Translate id="about.section.education" description="Education heading">
+                    Education
+                  </Translate>
+                </h2>
                 <div className={styles.education}>
-                  <h3>Bachelor of Engineering (Computer Science)</h3>
-                  <i className={styles.meta}>The University of Hong Kong • 2017 - 2021</i>
+                  <h3>
+                    <Translate id="about.education.degree" description="University degree">
+                      Bachelor of Engineering (Computer Science)
+                    </Translate>
+                  </h3>
+                  <i className={styles.meta}>
+                    <Translate id="about.education.school" description="University and years">
+                      The University of Hong Kong • 2017 - 2021
+                    </Translate>
+                  </i>
                 </div>
                 <p className={styles.languages}>
-                  <strong>Languages:</strong> Cantonese, English, Mandarin
+                  <strong>
+                    <Translate id="about.languages.label" description="Languages label">
+                      Languages:
+                    </Translate>
+                  </strong>{' '}
+                  <Translate id="about.languages.list" description="Spoken languages">
+                    Cantonese, English, Mandarin
+                  </Translate>
                 </p>
               </section>
 
               <section className={styles.section}>
-                <h2>Get In Touch</h2>
+                <h2>
+                  <Translate id="about.section.getInTouch" description="Get In Touch heading">
+                    Get In Touch
+                  </Translate>
+                </h2>
                 <p>
-                  I'm always open to discussing new projects, creative ideas, or opportunities to be
-                  part of your vision.
+                  <Translate id="about.getInTouch.body" description="Get In Touch paragraph">
+                    I'm always open to discussing new projects, creative ideas, or opportunities to be
+                    part of your vision.
+                  </Translate>
                 </p>
                 <div className={styles.ctaButtons}>
                   <Link className="button button--primary button--lg" to="/docs/intro">
-                    Browse My Notes
+                    <Translate id="about.cta.notes" description="Browse My Notes button">
+                      Browse My Notes
+                    </Translate>
                   </Link>
                   <Link className="button button--outline button--lg" to="/blog">
-                    Read My Blog
+                    <Translate id="about.cta.blog" description="Read My Blog button">
+                      Read My Blog
+                    </Translate>
                   </Link>
                   <Link
                     className="button button--outline button--lg"

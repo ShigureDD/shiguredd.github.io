@@ -1,0 +1,202 @@
+{
+  "version.label": {
+    "message": "最新",
+    "description": "The label for version current"
+  },
+  "sidebar.docs.category.Artificial Intelligence": {
+    "message": "人工智能",
+    "description": "The label for category 'Artificial Intelligence' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Artificial Intelligence.link.generated-index.title": {
+    "message": "人工智能",
+    "description": "The generated-index page title for category 'Artificial Intelligence' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Artificial Intelligence.link.generated-index.description": {
+    "message": "關於 AI Agents、提示工程、Stable Diffusion 與自然語言處理的筆記。",
+    "description": "The generated-index page description for category 'Artificial Intelligence' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.AI Agents": {
+    "message": "AI Agents",
+    "description": "The label for category 'AI Agents' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.AI Agents.link.generated-index.title": {
+    "message": "AI Agents",
+    "description": "The generated-index page title for category 'AI Agents' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.AI Agents.link.generated-index.description": {
+    "message": "使用 AI 編程代理的實務筆記：規格驅動開發、MCP 與 Agent Skills。",
+    "description": "The generated-index page description for category 'AI Agents' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Stable Diffusion": {
+    "message": "Stable Diffusion",
+    "description": "The label for category 'Stable Diffusion' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Stable Diffusion.link.generated-index.title": {
+    "message": "Stable Diffusion",
+    "description": "The generated-index page title for category 'Stable Diffusion' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Natural Language Processing": {
+    "message": "自然語言處理",
+    "description": "The label for category 'Natural Language Processing' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Natural Language Processing.link.generated-index.title": {
+    "message": "自然語言處理",
+    "description": "The generated-index page title for category 'Natural Language Processing' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Programming Langauge": {
+    "message": "程式語言",
+    "description": "The label for category 'Programming Langauge' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Programming Langauge.link.generated-index.title": {
+    "message": "程式語言",
+    "description": "The generated-index page title for category 'Programming Langauge' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.C#": {
+    "message": "C#",
+    "description": "The label for category 'C#' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.C#.link.generated-index.title": {
+    "message": "C#",
+    "description": "The generated-index page title for category 'C#' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.JavaScript": {
+    "message": "JavaScript",
+    "description": "The label for category 'JavaScript' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.JavaScript.link.generated-index.title": {
+    "message": "JavaScript",
+    "description": "The generated-index page title for category 'JavaScript' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Cloud": {
+    "message": "雲端運算",
+    "description": "The label for category 'Cloud' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Cloud.link.generated-index.title": {
+    "message": "雲端運算",
+    "description": "The generated-index page title for category 'Cloud' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Azure": {
+    "message": "Azure",
+    "description": "The label for category 'Azure' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Azure.link.generated-index.title": {
+    "message": "Azure",
+    "description": "The generated-index page title for category 'Azure' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.AWS": {
+    "message": "AWS",
+    "description": "The label for category 'AWS' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.AWS.link.generated-index.title": {
+    "message": "AWS",
+    "description": "The generated-index page title for category 'AWS' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.AWS.link.generated-index.description": {
+    "message": "Amazon Web Services 筆記：運算、無伺服器架構、資料庫、邊緣網絡與 DevOps。",
+    "description": "The generated-index page description for category 'AWS' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Compute & Containers": {
+    "message": "運算與容器",
+    "description": "The label for category 'Compute & Containers' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Compute & Containers.link.generated-index.description": {
+    "message": "EKS、ECS 與 EC2：選擇容器平台與實現零停機部署。",
+    "description": "The generated-index page description for category 'Compute & Containers' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Serverless": {
+    "message": "無伺服器架構",
+    "description": "The label for category 'Serverless' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Serverless.link.generated-index.description": {
+    "message": "使用 Terraform 佈建 AWS Lambda 與 API Gateway。",
+    "description": "The generated-index page description for category 'Serverless' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Databases": {
+    "message": "資料庫",
+    "description": "The label for category 'Databases' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Databases.link.generated-index.description": {
+    "message": "Amazon RDS 與 DocumentDB：遷移、連線管理與資料驗證。",
+    "description": "The generated-index page description for category 'Databases' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Networking & Edge": {
+    "message": "網絡與邊緣運算",
+    "description": "The label for category 'Networking & Edge' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Networking & Edge.link.generated-index.description": {
+    "message": "結合 CloudFront、AWS WAF 與 S3 提供高速且受保護的靜態與動態內容。",
+    "description": "The generated-index page description for category 'Networking & Edge' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.DevOps & Testing": {
+    "message": "DevOps 與測試",
+    "description": "The label for category 'DevOps & Testing' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.DevOps & Testing.link.generated-index.description": {
+    "message": "Terraform、GitHub Actions 與 AWS 上的 k6 負載測試。",
+    "description": "The generated-index page description for category 'DevOps & Testing' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.GCP": {
+    "message": "GCP",
+    "description": "The label for category 'GCP' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.GCP.link.generated-index.title": {
+    "message": "Google Cloud (GCP)",
+    "description": "The generated-index page title for category 'GCP' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.GCP.link.generated-index.description": {
+    "message": "Google Cloud 筆記：平台概覽及 Google Analytics 4 (GA4) 與 BigQuery 匯出。",
+    "description": "The generated-index page description for category 'GCP' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Google Analytics 4 (GA4)": {
+    "message": "Google Analytics 4 (GA4)",
+    "description": "The label for category 'Google Analytics 4 (GA4)' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Google Analytics 4 (GA4).link.generated-index.description": {
+    "message": "GA4 資料模型、追蹤碼設定與 BigQuery 匯出。",
+    "description": "The generated-index page description for category 'Google Analytics 4 (GA4)' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.IaC": {
+    "message": "IaC 基礎設施即程式碼",
+    "description": "The label for category 'IaC' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.IaC.link.generated-index.title": {
+    "message": "基礎設施即程式碼 (IaC)",
+    "description": "The generated-index page title for category 'IaC' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.IaC.link.generated-index.description": {
+    "message": "基礎設施即程式碼筆記：Terraform 專案結構、State 管理、測試、CI/CD 及相關 Agent Skills。",
+    "description": "The generated-index page description for category 'IaC' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Terraform": {
+    "message": "Terraform",
+    "description": "The label for category 'Terraform' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Terraform.link.generated-index.description": {
+    "message": "Terraform 專案結構、State 與環境管理、測試與 CI/CD，以及使用的 Agent Skills。",
+    "description": "The generated-index page description for category 'Terraform' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.React": {
+    "message": "React",
+    "description": "The label for category 'React' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.React.link.generated-index.title": {
+    "message": "React",
+    "description": "The generated-index page title for category 'React' in sidebar 'docs'"
+  },
+  "sidebar.docs.category..NET": {
+    "message": ".NET",
+    "description": "The label for category '.NET' in sidebar 'docs'"
+  },
+  "sidebar.docs.category..NET.link.generated-index.title": {
+    "message": ".NET",
+    "description": "The generated-index page title for category '.NET' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Finance": {
+    "message": "金融基礎",
+    "description": "The label for category 'Finance' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Finance.link.generated-index.title": {
+    "message": "金融基礎",
+    "description": "The generated-index page title for category 'Finance' in sidebar 'docs'"
+  }
+}

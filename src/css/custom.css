@@ -31,6 +31,14 @@
   --ifm-font-family-base: 'IBM Plex Sans', ui-sans-serif, sans-serif;
   --ifm-heading-font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
   --ifm-font-family-monospace: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+html[lang='zh-Hant'] {
+  --ifm-font-family-base: 'IBM Plex Sans', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', ui-sans-serif, sans-serif;
+  --ifm-heading-font-family: 'Space Grotesk', 'IBM Plex Sans', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+}
+
+:root {
   
   --ifm-container-width: 1440px;
   --ifm-container-width-narrow: 1024px;

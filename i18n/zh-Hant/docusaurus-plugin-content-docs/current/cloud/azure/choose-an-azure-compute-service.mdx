@@ -1,0 +1,241 @@
+---
+sidebar_position: 0
+description: 選擇 Azure 運算服務 — 決策樹與比較指南
+tags:
+  - azure
+  - compute
+  - decision-tree
+  - architecture
+keywords:
+  - azure compute
+  - decision tree
+  - app service
+  - functions
+  - kubernetes
+  - containers
+  - virtual machines
+last_update:
+  date: 2025/12/11 GMT+8
+---
+
+# 選擇 Azure 運算服務
+
+Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指應用程式執行所在資源的託管模式。本指南協助你為應用程式選擇合適的運算服務。
+
+## 決策樹
+
+使用以下流程圖選擇候選的運算服務：
+
+![Azure compute service decision tree](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/images/compute-choices.svg)
+
+### 遷移 vs. 全新開發
+
+**遷移路徑：**
+- **直接遷移（Lift and shift）**：無需重新設計架構或修改程式碼即可遷移（亦稱 _Rehosting_）
+  - → Azure App Service（若已針對雲端最佳化）
+  - → Azure VMware Solution（若為 VMware 工作負載）
+  - → Virtual Machines（若無法直接遷移）
+- **雲端最佳化（Cloud optimized）**：重構以善用雲端原生功能
+  - → Azure App Service
+  - → Azure Container Apps
+  - → Azure Kubernetes Service (AKS)
+
+**全新開發路徑：**
+- **需要完整控制權？** → Virtual Machines
+- **高效能運算（HPC）？** → Azure Batch
+- **事件驅動工作負載？** → Azure Functions
+- **託管網頁應用程式？** → Azure App Service
+- **需要容器編排？**
+  - → Azure Container Instances（簡單情境）
+  - → Azure Service Fabric（分散式系統）
+  - → Azure Red Hat OpenShift（OpenShift）
+  - → Azure Kubernetes Service (AKS)（Kubernetes）
+  - → Azure Container Apps（無伺服器容器）
+
+## 認識託管模式
+
+雲端服務主要分為三大類：
+
+### 基礎設施即服務（IaaS）
+- 佈建虛擬機器及相關網絡與儲存元件
+- 在 VM 上部署任何軟件與應用程式
+- 最接近傳統地端環境
+- Microsoft 管理底層基礎設施，你管理 VM
+- **範例：** Azure Virtual Machines
+
+### 平台即服務（PaaS）
+- 全託管的運行環境
+- 部署應用程式而無需管理 VM 或網絡資源
+- **範例：** Azure App Service、Azure Container Apps
+
+### 函式即服務（FaaS）
+- 部署程式碼至服務中並自動執行
+- **範例：** Azure Functions（無伺服器運算）
+
+**取捨：** IaaS 提供最高控制度與彈性，但需要較多維運管理；FaaS 幾乎自動管理所有細節；PaaS 則在託管便利與使用者設定之間取得平衡。
+
+## 服務比較
+
+### 基本功能
+
+| 服務 | 應用程式組成 | 密度 | 最少節點數 | 狀態管理 | 網頁託管 |
+|---------|------------------------|---------|---------------|------------------|-------------|
+| Virtual Machines | 不限 | 不限 | 1 [2](#note2) | 無狀態或有狀態 | 不限 |
+| App Service | 應用程式、容器 | 每個實例多個應用 | 1 | 無狀態 | 內建 |
+| Azure Functions | 函式、容器 | 無伺服器 [1](#note1) | 無伺服器 [1](#note1) | 無狀態或有狀態 [6](#note6) | 不適用 |
+| AKS | 容器 | 每個節點多個容器 | 3 [3](#note3) | 無狀態或有狀態 | 不限 |
+| Container Apps | 容器 | 無伺服器 | 無伺服器 | 無狀態或有狀態 | 不限 |
+| Container Instances | 容器 | 無專用實例 | 無專用節點 | 無狀態 | 不限 |
+| Azure Red Hat OpenShift | 容器 | 每個節點多個容器 | 6 [5](#note5) | 無狀態或有狀態 | 不限 |
+| Service Fabric | 服務、來賓執行檔、容器 | 每個 VM 多個服務 | 5 [3](#note3) | 無狀態或有狀態 | 不限 |
+| Batch | 排程工作 | 每個 VM 多個應用 | 1 [4](#note4) | 無狀態 | 否 |
+| Azure VMware Solution | 不限 | 不限 | 3 [7](#note7) | 無狀態或有狀態 | 不限 |
+
+**備註：**
+1. Azure Functions Consumption 方案為無伺服器；App Service 方案則運行於配置的 VM 上。
+2. 使用兩個或以上實例可獲得較高 SLA。
+3. 建議用於正式環境。
+4. 工作完成後可縮減至零。
+5. 三個主要節點與三個工作節點。
+6. 使用 Durable Functions 時。
+7. 請參閱 Hosts 文件。
+
+### 網絡
+
+| 服務 | 虛擬網絡整合 | 混合雲連線 |
+|---------|---------------------------|---------------------|
+| Virtual Machines | 支援 | 支援 |
+| App Service | 支援 [1](#note1b) | 支援 [2](#note2b) |
+| Azure Functions | 支援 [1](#note1b) | 支援 [3](#note3b) |
+| AKS | 支援 | 支援 |
+| Container Apps | 支援 | 支援 |
+| Container Instances | 支援 | 支援 |
+| Azure Red Hat OpenShift | 支援 | 支援 |
+| Service Fabric | 支援 | 支援 |
+| Batch | 支援 | 支援 |
+| Azure VMware Solution | 支援 | 支援 |
+
+**備註：**
+1. 需使用 App Service 方案或 Premium 方案。
+2. 透過 VNet 整合或 App Service Environment。
+3. 透過 VNet 整合（Premium 方案）。
+
+### 開發與部署
+
+| 服務 | 本地開發 | 部署方式 | 更新策略 |
+|---------|------------------|-------------------|-----------------|
+| Virtual Machines | 任意 | 自訂 | 手動或自動化 |
+| App Service | Visual Studio、VS Code 等 | Git、CI/CD、Azure CLI、Portal | 滾動更新 |
+| Azure Functions | Visual Studio、VS Code 等 | Git、CI/CD、Azure CLI、Portal | 滾動更新 |
+| AKS | Minikube、Docker 等 | kubectl、Helm、CI/CD | 滾動更新 |
+| Container Apps | Docker Desktop 等 | Azure CLI、CI/CD | 滾動更新 |
+| Container Instances | Docker Desktop | Azure CLI、Portal | 取代容器 |
+| Azure Red Hat OpenShift | Minikube、Docker 等 | 不限 | 滾動更新 |
+| Service Fabric | 本地節點叢集 | Guest executable、Service model、Actor model、容器 | 逐服務滾動升級 |
+| Batch | 不支援 | 命令列應用程式 | 不適用 |
+| Azure VMware Solution | 不限 | 不限 | 無內建支援 |
+
+### 擴展性
+
+| 服務 | 自動擴展 | 負載平衡器 | 擴展上限 [3](#note3d) |
+|---------|------------|---------------|-------------------------|
+| Virtual Machines | Virtual machine scale sets | Azure Load Balancer | 平台：每擴展集 1,000 節點；自訂：600 節點 |
+| App Service | 內建服務 | 整合 | 30 個實例（ASE 可達 100） |
+| Azure Functions | 內建服務 | 整合 | 每個 Function App 200 個實例 |
+| AKS | Pod 自動擴展 [1](#note1d)、叢集自動擴展 [2](#note2d) | Load Balancer 或 Application Gateway | 5,000 節點（含 Uptime SLA） |
+| Container Apps | 擴展規則 [4](#note4d) | 整合 | 預設每區域 15 個環境，應用程式不限 |
+| Container Instances | 不支援 | 無內建支援 | 預設每訂閱 100 個容器群組 |
+| Azure Red Hat OpenShift | Pod 自動擴展、叢集自動擴展 | Load Balancer 或 Application Gateway | 預設每叢集 250 節點 |
+| Service Fabric | Virtual machine scale sets | Load Balancer | 每擴展集 100 節點 |
+| Batch | 不適用 | Load Balancer | 預設 900 個專用 + 100 個低優先順序核心 |
+| Azure VMware Solution | 內建服務 [5](#note5d) | 整合 [6](#note6d) | 每個 vCenter 3-16 台 VMware ESXi 主機 |
+
+**備註：**
+1. 參閱 [Autoscale pods](https://learn.microsoft.com/en-us/azure/aks/tutorial-kubernetes-scale#autoscale-pods)。
+2. 參閱 [Automatically scale a cluster](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler)。
+3. 參閱 [Azure subscription and service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits)。
+4. 參閱 [Set scaling rules in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)。
+5. 參閱 [Scale Azure VMware Solution](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-scale)。
+6. 參閱 [VMware NSX](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-networking)。
+
+### 可用性
+
+| 服務 | 跨區域容錯移轉選項 |
+|---------|---------------------------|
+| Virtual Machines | Azure Traffic Manager、Azure Front Door、跨區域 Load Balancer |
+| App Service | Traffic Manager、Azure Front Door |
+| Azure Functions | Traffic Manager、Azure Front Door |
+| AKS | Traffic Manager、Azure Front Door、多區域叢集 |
+| Container Apps | Traffic Manager、Azure Front Door |
+| Container Instances | Traffic Manager、Azure Front Door |
+| Azure Red Hat OpenShift | Traffic Manager、Azure Front Door |
+| Service Fabric | Traffic Manager、Azure Front Door、跨區域 Load Balancer |
+| Batch | 不適用 |
+| Azure VMware Solution | 不適用 |
+
+### 其他準則
+
+| 服務 | TLS | 費用 | 適用架構風格 |
+|---------|-----|------|----------------------------|
+| Virtual Machines | 於 VM 內設定 | [Windows](https://azure.microsoft.com/pricing/details/virtual-machines/windows)、[Linux](https://azure.microsoft.com/pricing/details/virtual-machines/linux) | N-tier、大型運算 (HPC) |
+| App Service | 支援 | [App Service 定價](https://azure.microsoft.com/pricing/details/app-service) | Web-queue-worker |
+| Azure Functions | 支援 | [Azure Functions 定價](https://azure.microsoft.com/pricing/details/functions) | 微服務、事件驅動 |
+| AKS | Ingress controller | [AKS 定價](https://azure.microsoft.com/pricing/details/kubernetes-service) | 微服務、事件驅動 |
+| Container Apps | Ingress controller | [Container Apps 定價](https://azure.microsoft.com/pricing/details/container-apps) | 微服務、事件驅動 |
+| Container Instances | Sidecar 容器 | [Container Instances 定價](https://azure.microsoft.com/pricing/details/container-instances) | 微服務、工作自動化、批次作業 |
+| Azure Red Hat OpenShift | 支援 | [Azure Red Hat OpenShift 定價](https://azure.microsoft.com/pricing/details/openshift) | 微服務、事件驅動 |
+| Service Fabric | 支援 | [Service Fabric 定價](https://azure.microsoft.com/pricing/details/service-fabric) | 微服務、事件驅動 |
+| Batch | 支援 | [Batch 定價](https://azure.microsoft.com/pricing/details/batch) | 大型運算 (HPC) |
+| Azure VMware Solution | 於 VM 內設定 | [Azure VMware Solution 定價](https://azure.microsoft.com/pricing/details/azure-vmware) | 基於 VMware 格式的 VM 工作負載 |
+
+## 服務簡介
+
+### Azure App Service
+用於託管網頁應用程式、流動應用後端、RESTful API 或自動化業務流程的託管服務。
+
+### Azure Batch
+用於執行大規模平行運算與高效能運算（HPC）應用程式的託管服務。
+
+### Azure Container Apps
+建基於 Kubernetes 之上的託管服務，簡化在無伺服器環境部署容器化應用程式的流程。
+
+### Azure Container Instances
+在 Azure 中執行單一容器或容器群組的服務。不提供完整容器編排，但無需佈建 VM 即可執行容器。
+
+### Azure Functions
+提供根據各種觸發器類型執行的託管函式，適用於事件驅動應用程式。
+
+### Azure Kubernetes Service (AKS)
+用於執行容器化應用程式的託管 Kubernetes 服務。
+
+### Azure Red Hat OpenShift
+用於在正式環境搭配 Kubernetes 執行容器的全託管 OpenShift 叢集。
+
+### Azure Service Fabric
+可在多種環境（包括 Azure 或地端）執行的分散式系統平台。
+
+### Azure VMware Solution
+在 Azure 原生執行 VMware 工作負載的託管服務。
+
+### Azure Virtual Machines
+在 Azure 虛擬網絡內部署與管理 VM 的服務。
+
+## 評估準則
+
+評估候選服務時，請考慮：
+
+1. **成本** - 檢視定價模型並計算總擁有成本（TCO）
+2. **區域可用性** - 確認服務在所需區域可用
+3. **服務限制** - 檢查工作負載所需的配額與限制
+4. **SLA** - 了解服務等級協議與保證
+
+## 多工作負載應用程式
+
+如果應用程式包含多個工作負載，應分別評估每個工作負載。完整解決方案可以結合兩種或以上的運算服務。
+
+## 參考資料
+
+- [Choose an Azure compute service](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree) - Microsoft Learn
+- [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-overview)
+- [Choose an Azure compute option for microservices](https://learn.microsoft.com/en-us/azure/architecture/microservices/design/compute-options)
+- [Technology choices for Azure solutions](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/)

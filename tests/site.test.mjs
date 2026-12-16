@@ -121,7 +121,15 @@ test('skills backup has no raw dependency manifests', { skip: !fs.existsSync(SKI
 // ---------------------------------------------------------------------------
 // Built site smoke test (runs only after `yarn build`)
 // ---------------------------------------------------------------------------
-const KEY_PAGES = ['index.html', '404.html', 'about/index.html', 'docs/intro/index.html', 'blog/index.html'];
+const KEY_PAGES = [
+  'index.html',
+  '404.html',
+  'about/index.html',
+  'docs/intro/index.html',
+  'blog/index.html',
+  'zh-Hant/index.html',
+  'zh-Hant/docs/intro/index.html',
+];
 
 test('key pages exist in the build output', { skip: !fs.existsSync(BUILD) && 'run `yarn build` first' }, () => {
   for (const page of KEY_PAGES) {

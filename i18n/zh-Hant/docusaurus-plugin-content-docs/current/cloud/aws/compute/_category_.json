@@ -1,0 +1,8 @@
+{
+  "label": "運算與容器",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "EKS、ECS 與 EC2：選擇容器平台與實現零停機部署。"
+  }
+}
