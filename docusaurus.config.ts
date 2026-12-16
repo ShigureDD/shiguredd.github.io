@@ -262,8 +262,22 @@ const config: Config = {
     },
     prism: {
       additionalLanguages: ["markup","jsx","tsx","swift","kotlin","objectivec","js-extras","reason","rust","graphql","yaml","go","cpp","markdown","python","json","bash","hcl","toml","docker","powershell"],
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      theme: {
+        ...prismThemes.github,
+        plain: {
+          ...prismThemes.github.plain,
+          color: '#1f2328',
+          backgroundColor: '#ffffff',
+        },
+      },
+      darkTheme: {
+        ...prismThemes.vsDark,
+        plain: {
+          ...prismThemes.vsDark.plain,
+          color: '#e6edf3',
+          backgroundColor: '#161b22',
+        },
+      },
     },
     colorMode: {
       defaultMode: 'dark',
