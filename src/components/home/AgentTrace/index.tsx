@@ -1,7 +1,7 @@
 import type {CSSProperties, ReactNode} from 'react';
 import Link from '@docusaurus/Link';
-import {owner, sections, totalDocs, posts, notes, stats, stack, formatDate} from '../../data';
-import type {Note} from '../../data';
+import {owner, sections, totalDocs, posts, notes, stats, stack, formatDate} from '../data';
+import type {Note} from '../data';
 import styles from './styles.module.css';
 
 type Step = {
