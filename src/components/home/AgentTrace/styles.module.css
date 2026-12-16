@@ -1,0 +1,743 @@
+/* Agent trace: home page layout preview. A reading path drawn as an agent run.
+   Site palette: dark is the default, light overrides below. */
+
+.root {
+  --bg: #0e1116;
+  --surface: #161b22;
+  --ink: #e6edf3;
+  --muted: #9aa4b2;
+  --rule: #262d38;
+  --accent: #4d9fff;
+  --accent-ink: #0e1116;
+  --tint: rgba(77, 159, 255, 0.08);
+  --shadow: none;
+  /* Trace details; light mode gives them their own blue-tinted treatment below. */
+  --rail: var(--rule);
+  --mark-ring: var(--muted);
+  --mark-ink: var(--ink);
+  --chip-bg: var(--bg);
+
+  /* Type scale: every font-size on this page uses one of these. */
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: 1.75rem;
+  --fs-h1: clamp(2.5rem, 1.6rem + 3vw, 4rem);
+
+  /* Space, shape and motion. */
+  --gutter: clamp(1.5rem, 4vw, 2.5rem);
+  --section-gap: 1.5rem;
+  --pad: 1.5rem;
+  --radius: 6px;
+  --radius-inner: 4px;
+  --radius-sm: 2px;
+  --dur-fast: 0.15s;
+  --dur-base: 0.3s;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --step-gap: 0.09s;
+  --run-start: 0.15s;
+  --mark-size: 28px;
+  --mark-y: calc(0.25rem + 22px);
+
+  /* Keep Infima from re-colouring links and headings inside this page. */
+  --ifm-font-family-base: var(--sans);
+  --ifm-heading-font-family: var(--sans);
+  --ifm-heading-color: var(--ink);
+  --ifm-link-color: var(--ink);
+  --ifm-link-hover-color: var(--ink);
+  --ifm-link-hover-decoration: none;
+  --sans: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+/* Light: not just a swap. The trace rail turns a pale blue, markers become white
+   discs with a blue ring and numeral, and the stack chips pick up a blue tint. */
+:global([data-theme='light']) .root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #1f2328;
+  --muted: #57606a;
+  --rule: #d8dee4;
+  --accent: #0969da;
+  --accent-ink: #ffffff;
+  --tint: rgba(9, 105, 218, 0.07);
+  --shadow: 0 1px 3px rgba(31, 35, 40, 0.06);
+  --rail: #afccf0;
+  --mark-ring: var(--accent);
+  --mark-ink: var(--accent);
+  --chip-bg: var(--tint);
+}
+
+@media (min-width: 997px) {
+  .root {
+    --section-gap: 2rem;
+  }
+}
+
+.root a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) calc(var(--section-gap) * 2);
+}
+
+/* Shared surface for every content group. */
+.run,
+.block,
+.panel {
+  min-width: 0;
+  padding: var(--pad);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* Hero: identity leads on the left, the reading path sits on its panel to the right. */
+.hero {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--section-gap) 2.5rem;
+  align-items: start;
+  padding-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+.intro {
+  grid-column: 1 / span 6;
+  min-width: 0;
+}
+
+.name {
+  margin: 0 0 0.75rem;
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.role {
+  margin: 0 0 1rem;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.summary {
+  max-width: 44ch;
+  margin: 0 0 1.75rem;
+  color: var(--muted);
+  font-size: var(--fs-base);
+}
+
+/* CTA group: two buttons, then About and GitHub as a clear secondary row. */
+.ctas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.15rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-inner);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+.primary,
+.primary:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.primary:hover {
+  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
+}
+
+/* Control outline: muted is >= 3:1 on the page in both themes. */
+.secondary {
+  border-color: var(--muted);
+  color: var(--ink);
+}
+
+.secondary:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+.textLink,
+.textLink:hover {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.textLink:hover {
+  color: var(--accent);
+}
+
+/* The reading path: rail and markers live inside the panel. */
+.run {
+  grid-column: 7 / span 6;
+}
+
+.runHead {
+  margin-bottom: 0.75rem;
+}
+
+.runId {
+  margin: 0 0 0.2rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.runTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  padding: 0.25rem 0 0.6rem 2.6rem;
+}
+
+/* Rail: each step owns the segment from its marker down to the next one. */
+.step::before {
+  content: '';
+  position: absolute;
+  top: var(--mark-y);
+  left: calc(var(--mark-size) / 2 - 1px);
+  width: 2px;
+  height: 100%;
+  background: var(--rail);
+  transform-origin: top;
+}
+
+.step:last-child::before {
+  display: none;
+}
+
+/* Neutral numbered marker: a reading order, not a completed job. */
+.mark {
+  position: absolute;
+  top: calc(var(--mark-y) - var(--mark-size) / 2);
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  border: 1.5px solid var(--mark-ring);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--mark-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.cmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.4rem;
+  min-height: 44px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.verb {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.arg {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stepBody {
+  min-width: 0;
+}
+
+.stepLink {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: -0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-inner);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.stepSub {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.runEnd {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Block headings shared by the panels. */
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.headNote {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.spans,
+.list,
+.noteList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Sections as trace spans: one row each, bar length = doc count,
+   with that section's recently updated notes attached. Rows part by space, not rules. */
+.spans {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.span {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr) 5rem;
+  column-gap: 1.25rem;
+}
+
+.sectionName {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.sectionLink {
+  display: grid;
+  /* Same tracks as .span so bars line up over the blurbs. */
+  grid-template-columns: 10rem minmax(0, 1fr) 5rem;
+  column-gap: 1.25rem;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: -0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-inner);
+}
+
+.sectionLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  display: block;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--tint);
+}
+
+.barFill {
+  display: block;
+  width: var(--w);
+  min-width: 6px;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.count,
+.date {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.count {
+  font-family: var(--mono);
+  font-weight: 400;
+  text-align: right;
+}
+
+.blurb,
+.topics,
+.sectionNotes {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+
+.blurb {
+  font-size: var(--fs-base);
+  line-height: 1.5;
+}
+
+.topics {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+
+.sectionNotes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+.sectionNotesLabel {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+}
+
+.noteList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  min-width: 0;
+}
+
+.noteLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: -0.4rem;
+  padding-inline: 0.4rem;
+  border-radius: var(--radius-inner);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+
+/* Lower row: posts and stack, two different forms side by side. */
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--section-gap);
+  align-items: start;
+}
+
+.lower > :only-child {
+  grid-column: 1 / -1;
+}
+
+.list {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.postLink {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.15rem 1.25rem;
+  min-height: 44px;
+  margin-inline: -0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-inner);
+}
+
+.postTitle {
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-base);
+}
+
+/* Stack: plain chips (not interactive, so no hover), toned instead of outlined. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-inner);
+  background: var(--chip-bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+/* Hover and focus: tint plus accent underline, links only. */
+.stepLink:hover,
+.sectionLink:hover,
+.postLink:hover,
+.noteLink:hover {
+  background: var(--tint);
+}
+
+.stepLink:hover,
+.stepLink:focus-visible,
+.sectionLink:hover .sectionLabel,
+.sectionLink:focus-visible .sectionLabel,
+.postLink:hover .postTitle,
+.postLink:focus-visible .postTitle,
+.noteLink:hover,
+.noteLink:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.stepLink:focus-visible,
+.sectionLink:focus-visible,
+.postLink:focus-visible,
+.noteLink:focus-visible {
+  background: var(--tint);
+  outline-offset: -2px;
+}
+
+/* Tablet: stack the hero, keep two columns below it. */
+@media (max-width: 996px) {
+  .intro,
+  .run {
+    grid-column: 1 / -1;
+  }
+
+  .intro {
+    max-width: 40rem;
+  }
+
+  .lower {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Mobile: one column throughout; the path and spans stay, compacted. */
+@media (max-width: 767px) {
+  .root {
+    --pad: 1.25rem;
+  }
+
+  .lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .step {
+    --mark-y: calc(0.25rem + 14px);
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 2.4rem;
+  }
+
+  .cmd {
+    min-height: 28px;
+  }
+
+  .stepLink {
+    padding-block: 0.25rem;
+  }
+
+  .span {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .sectionLink {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    row-gap: 0.35rem;
+  }
+
+  .sectionLabel {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .count {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .blurb,
+  .topics,
+  .sectionNotes {
+    grid-column: 1 / -1;
+  }
+
+  .postLink {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tags {
+    grid-column: 1;
+  }
+}
+
+/* One named motion system, transform only so nothing is ever hidden.
+   Intro and panel settle, steps slide in, the rail and bars draw; all done by ~1s. */
+@media (prefers-reduced-motion: no-preference) {
+  .intro {
+    animation: rise var(--dur-base) var(--ease) both;
+  }
+
+  .run {
+    animation: rise var(--dur-base) var(--ease) 0.08s both;
+  }
+
+  .step {
+    animation: land var(--dur-base) var(--ease) both;
+    animation-delay: calc(var(--run-start) + var(--i) * var(--step-gap));
+  }
+
+  .step .mark {
+    animation: pop var(--dur-base) var(--ease) both;
+    animation-delay: calc(var(--run-start) + var(--i) * var(--step-gap));
+  }
+
+  .step::before {
+    animation: draw var(--step-gap) var(--ease) both;
+    animation-delay: calc(var(--run-start) + var(--i) * var(--step-gap) + 0.08s);
+  }
+
+  .runEnd {
+    animation: land var(--dur-base) var(--ease) both;
+    animation-delay: calc(var(--run-start) + var(--n) * var(--step-gap));
+  }
+
+  .barFill {
+    animation: grow var(--dur-base) var(--ease) 0.3s both;
+  }
+
+  .primary,
+  .secondary,
+  .textLink,
+  .stepLink,
+  .sectionLink,
+  .postLink,
+  .noteLink {
+    transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  }
+
+  .primary:active,
+  .secondary:active {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes rise { from { transform: translateY(12px); } }
+@keyframes land { from { transform: translateX(-8px); } }
+@keyframes pop { from { transform: scale(0.6); } }
+@keyframes draw { from { transform: scaleY(0); } }
+@keyframes grow { from { transform: scaleX(0); } }
