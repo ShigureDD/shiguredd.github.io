@@ -3,7 +3,7 @@ sidebar_position: 1
 description: Welcome to ShigureDD's knowledge base, with notes on AI agents, AWS, Terraform, Azure, React, .NET and more from a Full Stack Engineer in Hong Kong.
 author: ShigureDD
 last_update:
-  date: 2026/12/15 GMT+8
+  date: 2026/12/16 GMT+8
   author: ShigureDD
 ---
 
@@ -23,6 +23,7 @@ More about my background is on the [About](/about) page.
 | [AI Agents](./artificial-intelligence/ai-agents/spec-driven-development.md) | Spec-driven development with AI coding agents, [MCP](./artificial-intelligence/ai-agents/model-context-protocol.md) and [Agent Skills](./artificial-intelligence/ai-agents/agent-skills.md) |
 | [Artificial Intelligence](./artificial-intelligence/natural-language-processing/byte-pair-encoding.md) | NLP fundamentals such as Byte Pair Encoding, and Stable Diffusion prompting |
 | [AWS](./cloud/aws/overview.md) | EKS vs ECS, zero-downtime deploys, Lambda + API Gateway in Go, DocumentDB migration, CloudFront + WAF, Terraform CI/CD and k6 load testing |
+| [GCP](./cloud/gcp/overview.md) | Google Cloud overview (resource hierarchy, IAM, APAC regions) and GA4 notes (data model, gtag/GTM setup, BigQuery export) |
 | [IaC](./iac/overview.md) | Infrastructure as Code with Terraform: project structure, state and environments, testing and CI/CD, and Terraform Agent Skills |
 | [Azure](./cloud/azure/choose-an-azure-compute-service.mdx) | App Service, Azure SQL, API Management and Function App cron jobs |
 | [React](./react/useState.mdx) | Hooks, error boundaries and shadcn/ui |
