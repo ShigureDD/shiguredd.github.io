@@ -11,7 +11,7 @@ keywords:
   - serverless
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -44,6 +44,8 @@ IIS as a service when choose Windows plan to host web app.
     "slotSetting": true
   }
 ```
+
+`WEBSITE_TIME_ZONE` takes a Windows time zone name (such as `China Standard Time`) on Windows and a tz database name (such as `Asia/Shanghai`) on Linux. It is not supported for function apps on Linux in the Consumption or Flex Consumption plan, where timer triggers run in UTC. See [Timer trigger time zones](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer#ncrontab-time-zones).
 
 ## Access Restrictions
 

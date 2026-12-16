@@ -12,7 +12,7 @@ keywords:
   - terraform version constraints
   - terraform modules
 last_update:
-  date: 2026/12/15 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -213,7 +213,9 @@ the plan.
 | `terraform test` | 1.6 | Built-in test framework |
 | Mock providers, `removed` block | 1.7 | Unit tests without real cloud calls; stop managing a resource without deleting it |
 | Cross-variable validation | 1.9 | A validation rule can check other variables |
-| Ephemeral values, S3 native locking | 1.10 | Secrets that never reach state; state locking without DynamoDB |
-| Write-only arguments | 1.11 | Pass secrets to resources without storing them in state |
+| Ephemeral values, S3 native locking (experimental) | 1.10 | Secrets that never reach state; state locking without DynamoDB |
+| Write-only arguments, S3 native locking GA | 1.11 | Pass secrets to resources without storing them in state; DynamoDB locking is deprecated |
+| `list` blocks with `terraform query`, `action` blocks | 1.14 | Find existing resources and generate import config in bulk; run provider actions (for example a Lambda invoke) from config |
+| `const` variables, `deprecated` on variables and outputs | 1.15 | Variables in module `source` and `version`; warn module users before removing an input or output |
 
 The refactoring blocks are covered in [State and environments](./terraform-state-and-environments.md).

@@ -14,7 +14,7 @@ keywords:
   - asp.net framework
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -23,6 +23,12 @@ last_update:
 ## Cron Job Trigger 
 > To configure a timer trigger, you need to define a function.json file that specifies the schedule and other properties of the trigger. The schedule is defined using a cron expression.
 > This setting is for asp.net framework, for last version please refer to [Azure function doc](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer?tabs=csharp)
+
+:::warning
+The sample below uses the Functions 1.x runtime (`TraceWriter`, .NET Framework). Support for runtime 1.x ended on September 14, 2026, and support for the .NET in-process model ended on November 10, 2026. New apps should use runtime 4.x with the isolated worker model. See [Azure Functions runtime versions overview](https://learn.microsoft.com/en-us/azure/azure-functions/functions-versions).
+:::
+
+The `schedule` uses a six-field NCRONTAB expression: `{second} {minute} {hour} {day} {month} {day-of-week}`. It runs in UTC unless `WEBSITE_TIME_ZONE` is set.
 ### function.json file in Azure function app
 ```json
 {

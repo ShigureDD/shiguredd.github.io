@@ -15,7 +15,7 @@ keywords:
   - containers
   - virtual machines
 last_update:
-  date: 2025/12/11 GMT+8
+  date: 2026/12/17 GMT+8
 ---
 
 # 選擇 Azure 運算服務
@@ -92,7 +92,7 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 不限 | 不限 | 3 [7](#note7) | 無狀態或有狀態 | 不限 |
 
 **備註：**
-1. Azure Functions Consumption 方案為無伺服器；App Service 方案則運行於配置的 VM 上。
+1. Azure Functions Flex Consumption 與 Consumption 方案為無伺服器；Premium 與 App Service 方案則運行於配置的 VM 上。Linux Consumption 方案將於 2028 年 9 月 30 日退役，建議使用 Flex Consumption 作為無伺服器方案。詳見 [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale)。
 2. 使用兩個或以上實例可獲得較高 SLA。
 3. 建議用於正式環境。
 4. 工作完成後可縮減至零。
@@ -116,7 +116,7 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 支援 | 支援 |
 
 **備註：**
-1. 需使用 App Service 方案或 Premium 方案。
+1. 需使用 App Service 方案。Azure Functions 需使用 Flex Consumption、Premium 或 App Service 方案（Consumption 方案不支援）。
 2. 透過 VNet 整合或 App Service Environment。
 3. 透過 VNet 整合（Premium 方案）。
 
@@ -141,7 +141,7 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 |---------|------------|---------------|-------------------------|
 | Virtual Machines | Virtual machine scale sets | Azure Load Balancer | 平台：每擴展集 1,000 節點；自訂：600 節點 |
 | App Service | 內建服務 | 整合 | 30 個實例（ASE 可達 100） |
-| Azure Functions | 內建服務 | 整合 | 每個 Function App 200 個實例 |
+| Azure Functions | 內建服務 | 整合 | 每個 Function App 1,000 個實例（Flex Consumption）、200 個（Windows Consumption）、100 個（Linux Consumption） |
 | AKS | Pod 自動擴展 [1](#note1d)、叢集自動擴展 [2](#note2d) | Load Balancer 或 Application Gateway | 5,000 節點（含 Uptime SLA） |
 | Container Apps | 擴展規則 [4](#note4d) | 整合 | 預設每區域 15 個環境，應用程式不限 |
 | Container Instances | 不支援 | 無內建支援 | 預設每訂閱 100 個容器群組 |

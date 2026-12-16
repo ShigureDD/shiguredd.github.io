@@ -12,13 +12,13 @@ keywords:
   - serverless
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
 # Azure SQL
 
-Azure SQL Database 是一項無伺服器（Serverless）資料庫服務。
+Azure SQL Database 是一項全受控的 PaaS 資料庫服務。無伺服器（Serverless）是其中一種運算層選項（vCore 購買模型，General Purpose 與 Hyperscale 服務層），可自動擴展及自動暫停；另一選擇為佈建（Provisioned）運算。詳見 [Serverless compute tier](https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview)。
 
 架構圖：
 
@@ -49,7 +49,11 @@ Azure SQL Server 沒有內建 SQL Server Agent。\
 
 若要將地端 SQL Server 資料遷移至 Azure，可使用 **[Microsoft Data Migration Assistant](https://www.microsoft.com/en-us/download/details.aspx?id=53595)**。
 
+> Data Migration Assistant 已於 2025 年 7 月 16 日退役。遷移至 Azure SQL 時，請使用 Azure Migrate 進行評估，並以 [Azure Database Migration Service](https://learn.microsoft.com/en-us/azure/dms/dms-overview) 搬移資料。
+
 ### 設定 Elastic Job Agent
+
+以下腳本使用 Database Scoped Credential。Microsoft 現建議 Elastic Jobs 改用 Microsoft Entra 驗證搭配使用者指派的受控識別（User-assigned Managed Identity），此時可省略 `@credential_name` 與 `@refresh_credential_name`。詳見 [Elastic jobs authentication](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview)。
 
 ```SQL
 /****** init agent db  ******/
@@ -121,7 +125,7 @@ EXEC sp_addrolemember N'db_owner', N'jobuser'
 /****** create login in agent_DB ******/
 EXEC jobs.sp_add_job @job_name ='job_name_1', @description ='description 1'
 
-EXEC jobs.sp_add_jobstep @job_name = 'jobstep 1', @command = 'Select 1';', @step_name ='[Pre Processing]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
+EXEC jobs.sp_add_jobstep @job_name = 'jobstep 1', @command = 'Select 1', @step_name ='[Pre Processing]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
 
 EXEC jobs.sp_add_jobstep @job_name = 'jobstep 2', @command = 'Select 1', @step_name ='[step_name_2]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
 
@@ -143,6 +147,8 @@ Exec jobs.sp_update_job @job_name='job_name_1', @enabled = 1, @schedule_interval
 ```
 
 ## JSON 資料類型
+
+原生 `json` 資料類型及其 `modify` 方法已在 Azure SQL Database 正式推出（GA）。`json` 欄位請使用 `modify`；以 `nvarchar` 儲存的 JSON 則使用 `JSON_MODIFY`。詳見 [JSON data type](https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type)。
 
 ```sql
 INSERT INTO jjsson ( [info]) VALUES( '[
