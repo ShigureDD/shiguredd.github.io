@@ -67,6 +67,30 @@
     "message": "JavaScript",
     "description": "The generated-index page title for category 'JavaScript' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Go": {
+    "message": "Go",
+    "description": "The label for category 'Go' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Go.link.generated-index.title": {
+    "message": "Go",
+    "description": "The generated-index page title for category 'Go' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Go.link.generated-index.description": {
+    "message": "Go 筆記：工具鏈、模組與專案結構，以及用 Gin 建立 HTTP API。",
+    "description": "The generated-index page description for category 'Go' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Python": {
+    "message": "Python",
+    "description": "The label for category 'Python' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Python.link.generated-index.title": {
+    "message": "Python",
+    "description": "The generated-index page title for category 'Python' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Python.link.generated-index.description": {
+    "message": "Python 筆記：用 uv 與 Anaconda 管理環境，用 Django、Flask 與 FastAPI 開發 Web 應用，用 pandas 處理資料，用 Requests 發送 HTTP 請求。",
+    "description": "The generated-index page description for category 'Python' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Cloud": {
     "message": "雲端運算",
     "description": "The label for category 'Cloud' in sidebar 'docs'"
