@@ -105,6 +105,46 @@ test('docs front matter blocks are closed', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Content invariants (see "Content invariants" in AGENTS.md):
+// every doc and blog post cites its sources and has a zh-Hant mirror.
+// Empty placeholder files are skipped; fill them in or delete them.
+// ---------------------------------------------------------------------------
+const ZH_DOCS = path.join(ROOT, 'i18n', 'zh-Hant', 'docusaurus-plugin-content-docs', 'current');
+const ZH_BLOG = path.join(ROOT, 'i18n', 'zh-Hant', 'docusaurus-plugin-content-blog');
+const isEmpty = (file) => fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').trim() === '';
+const contentDocs = () =>
+  walk(path.join(ROOT, 'docs')).filter((f) => /\.mdx?$/.test(f) && !isEmpty(f));
+const blogPosts = () =>
+  walk(path.join(ROOT, 'blog')).filter(
+    (f) => /\.mdx?$/.test(f) && !path.basename(f).startsWith('_') && !isEmpty(f),
+  );
+
+test('every doc has a References section', () => {
+  const missing = contentDocs()
+    .filter((f) => !/^## References\s*$/m.test(fs.readFileSync(f, 'utf8')))
+    .map(rel);
+  assert.deepEqual(missing, [], `Add a "## References" section to:\n  ${missing.join('\n  ')}`);
+});
+
+test('every doc has a zh-Hant mirror with a 參考資料 section', () => {
+  const problems = [];
+  for (const file of contentDocs()) {
+    const mirror = path.join(ZH_DOCS, path.relative(path.join(ROOT, 'docs'), file));
+    if (!fs.existsSync(mirror)) problems.push(`${rel(file)}: no mirror at ${rel(mirror)}`);
+    else if (!/^## 參考資料\s*$/m.test(fs.readFileSync(mirror, 'utf8')))
+      problems.push(`${rel(mirror)}: no "## 參考資料" section`);
+  }
+  assert.deepEqual(problems, [], `zh-Hant mirror problems:\n  ${problems.join('\n  ')}`);
+});
+
+test('every blog post has a zh-Hant mirror', () => {
+  const missing = blogPosts()
+    .filter((f) => !fs.existsSync(path.join(ZH_BLOG, path.relative(path.join(ROOT, 'blog'), f))))
+    .map(rel);
+  assert.deepEqual(missing, [], `Add zh-Hant mirrors under ${rel(ZH_BLOG)} for:\n  ${missing.join('\n  ')}`);
+});
+
+// ---------------------------------------------------------------------------
 // Skills backup: dependency manifests must keep their ".backup" suffix so GitHub's
 // dependency graph and Dependabot ignore the backup. Keep in sync with
 // $Manifest in .agent/skills-sync.ps1.
