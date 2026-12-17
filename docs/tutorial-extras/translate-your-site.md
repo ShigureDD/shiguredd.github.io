@@ -1,5 +1,8 @@
 ---
 sidebar_position: 2
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 # Translate your site
@@ -41,7 +44,7 @@ npm run start -- --locale fr
 
 Your localized site is accessible at [http://localhost:3000/fr/](http://localhost:3000/fr/) and the `Getting Started` page is translated.
 
-:::caution
+:::warning
 
 In development, you can only use one locale at a time.
 
@@ -86,3 +89,10 @@ Or build your site to include all the locales at once:
 ```bash
 npm run build
 ```
+
+## References
+
+- [Docusaurus: i18n - Tutorial](https://docusaurus.io/docs/i18n/tutorial)
+- [Docusaurus: i18n - Introduction](https://docusaurus.io/docs/i18n/introduction)
+- [Docusaurus: Theme configuration](https://docusaurus.io/docs/api/themes/configuration)
+- [Docusaurus: Admonitions](https://docusaurus.io/docs/markdown-features/admonitions)
