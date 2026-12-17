@@ -93,3 +93,11 @@ installable with `npx skills add hashicorp/agent-skills`.
 
 Read a skill before installing it. It is a set of instructions your agent will follow, so treat it
 like code from the internet.
+
+## References
+
+- [Agent Skills specification](https://agentskills.io/specification)
+- [antonbabenko/terraform-skill](https://github.com/antonbabenko/terraform-skill)
+- [hashicorp/agent-skills](https://github.com/hashicorp/agent-skills)
+- [vercel-labs/skills (skills CLI)](https://github.com/vercel-labs/skills)
+- [Terraform Best Practices](https://www.terraform-best-practices.com/)

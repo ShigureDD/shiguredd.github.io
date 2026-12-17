@@ -219,3 +219,17 @@ the plan.
 | `const` variables, `deprecated` on variables and outputs | 1.15 | Variables in module `source` and `version`; warn module users before removing an input or output |
 
 The refactoring blocks are covered in [State and environments](./terraform-state-and-environments.md).
+
+## References
+
+- [Terraform style guide](https://developer.hashicorp.com/terraform/language/style)
+- [Version constraints](https://developer.hashicorp.com/terraform/language/expressions/version-constraints)
+- [Dependency lock file](https://developer.hashicorp.com/terraform/language/files/dependency-lock)
+- [for_each meta-argument reference](https://developer.hashicorp.com/terraform/language/meta-arguments/for_each)
+- [count meta-argument reference](https://developer.hashicorp.com/terraform/language/meta-arguments/count)
+- [AWS provider documentation (including default_tags)](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
+- [Terraform releases](https://github.com/hashicorp/terraform/releases)
+- [Terraform 1.11 changelog](https://github.com/hashicorp/terraform/blob/v1.11/CHANGELOG.md)
+- [Terraform 1.14 changelog](https://github.com/hashicorp/terraform/blob/v1.14/CHANGELOG.md)
+- [Terraform 1.15 changelog](https://github.com/hashicorp/terraform/blob/v1.15/CHANGELOG.md)
+- [Terraform Best Practices](https://www.terraform-best-practices.com/)
