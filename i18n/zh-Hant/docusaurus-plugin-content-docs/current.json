@@ -127,6 +127,14 @@
     "message": "結合 CloudFront、AWS WAF 與 S3 提供高速且受保護的靜態與動態內容。",
     "description": "The generated-index page description for category 'Networking & Edge' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Resilience": {
+    "message": "韌性",
+    "description": "The label for category 'Resilience' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Resilience.link.generated-index.description": {
+    "message": "在 AWS 上設計高可用性：多可用區、多區域、容錯移轉與韌性測試。",
+    "description": "The generated-index page description for category 'Resilience' in sidebar 'docs'"
+  },
   "sidebar.docs.category.DevOps & Testing": {
     "message": "DevOps 與測試",
     "description": "The label for category 'DevOps & Testing' in sidebar 'docs'"
