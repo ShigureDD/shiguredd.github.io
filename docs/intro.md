@@ -53,3 +53,15 @@ More about my background is on the [About](/about) page.
 
 I hope you find something useful here. Feel free to open an issue on
 [GitHub](https://github.com/ShigureDD/shiguredd.github.io) if you spot a mistake.
+
+## References
+
+- [Docusaurus documentation](https://docusaurus.io/docs)
+- [AWS documentation](https://docs.aws.amazon.com/)
+- [Google Cloud documentation](https://cloud.google.com/docs)
+- [Azure documentation](https://learn.microsoft.com/en-us/azure/)
+- [Terraform documentation](https://developer.hashicorp.com/terraform/docs)
+- [React documentation](https://react.dev/)
+- [.NET documentation](https://learn.microsoft.com/en-us/dotnet/)
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+- [Agent Skills](https://agentskills.io/)

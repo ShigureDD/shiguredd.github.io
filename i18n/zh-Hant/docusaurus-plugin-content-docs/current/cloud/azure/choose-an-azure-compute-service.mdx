@@ -18,6 +18,8 @@ last_update:
   date: 2026/12/17 GMT+8
 ---
 
+import Link from '@docusaurus/Link';
+
 # 選擇 Azure 運算服務
 
 Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指應用程式執行所在資源的託管模式。本指南協助你為應用程式選擇合適的運算服務。
@@ -92,13 +94,13 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 不限 | 不限 | 3 [7](#note7) | 無狀態或有狀態 | 不限 |
 
 **備註：**
-1. Azure Functions Flex Consumption 與 Consumption 方案為無伺服器；Premium 與 App Service 方案則運行於配置的 VM 上。Linux Consumption 方案將於 2028 年 9 月 30 日退役，建議使用 Flex Consumption 作為無伺服器方案。詳見 [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale)。
-2. 使用兩個或以上實例可獲得較高 SLA。
-3. 建議用於正式環境。
-4. 工作完成後可縮減至零。
-5. 三個主要節點與三個工作節點。
-6. 使用 Durable Functions 時。
-7. 請參閱 Hosts 文件。
+1. <Link id="note1" />Azure Functions Flex Consumption 與 Consumption 方案為無伺服器；Premium 與 App Service 方案則運行於配置的 VM 上。Linux Consumption 方案將於 2028 年 9 月 30 日退役，建議使用 Flex Consumption 作為無伺服器方案。詳見 [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale)。
+2. <Link id="note2" />使用兩個或以上實例可獲得較高 SLA。
+3. <Link id="note3" />建議用於正式環境。
+4. <Link id="note4" />工作完成後可縮減至零。
+5. <Link id="note5" />三個主要節點與三個工作節點。
+6. <Link id="note6" />使用 Durable Functions 時。
+7. <Link id="note7" />請參閱 Hosts 文件。
 
 ### 網絡
 
@@ -116,9 +118,9 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 支援 | 支援 |
 
 **備註：**
-1. 需使用 App Service 方案。Azure Functions 需使用 Flex Consumption、Premium 或 App Service 方案（Consumption 方案不支援）。
-2. 透過 VNet 整合或 App Service Environment。
-3. 透過 VNet 整合（Premium 方案）。
+1. <Link id="note1b" />需使用 App Service 方案。Azure Functions 需使用 Flex Consumption、Premium 或 App Service 方案（Consumption 方案不支援）。
+2. <Link id="note2b" />透過 VNet 整合或 App Service Environment。
+3. <Link id="note3b" />透過 VNet 整合（Premium 方案）。
 
 ### 開發與部署
 
@@ -151,12 +153,12 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 內建服務 [5](#note5d) | 整合 [6](#note6d) | 每個 vCenter 3-16 台 VMware ESXi 主機 |
 
 **備註：**
-1. 參閱 [Autoscale pods](https://learn.microsoft.com/en-us/azure/aks/tutorial-kubernetes-scale#autoscale-pods)。
-2. 參閱 [Automatically scale a cluster](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler)。
-3. 參閱 [Azure subscription and service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits)。
-4. 參閱 [Set scaling rules in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)。
-5. 參閱 [Scale Azure VMware Solution](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-scale)。
-6. 參閱 [VMware NSX](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-networking)。
+1. <Link id="note1d" />參閱 [Autoscale pods](https://learn.microsoft.com/en-us/azure/aks/tutorial-kubernetes-scale#autoscale-pods)。
+2. <Link id="note2d" />參閱 [Automatically scale a cluster](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler)。
+3. <Link id="note3d" />參閱 [Azure subscription and service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits)。
+4. <Link id="note4d" />參閱 [Set scaling rules in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)。
+5. <Link id="note5d" />參閱 [Scale Azure VMware Solution](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-scale)。
+6. <Link id="note6d" />參閱 [VMware NSX](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-networking)。
 
 ### 可用性
 
