@@ -18,6 +18,8 @@ last_update:
   date: 2026/12/17 GMT+8
 ---
 
+import Link from '@docusaurus/Link';
+
 # Choose an Azure Compute Service
 
 Azure provides many ways to host your application code. The term _compute_ refers to the hosting model for the resources that your application runs on. This guide helps you choose a compute service for your application.
@@ -92,13 +94,13 @@ Cloud services fall into three categories:
 | Azure VMware Solution | Agnostic | Agnostic | 3 [7](#note7) | Stateless or stateful | Agnostic |
 
 **Notes:**
-1. Azure Functions Flex Consumption and Consumption plans are serverless. Premium and App Service plans run on allocated VMs. The Linux Consumption plan retires on September 30, 2028; Flex Consumption is the recommended serverless plan. See [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale).
-2. Higher SLA with two or more instances.
-3. Recommended for production environments.
-4. Can scale down to zero after job completes.
-5. Three primary nodes and three worker nodes.
-6. When using durable functions.
-7. See Hosts documentation.
+1. <Link id="note1" />Azure Functions Flex Consumption and Consumption plans are serverless. Premium and App Service plans run on allocated VMs. The Linux Consumption plan retires on September 30, 2028; Flex Consumption is the recommended serverless plan. See [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale).
+2. <Link id="note2" />Higher SLA with two or more instances.
+3. <Link id="note3" />Recommended for production environments.
+4. <Link id="note4" />Can scale down to zero after job completes.
+5. <Link id="note5" />Three primary nodes and three worker nodes.
+6. <Link id="note6" />When using durable functions.
+7. <Link id="note7" />See Hosts documentation.
 
 ### Networking
 
@@ -116,9 +118,9 @@ Cloud services fall into three categories:
 | Azure VMware Solution | Supported | Supported |
 
 **Notes:**
-1. Requires an App Service plan. For Azure Functions, requires the Flex Consumption, Premium, or App Service plan (not the Consumption plan).
-2. Via VNet integration or App Service Environment.
-3. Via VNet integration (Premium plan).
+1. <Link id="note1b" />Requires an App Service plan. For Azure Functions, requires the Flex Consumption, Premium, or App Service plan (not the Consumption plan).
+2. <Link id="note2b" />Via VNet integration or App Service Environment.
+3. <Link id="note3b" />Via VNet integration (Premium plan).
 
 ### Development and Deployment
 
@@ -151,12 +153,12 @@ Cloud services fall into three categories:
 | Azure VMware Solution | Built-in service [5](#note5d) | Integrated [6](#note6d) | 3-16 VMware ESXi hosts per vCenter |
 
 **Notes:**
-1. See [Autoscale pods](https://learn.microsoft.com/en-us/azure/aks/tutorial-kubernetes-scale#autoscale-pods).
-2. See [Automatically scale a cluster](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler).
-3. See [Azure subscription and service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits).
-4. See [Set scaling rules in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app).
-5. See [Scale Azure VMware Solution](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-scale).
-6. See [VMware NSX](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-networking).
+1. <Link id="note1d" />See [Autoscale pods](https://learn.microsoft.com/en-us/azure/aks/tutorial-kubernetes-scale#autoscale-pods).
+2. <Link id="note2d" />See [Automatically scale a cluster](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler).
+3. <Link id="note3d" />See [Azure subscription and service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits).
+4. <Link id="note4d" />See [Set scaling rules in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app).
+5. <Link id="note5d" />See [Scale Azure VMware Solution](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-scale).
+6. <Link id="note6d" />See [VMware NSX](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-networking).
 
 ### Availability
 

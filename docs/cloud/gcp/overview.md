@@ -85,3 +85,11 @@ Note: AWS App Runner is closed to new customers (existing customers can keep usi
 | [GA4 Data Model](./ga4/ga4-data-model.md) | Account/property/data stream hierarchy, event types, parameters, user properties, key events, limits and data retention |
 | [gtag.js & GTM Setup](./ga4/ga4-gtag-gtm-setup.md) | `gtag.js` snippet, GTM Google tag, Consent Mode v2, `DebugView`, SPA page views and Docusaurus `plugin-google-gtag` |
 | [GA4 BigQuery Export](./ga4/ga4-bigquery-export.md) | Daily vs streaming export, `events_YYYYMMDD` / `events_intraday_` tables, `UNNEST(event_params)` SQL and export limits |
+
+## References
+
+- [Resource hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy)
+- [IAM overview](https://cloud.google.com/iam/docs/overview)
+- [Deny policies](https://cloud.google.com/iam/docs/deny-overview)
+- [Cloud locations](https://cloud.google.com/about/locations)
+- [Compare AWS and Azure services to Google Cloud](https://cloud.google.com/docs/get-started/aws-azure-gcp-service-comparison)
