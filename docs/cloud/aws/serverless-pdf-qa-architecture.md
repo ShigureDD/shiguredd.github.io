@@ -1,5 +1,8 @@
 ---
 sidebar_position: 7
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 # Serverless PDF Q&A System on AWS
@@ -120,7 +123,7 @@ graph TB
 
 ### 2. **Processing Pipeline**
 
-#### Amazon Step Functions (State Machine)
+#### AWS Step Functions (State Machine)
 
 Orchestrates the entire processing workflow:
 
@@ -338,7 +341,7 @@ Attributes:
 ### 4. **Caching Strategy**
 
 - **API Gateway Caching**: Cache Q&A responses (short TTL: 5-10 min)
-- **Lambda Layer Caching**: Cache embeddings for common documents
+- **Lambda In-Memory Caching**: Cache embeddings for common documents in the execution environment so warm invocations reuse them (Lambda layers only package code; they are not a cache)
 - **CloudFront**: CDN for static assets (if web UI is static)
 
 ### 5. **Multi-Tenancy**
@@ -359,14 +362,14 @@ Attributes:
 | Service               | Usage                               | Monthly Cost (USD) |
 | --------------------- | ----------------------------------- | ------------------ |
 | S3 Storage (100GB)    | 100GB Standard                      | ~$2.30             |
-| S3 Requests           | 10K PUT, 50K GET                    | ~$0.50             |
+| S3 Requests           | 10K PUT, 50K GET                    | ~$0.07             |
 | Lambda                | 10M invocations, 50GB-sec           | ~$2                |
 | Textract              | 5K pages                            | ~$7.50             |
 | Bedrock Claude Sonnet | 100M input tokens, 5M output tokens | ~$375              |
 | Bedrock Embeddings    | 100K embeddings                     | ~$1                |
-| DynamoDB              | 1M read, 500K write                 | ~$0.25             |
+| DynamoDB              | 1M read, 500K write (on-demand)     | ~$0.45             |
 | OpenSearch Serverless | 100K queries (min 1 OCU, dev/test)  | ~$175+             |
-| API Gateway           | 15K requests                        | ~$1                |
+| API Gateway           | 15K requests                        | ~$0.05             |
 | Step Functions        | 1K executions                       | ~$0.50             |
 | **Total**             |                                     | **~$565/month**    |
 
@@ -458,3 +461,20 @@ Attributes:
 2. Create proof-of-concept with one document
 3. Measure actual costs and optimize
 4. Scale incrementally based on usage patterns
+
+## References
+
+- [Amazon Bedrock model lifecycle](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html)
+- [Amazon Titan Text Embeddings models](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html)
+- [Amazon Bedrock Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)
+- [Amazon Textract asynchronous operations](https://docs.aws.amazon.com/textract/latest/dg/async.html)
+- [Vector search collections in OpenSearch Serverless](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html)
+- [What is AWS Step Functions?](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
+- [Amazon API Gateway quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html)
+- [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/)
+- [Amazon Textract pricing](https://aws.amazon.com/textract/pricing/)
+- [Amazon OpenSearch Service pricing](https://aws.amazon.com/opensearch-service/pricing/)
+- [Amazon DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/)
+- [Amazon DynamoDB reduces prices for on-demand throughput (AWS What's New, Nov 2024)](https://aws.amazon.com/about-aws/whats-new/2024/11/amazon-dynamo-db-reduces-prices-on-demand-throughput-global-tables/)
+- [Amazon API Gateway pricing](https://aws.amazon.com/api-gateway/pricing/)
+- [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/)

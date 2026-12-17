@@ -1,5 +1,8 @@
 ---
 sidebar_position: 7
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 # AWS 無伺服器 PDF 問答系統架構
@@ -118,7 +121,7 @@ graph TB
 
 ### 2. **處理管線（Processing Pipeline）**
 
-#### Amazon Step Functions（State Machine）
+#### AWS Step Functions（State Machine）
 
 編排整個處理工作流程：
 
@@ -312,7 +315,7 @@ Attributes:
 
 ### 4. **快取策略**
 - **API Gateway 快取**：短 TTL（5-10 分鐘）快取常見問答回應
-- **Lambda Layer 快取**：快取常見文件的向量嵌入
+- **Lambda 記憶體內快取**：在執行環境中快取常見文件的向量嵌入，讓暖啟動的呼叫可以重用（Lambda Layer 只用於封裝程式碼，並非快取）
 - **CloudFront**：靜態網頁資產的 CDN
 
 ### 5. **多租戶（Multi-Tenancy）**
@@ -331,14 +334,14 @@ Attributes:
 | 服務 | 用量 | 每月費用 (USD) |
 | --- | --- | --- |
 | S3 儲存 (100GB) | 100GB Standard | ~$2.30 |
-| S3 請求 | 10K PUT, 50K GET | ~$0.50 |
+| S3 請求 | 10K PUT, 50K GET | ~$0.07 |
 | Lambda | 10M 次呼叫, 50GB-sec | ~$2 |
 | Textract | 5K 頁 | ~$7.50 |
 | Bedrock Claude Sonnet | 100M 輸入 tokens, 5M 輸出 tokens | ~$375 |
 | Bedrock Embeddings | 100K 向量嵌入 | ~$1 |
-| DynamoDB | 1M 讀取, 500K 寫入 | ~$0.25 |
+| DynamoDB | 1M 讀取, 500K 寫入（On-Demand） | ~$0.45 |
 | OpenSearch Serverless | 100K 次查詢（最低 1 OCU，開發／測試） | ~$175+ |
-| API Gateway | 15K 次請求 | ~$1 |
+| API Gateway | 15K 次請求 | ~$0.05 |
 | Step Functions | 1K 次執行 | ~$0.50 |
 | **總計** | | **~$565/月** |
 
@@ -409,3 +412,20 @@ Attributes:
 2. 以單一文件建立概念驗證（PoC）
 3. 量測實際成本並最佳化
 4. 依據使用模式逐步擴展
+
+## 參考資料
+
+- [Amazon Bedrock 模型生命週期](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html)
+- [Amazon Titan Text Embeddings 模型](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html)
+- [Amazon Bedrock Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)
+- [Amazon Textract 非同步操作](https://docs.aws.amazon.com/textract/latest/dg/async.html)
+- [OpenSearch Serverless 向量搜尋集合](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html)
+- [AWS Step Functions 是甚麼？](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
+- [Amazon API Gateway 配額](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html)
+- [Amazon Bedrock 定價](https://aws.amazon.com/bedrock/pricing/)
+- [Amazon Textract 定價](https://aws.amazon.com/textract/pricing/)
+- [Amazon OpenSearch Service 定價](https://aws.amazon.com/opensearch-service/pricing/)
+- [Amazon DynamoDB 定價](https://aws.amazon.com/dynamodb/pricing/)
+- [Amazon DynamoDB 調低 On-Demand 吞吐量價格（AWS What's New，2024 年 11 月）](https://aws.amazon.com/about-aws/whats-new/2024/11/amazon-dynamo-db-reduces-prices-on-demand-throughput-global-tables/)
+- [Amazon API Gateway 定價](https://aws.amazon.com/api-gateway/pricing/)
+- [Amazon S3 定價](https://aws.amazon.com/s3/pricing/)

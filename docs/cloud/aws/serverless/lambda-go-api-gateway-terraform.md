@@ -163,3 +163,14 @@ resource "aws_lambda_permission" "apigw" {
   is to keep logs forever.
 - **Treat a rewrite as a chance to add tests.** Table-driven Go tests for request validation and
   the provider client are cheap to write, and they protect the switch-over from the legacy service.
+
+## References
+
+- [Building Lambda functions with Go](https://docs.aws.amazon.com/lambda/latest/dg/lambda-golang.html)
+- [Define Lambda function handlers in Go](https://docs.aws.amazon.com/lambda/latest/dg/golang-handler.html)
+- [Lambda runtimes (supported and deprecated)](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)
+- [Migrating AWS Lambda functions from the go1.x runtime (AWS Compute Blog)](https://aws.amazon.com/blogs/compute/migrating-aws-lambda-functions-from-the-go1-x-runtime-to-the-custom-runtime-on-amazon-linux-2/)
+- [Lambda instruction set architectures (arm64 and x86_64)](https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html)
+- [Create AWS Lambda proxy integrations for HTTP APIs (payload format 2.0)](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
+- [Throttle requests to your HTTP APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+- [Terraform AWS provider: aws_apigatewayv2_api](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api)

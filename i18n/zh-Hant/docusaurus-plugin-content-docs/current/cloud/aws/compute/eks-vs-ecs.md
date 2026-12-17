@@ -73,3 +73,14 @@ last_update:
 - **優雅關機（Graceful shutdown）同樣重要。** ECS 會先發送 `SIGTERM`，等待 `stopTimeout` 後才發送 `SIGKILL`。應用程式必須停止接收新工作並於該時間窗口內完成排空。參閱[零停機滾動部署](./zero-downtime-rolling-deploy.md)。
 - **資料庫連線上限會隨 Task 數增加。** Task 越多代表連線數越多，請依單一 Task 而非整個 Service 來設定連線池大小。
 - **日誌機制調整。** 將叢集日誌代理程式替換為 `awslogs` 驅動程式或 FireLens。
+
+## 參考資料
+
+- [選擇 AWS 容器服務](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html)
+- [Amazon Elastic Container Service 是甚麼？](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html)
+- [Amazon ECS Managed Instances](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ManagedInstances.html)
+- [Amazon EKS 是甚麼？](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html)
+- [Amazon EKS 定價](https://aws.amazon.com/eks/pricing/)
+- [Amazon EKS Kubernetes 版本與支援週期](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
+- [Amazon EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html)
+- [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html)

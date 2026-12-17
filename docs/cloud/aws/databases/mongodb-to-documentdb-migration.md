@@ -34,7 +34,7 @@ commands are missing or behave differently.
 - Pay attention to aggregation stages, `$where` / JavaScript execution, map-reduce, text and
   geospatial indexes, and collation.
 - Pick the DocumentDB engine version (MongoDB API 4.0 / 5.0 / 8.0) that matches what the code uses.
-  [DocumentDB 8.0](https://docs.aws.amazon.com/documentdb/latest/developerguide/release-notes.8.0.html)
+  [DocumentDB 8.0](https://docs.aws.amazon.com/documentdb/latest/devguide/release-notes.html)
   adds collation, views and text index v2, so re-check anything that was a blocker on older
   versions. Version 3.6 left standard support on March 30, 2026.
 
@@ -59,7 +59,7 @@ mongodb://<user>:<password>@<cluster-endpoint>:27017/?tls=true&tlsCAFile=global-
 - **`retryWrites=false`.** DocumentDB engine versions before 8.0.2 don't support retryable writes,
   and modern drivers enable them by default. From 8.0.2 (with query planner v3) retryable writes
   work, but `updateMany`, `deleteMany` and writes inside transactions are still not retried. See
-  [functional differences](https://docs.aws.amazon.com/documentdb/latest/developerguide/functional-differences.html).
+  [functional differences](https://docs.aws.amazon.com/documentdb/latest/devguide/functional-differences.html).
 - **`readPreference=secondaryPreferred`** sends reads to replicas and keeps the primary for writes.
 - Connect to the **cluster endpoint**, not to individual instance endpoints.
 
@@ -99,8 +99,8 @@ against the instance limit **before** you scale out.
 
 :::note Instance classes and storage
 The newer provisioned classes are Graviton-based (for example `db.r8g`, `db.r6g` and the burstable
-`db.t4g`); see [instance classes](https://docs.aws.amazon.com/documentdb/latest/developerguide/db-instance-classes.html)
-and the per-class [connection limits](https://docs.aws.amazon.com/documentdb/latest/developerguide/limits.html).
+`db.t4g`); see [instance classes](https://docs.aws.amazon.com/documentdb/latest/devguide/db-instance-classes.html)
+and the per-class [connection limits](https://docs.aws.amazon.com/documentdb/latest/devguide/limits.html).
 DocumentDB Serverless (engine 5.0+) is also an option; its connection limit scales with the
 current capacity in DCUs, so size pools for the minimum capacity. For I/O-heavy workloads,
 I/O-Optimized storage (5.0+) removes per-I/O charges; AWS suggests it when I/O is over about
@@ -124,3 +124,14 @@ I/O-Optimized storage (5.0+) removes per-I/O charges; AWS suggests it when I/O i
   business cycle.
 - Watch `DatabaseConnections`, `CPUUtilization`, `BufferCacheHitRatio` and slow-query logs
   (profiler) closely for the first few days.
+
+## References
+
+- [Amazon DocumentDB release notes](https://docs.aws.amazon.com/documentdb/latest/devguide/release-notes.html)
+- [MongoDB compatibility in Amazon DocumentDB](https://docs.aws.amazon.com/documentdb/latest/devguide/compatibility.html)
+- [Functional differences: Amazon DocumentDB and MongoDB](https://docs.aws.amazon.com/documentdb/latest/devguide/functional-differences.html)
+- [Using Amazon DocumentDB as a target for AWS DMS](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Target.DocumentDB.html)
+- [Connecting to Amazon DocumentDB programmatically (TLS)](https://docs.aws.amazon.com/documentdb/latest/devguide/connect_programmatically.html)
+- [Amazon DocumentDB instance classes](https://docs.aws.amazon.com/documentdb/latest/devguide/db-instance-classes.html)
+- [Amazon DocumentDB quotas and limits](https://docs.aws.amazon.com/documentdb/latest/devguide/limits.html)
+- [Amazon DocumentDB Tools (awslabs on GitHub)](https://github.com/awslabs/amazon-documentdb-tools)
