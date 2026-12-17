@@ -12,7 +12,7 @@ keywords:
   - redis key naming
   - redis scan vs keys
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -155,3 +155,16 @@ before you design around them.
   Find them with `redis-cli --bigkeys` or `MEMORY USAGE <key>`.
 - **Batch round trips.** Send many commands in one pipeline, or use multi-key commands such as
   `MGET`. Network round trips cost far more than the commands themselves.
+
+## References
+
+- [Redis data types](https://redis.io/docs/latest/develop/data-types/)
+- [Redis strings](https://redis.io/docs/latest/develop/data-types/strings/)
+- [Redis sorted sets](https://redis.io/docs/latest/develop/data-types/sorted-sets/)
+- [Redis Streams](https://redis.io/docs/latest/develop/data-types/streams/)
+- [HEXPIRE (Redis)](https://redis.io/docs/latest/commands/hexpire/)
+- [HEXPIRE (Valkey)](https://valkey.io/commands/hexpire/)
+- [What's new in Redis 8.0](https://redis.io/docs/latest/develop/whats-new/8-0/)
+- [SCAN](https://redis.io/docs/latest/commands/scan/)
+- [UNLINK](https://redis.io/docs/latest/commands/unlink/)
+- [redis-cli](https://redis.io/docs/latest/develop/tools/cli/)

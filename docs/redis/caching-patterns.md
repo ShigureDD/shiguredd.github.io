@@ -13,7 +13,7 @@ keywords:
   - redis allkeys-lru vs allkeys-lfu
   - cache stampede
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -97,6 +97,7 @@ When Redis reaches `maxmemory`, the `maxmemory-policy` decides what happens.
 | `allkeys-lfu` | Least frequently used key | Pure cache with a stable set of hot keys |
 | `volatile-lru` / `volatile-lfu` | LRU / LFU among keys **with** a TTL | Mixed use: cache keys have TTLs, other keys do not |
 | `volatile-ttl` | Key with the nearest expiry | You want TTL to decide what goes first |
+| `allkeys-lrm` / `volatile-lrm` | Least recently modified key (Redis 8.6+); reads do not count | Data that should age out when producers stop updating it |
 | `allkeys-random` / `volatile-random` | A random key | Rarely the best choice |
 
 The open-source default is `noeviction`. On a pure cache that means writes start failing when memory
@@ -145,3 +146,11 @@ all run the same expensive query, and the database falls over. Ways to stop it, 
 - [ ] Hit ratio, evictions and memory are on a dashboard with alerts.
 - [ ] Hot keys have stampede protection.
 - [ ] Values are small: cache what the page needs, not the whole database row graph.
+
+## References
+
+- [Key eviction (Redis)](https://redis.io/docs/latest/develop/reference/eviction/)
+- [What's new in Redis 8.6](https://redis.io/docs/latest/develop/whats-new/8-6/)
+- [Client-side caching in Redis](https://redis.io/docs/latest/develop/reference/client-side-caching/)
+- [Caching strategies (Amazon ElastiCache)](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html)
+- [Engine-specific parameters (Amazon ElastiCache)](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/ParameterGroups.Engine.html)
