@@ -15,7 +15,7 @@ keywords:
   - Next.js static assets
   - invalidation
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -80,12 +80,15 @@ flowchart LR
 
 開啟 WAF 日誌（傳送至 CloudWatch Logs、S3 或 Firehose），依據真實流量數據微調規則。
 
+計費提示：WAF 預設按 Web ACL、規則數量及每百萬請求計費。CloudFront [固定費率方案（flat-rate pricing plans）](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)則將 WAF 與 DDoS 防護納入單一月費，並要求 Distribution 必須關聯 Web ACL。
+
 ## 4. 鎖定 Origin 存取來源
 
 如果攻擊者能直接連線至 ALB，CloudFront 就形同虛設：
 
 - 僅允許來自 AWS 託管前綴清單 `com.amazonaws.global.cloudfront.origin-facing` 的 ALB 入站流量。
 - 在 CloudFront 加入秘密自訂 Header，並在 ALB Listener 規則中驗證該 Header。
+- 或者完全不讓 ALB 暴露於公網：使用 [CloudFront VPC origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html)，CloudFront 可直接連線至私有子網中的內部 ALB。
 
 ## 檢查清單
 

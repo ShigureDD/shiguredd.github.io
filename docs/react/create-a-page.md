@@ -1,5 +1,8 @@
 ---
 sidebar_position: 1
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 # Create a Page
@@ -52,3 +55,10 @@ function Counter() {
 ```
 
 A new page is now available at [http://localhost:3000/my-markdown-page](http://localhost:3000/my-markdown-page).
+
+## References
+
+- [Creating Pages - Docusaurus](https://docusaurus.io/docs/creating-pages)
+- [Create a Page - Docusaurus tutorial](https://tutorial.docusaurus.io/docs/tutorial-basics/create-a-page/)
+- [Code blocks: Interactive code editor - Docusaurus](https://docusaurus.io/docs/markdown-features/code-blocks#interactive-code-editor)
+- [useState - React](https://react.dev/reference/react/useState)

@@ -15,7 +15,7 @@ keywords:
   - HTTP API
   - aws_apigatewayv2
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ## 1. Go Handler
 
-`go1.x` 執行時期已棄用。Go 函式現在執行於 **OS-only runtime**（`provided.al2023`），執行檔名稱必須為 `bootstrap`。
+`go1.x` 託管執行時期已於 [2024 年 1 月棄用](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)。Go 函式現在執行於 **OS-only runtime**（`provided.al2023`），執行檔名稱必須為 `bootstrap`。請避免使用 `provided.al2`：Amazon Linux 2 已於 2026 年 6 月 30 日終止支援。
 
 ```go
 package main

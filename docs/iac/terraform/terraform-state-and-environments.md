@@ -13,7 +13,7 @@ keywords:
   - terraform moved block
   - terraform import block
 last_update:
-  date: 2026/12/15 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -48,7 +48,9 @@ Settings for the state bucket itself:
   console with a note in the README, avoids the chicken-and-egg problem.
 
 :::note
-Older setups use a DynamoDB table (`dynamodb_table = "..."`) for locking. With `use_lockfile` the
+Older setups use a DynamoDB table (`dynamodb_table = "..."`) for locking. Since Terraform 1.11 that
+argument is [deprecated](https://developer.hashicorp.com/terraform/language/backend/s3) and will
+be removed in a future minor version. With `use_lockfile` (GA in 1.11) the
 lock is a small `.tflock` object next to the state in S3. When you migrate, you can enable both for a
 while, then remove the DynamoDB setting.
 :::

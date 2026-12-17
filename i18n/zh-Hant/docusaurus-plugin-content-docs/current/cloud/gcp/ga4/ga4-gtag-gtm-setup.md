@@ -16,7 +16,7 @@ keywords:
   - SPA
   - anonymizeIP
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -52,12 +52,12 @@ gtag('event', 'select_content', {
 當需要管理多個追蹤碼或行銷像素時：
 
 1. 在網站安裝 GTM 容器程式碼片段。
-2. 在 GTM 建立 **Google 代碼（Google Tag）**，填入 GA4 評估 ID，並設定觸發條件為 **Initialization - All Pages**（若使用 Consent Mode 則用 **Consent Initialization**）。
+2. 在 GTM 建立 **Google 代碼（Google Tag）**，填入 GA4 評估 ID，並設定觸發條件為 **Initialization - All Pages**。若使用 Consent Mode，請將 CMP 或預設同意狀態代碼設定在 **Consent Initialization - All Pages** 觸發，確保在 Google 代碼執行前已設定預設值。
 3. 針對推入 `window.dataLayer` 的自訂事件，建立對應的 **Google Analytics: GA4 事件**代碼。
 
 ## Consent Mode v2
 
-Consent Mode v2 會根據使用者的同意選擇調整 Google 代碼行為（適用於受 GDPR/DMA 規範的 EEA 與英國流量）。除原有的 `ad_storage` 與 `analytics_storage` 外，v2 新增了 `ad_user_data` 與 `ad_personalization`。
+Consent Mode v2 會根據使用者的同意選擇調整 Google 代碼行為（自 2024 年 3 月起，依 Google 歐盟使用者同意政策，EEA、英國與瑞士流量必須使用）。除原有的 `ad_storage` 與 `analytics_storage` 外，v2 新增了 `ad_user_data` 與 `ad_personalization`。
 
 請在載入 Google 代碼**之前**設定預設同意狀態：
 

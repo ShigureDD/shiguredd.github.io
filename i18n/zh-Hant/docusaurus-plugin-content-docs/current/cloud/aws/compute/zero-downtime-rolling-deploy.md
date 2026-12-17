@@ -15,7 +15,7 @@ keywords:
   - deregistration delay
   - NestJS
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -66,7 +66,7 @@ spec:
 ```
 
 - `maxUnavailable: 0` + `maxSurge: 1` 可在部署期間維持完整服務容量。
-- `preStop` 會在發送 `SIGTERM` **之前**執行。透過 sleep 讓負載平衡器有足夠時間將 Pod 取消註冊。（映像檔需包含 `sleep` 指令；Distroless 映像檔可能沒有。）
+- `preStop` 會在發送 `SIGTERM` **之前**執行。透過 sleep 讓負載平衡器有足夠時間將 Pod 取消註冊。（映像檔需包含 `sleep` 指令；Distroless 映像檔可能沒有。自 Kubernetes 1.34 起已穩定的內建生命週期動作 `preStop: { sleep: { seconds: 15 } }` 可避開此限制。）
 - `terminationGracePeriodSeconds` 必須大於 `preStop` 睡眠時間加上應用程式排空時間。
 - 若搭配 AWS Load Balancer Controller 使用 IP Target，亦請調整 Target Group 的 **deregistration delay**（預設 300 秒對一般網頁應用通常過長）。
 
@@ -84,8 +84,9 @@ spec:
 
 - `minimumHealthyPercent: 100` 會在停止舊 Task 前先啟動新 Task。
 - 若新 Task 持續健康檢查失敗，斷路器（Circuit breaker）會自動回滾。
-- 設定容器的 `stopTimeout`（`SIGTERM` 與 `SIGKILL` 之間的秒數）以涵蓋排空時間。
+- 設定容器的 `stopTimeout`（`SIGTERM` 與 `SIGKILL` 之間的秒數）以涵蓋排空時間。Fargate 預設為 30 秒，上限為 120 秒。
 - 將 ALB **deregistration delay** 設為略高於正常請求的最長耗時。
+- 除了滾動更新，ECS deployment controller 現在也內建 blue/green、linear 與 canary 策略，支援 ALB 流量切換與依 CloudWatch 警示自動回滾，有需要時可以採用。
 
 ## 應用程式端（NestJS 範例）
 

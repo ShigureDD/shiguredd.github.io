@@ -1,0 +1,30 @@
+---
+sidebar_position: 1
+description: 命令查詢職責分離（CQRS）
+tags:
+  - cqrs
+  - .net 
+keywords:
+  - cqrs
+  - .net
+
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
+---
+
+# 命令查詢職責分離
+
+Microsoft 指引：[CQRS pattern (Azure Architecture Center)](https://learn.microsoft.com/azure/architecture/patterns/cqrs)。它建議在協作型領域，或讀取與寫入工作負載需要各自獨立擴展時使用 CQRS，並提醒不要將它用於簡單的 CRUD。
+
+:::note MediatR 授權
+由 v13（2025 年 7 月）起，MediatR 採用雙重授權：RPL-1.5，或由 Lucky Penny Software 提供的商業授權。免費的 Community 授權適用於年收入低於 USD 5M 的機構，授權金鑰須在 DI 設定中設定。v13 之前的版本仍維持 MIT 授權。詳情請參閱 [mediatr.io](https://mediatr.io/)。
+:::
+
+## 參考資料
+
+- [CQRS pattern - Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
+- [Applying simplified CQRS and DDD patterns in a microservice - Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/apply-simplified-microservice-cqrs-ddd-patterns)
+- [MediatR](https://mediatr.io/)
+- [Implementing the CQRS and Mediator pattern in a .NET 8 Web API](https://medium.com/@EdsonMZ/implementing-the-cqrs-and-mediator-pattern-in-a-net-8-web-api-8c0319a4525c)
+- [Intro CQRS and Mediator](https://hackmd.io/@spyua/rJZuyK3L_)

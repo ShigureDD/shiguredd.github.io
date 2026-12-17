@@ -1,6 +1,9 @@
 ---
 sidebar_position: 1
-title: SchadcnUI
+title: shadcn/ui
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 import { Button } from "@/components/ui/button"
@@ -8,21 +11,23 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 
-Welcome to the shadcn-ui + Docusaurus integration example. This project demonstrates how to seamlessly integrate [shadcn-ui](https://ui.shadcn.com/) components within a [Docusaurus](https://docusaurus.io/) documentation site.
+Welcome to the shadcn/ui + Docusaurus integration example. This project demonstrates how to seamlessly integrate [shadcn/ui](https://ui.shadcn.com/) components within a [Docusaurus](https://docusaurus.io/) documentation site.
 
 ## What is this?
 
 This is a collection of examples showing how to:
-- Set up shadcn-ui in a Docusaurus project
-- Use shadcn-ui components in MDX documentation
+- Set up shadcn/ui in a Docusaurus project
+- Use shadcn/ui components in MDX documentation
 - Create reusable component examples
 - Style and theme components to match your documentation
 
 ## Getting Started
 
-Check out the [Components](https://ui.shadcn.com/docs/components) section to see examples of shadcn-ui components in action. Each example demonstrates different aspects of the component library, from simple buttons to complex interactive UIs.
+Components are added with the `shadcn` CLI (the old `shadcn-ui` package is deprecated). Run `npx shadcn@latest init` once to create `components.json` and the theme CSS variables, then add components with `npx shadcn@latest add button card input label`. The CLI supports Tailwind CSS v4; with v4, leave `tailwind.config` blank in `components.json` because the theme lives in your CSS file. See the [installation docs](https://ui.shadcn.com/docs/installation), [components.json](https://ui.shadcn.com/docs/components-json) and [Tailwind v4 guide](https://ui.shadcn.com/docs/tailwind-v4).
 
-Here's a quick example of a shadcn-ui card component:
+Check out the [Components](https://ui.shadcn.com/docs/components) section to see examples of shadcn/ui components in action. Each example demonstrates different aspects of the component library, from simple buttons to complex interactive UIs.
+
+Here's a quick example of a shadcn/ui card component:
 
 <div className="container mx-auto py-10">
   <Card>
@@ -57,3 +62,13 @@ Here's a quick example of a shadcn-ui card component:
     </CardFooter>
   </Card>
 </div>
+
+## References
+
+- [Introduction - shadcn/ui](https://ui.shadcn.com/docs)
+- [Installation - shadcn/ui](https://ui.shadcn.com/docs/installation)
+- [components.json - shadcn/ui](https://ui.shadcn.com/docs/components-json)
+- [Tailwind v4 - shadcn/ui](https://ui.shadcn.com/docs/tailwind-v4)
+- [Components - shadcn/ui](https://ui.shadcn.com/docs/components)
+- [Manual Installation - shadcn/ui](https://ui.shadcn.com/docs/installation/manual)
+- [MDX and React - Docusaurus](https://docusaurus.io/docs/markdown-features/react)

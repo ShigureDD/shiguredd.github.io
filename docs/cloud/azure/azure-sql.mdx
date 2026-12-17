@@ -12,13 +12,13 @@ keywords:
   - serverless
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
 # Azure SQL
 
-Azure SQL Database is a serverless database service.
+Azure SQL Database is a fully managed PaaS database service. Serverless is one compute tier option (vCore purchasing model, General Purpose and Hyperscale service tiers) that auto-scales and can auto-pause; the alternative is provisioned compute. See [Serverless compute tier](https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview).
 
 Architecture
 
@@ -50,7 +50,11 @@ Grant access for the Agent to the azure sql server as a worker.
 
 To migrate the Data from on-premises SQL Server to Azure, you can use **[Microsoft Data Migration Assistant](https://www.microsoft.com/en-us/download/details.aspx?id=53595)**.
 
+> Data Migration Assistant was retired on July 16, 2025. For migrations to Azure SQL, use Azure Migrate for assessment and [Azure Database Migration Service](https://learn.microsoft.com/en-us/azure/dms/dms-overview) for the data movement.
+
 ### Set up Elastic Job Agent
+
+The script below uses database scoped credentials. Microsoft now recommends Microsoft Entra authentication with a user-assigned managed identity for elastic jobs; with it you omit `@credential_name` and `@refresh_credential_name`. See [Elastic jobs authentication](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview).
 
 ```SQL
 /****** init agent db  ******/
@@ -122,7 +126,7 @@ EXEC sp_addrolemember N'db_owner', N'jobuser'
 /****** create login in agent_DB ******/
 EXEC jobs.sp_add_job @job_name ='job_name_1', @description ='description 1'
 
-EXEC jobs.sp_add_jobstep @job_name = 'jobstep 1', @command = 'Select 1';', @step_name ='[Pre Processing]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
+EXEC jobs.sp_add_jobstep @job_name = 'jobstep 1', @command = 'Select 1', @step_name ='[Pre Processing]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
 
 EXEC jobs.sp_add_jobstep @job_name = 'jobstep 2', @command = 'Select 1', @step_name ='[step_name_2]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
 
@@ -144,6 +148,8 @@ Exec jobs.sp_update_job @job_name='job_name_1', @enabled = 1, @schedule_interval
 ```
 
 ## Json dataType
+
+The native `json` data type and its `modify` method are generally available in Azure SQL Database. Use `modify` on `json` columns; use `JSON_MODIFY` for JSON stored as `nvarchar`. See [JSON data type](https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type).
 
 ```sql
 INSERT INTO jjsson ( [info]) VALUES( '[

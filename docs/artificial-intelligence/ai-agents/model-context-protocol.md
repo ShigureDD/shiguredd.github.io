@@ -14,13 +14,14 @@ keywords:
   - stdio
   - Streamable HTTP
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
 # Model Context Protocol (MCP)
 
-**MCP** is an open protocol for connecting AI applications to external tools and data. Think of it
+**MCP** is an open protocol for connecting AI applications to external tools and data. Since
+December 2025 it is governed by the Agentic AI Foundation under the Linux Foundation. Think of it
 as "USB-C for AI tools": write an integration once as an **MCP server**, and any MCP-capable
 agent (Antigravity, Gemini CLI, Codex, Claude and others) can use it.
 
@@ -55,8 +56,15 @@ flowchart LR
 
 - **stdio**: the host starts the server as a local child process. Simple and private, and the
   usual choice for local tools.
-- **Streamable HTTP**: the server runs remotely behind an HTTP endpoint (it replaced the older
-  HTTP + SSE transport). Use OAuth for authentication.
+- **Streamable HTTP**: the server runs remotely behind a single HTTP endpoint (it replaced the
+  older HTTP + SSE transport, which is deprecated). Authorization is optional in the spec; when a
+  remote server uses it, it follows the OAuth 2.1-based
+  [MCP authorization spec](https://modelcontextprotocol.io/specification/latest/basic/authorization).
+  stdio servers read credentials from the environment instead.
+
+The current spec revision (2026-07-28) makes MCP stateless: there is no `initialize` handshake
+and no `Mcp-Session-Id` session, so remote servers can scale behind ordinary load balancers. See
+the [specification](https://modelcontextprotocol.io/specification/latest).
 
 ## Configuring a server
 

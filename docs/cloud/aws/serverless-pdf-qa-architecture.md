@@ -33,7 +33,7 @@ graph TB
     end
 
     subgraph "AI Processing Layer"
-        BEDROCK[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>Summarization]
+        BEDROCK[Amazon Bedrock<br/>Claude Sonnet<br/>Summarization]
         LAMBDA_SUMMARY[Lambda Function<br/>Summary Generator]
         LAMBDA_EMBED[Lambda Function<br/>Embedding Generator]
         BEDROCK_EMBED[Amazon Bedrock<br/>Titan Embeddings<br/>or Cohere Embed]
@@ -47,7 +47,7 @@ graph TB
 
     subgraph "Q&A Layer"
         LAMBDA_QA[Lambda Function<br/>Q&A Handler]
-        BEDROCK_QA[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>RAG Q&A]
+        BEDROCK_QA[Amazon Bedrock<br/>Claude Sonnet<br/>RAG Q&A]
         LAMBDA_RAG[Lambda Function<br/>RAG Retrieval]
     end
 
@@ -173,28 +173,29 @@ Orchestrates the entire processing workflow:
 - Async document analysis API
 - Handles multi-page PDFs
 - Extracts text with layout preservation
-- Cost: ~$1.50 per 1000 pages
+- Cost: ~$1.50 per 1000 pages (Detect Document Text, first 1M pages/month; the AnalyzeDocument Layout feature is ~$4 per 1000 pages, see [Textract pricing](https://aws.amazon.com/textract/pricing/))
 
 ### 3. **AI Processing Layer**
 
-#### Amazon Bedrock - Claude 3.5 Sonnet
+#### Amazon Bedrock - Claude Sonnet
 
-- **Summarization**: Use `anthropic.claude-3-5-sonnet-20241022-v2:0`
+- **Summarization**: Use a current Claude Sonnet model, invoked through an inference profile ID
+  - This design originally used Claude 3.5 Sonnet v2 (`anthropic.claude-3-5-sonnet-20241022-v2:0`), which is now legacy/end-of-life on Bedrock; pick an Active model from the [model lifecycle](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html) page
 
   - Prompt engineering for structured summaries
-  - Token limits: Input up to 200K tokens, output 8K tokens
-  - Cost: ~$3/million input tokens, ~$15/million output tokens
+  - Token limits: vary by model (Claude 3.5 Sonnet v2 allowed 200K input / 8K output tokens; newer Sonnet models allow much larger outputs), check the model card
+  - Cost: ~$3/million input tokens, ~$15/million output tokens (Sonnet-tier on-demand, see [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/))
 
 - **Q&A with RAG**:
   - Retrieve relevant chunks via vector search
   - Provide context to Claude for answer generation
-  - Streaming responses for better UX
+  - Streaming responses for better UX (API Gateway REST APIs can stream Lambda proxy responses, see the timeout note in the Q&A Layer)
 
 #### Embedding Generation
 
-- **Option 1**: Amazon Titan Embeddings (`amazon.titan-embed-text-v2`)
+- **Option 1**: Amazon Titan Embeddings (`amazon.titan-embed-text-v2:0`)
   - Cost-effective, managed service
-  - 1024-dimension vectors
+  - 1024-dimension vectors (default; 256 and 512 also supported)
 - **Option 2**: Cohere Embed (`cohere.embed-english-v3`)
   - Higher quality, better semantic understanding
   - 1024-dimension vectors
@@ -241,7 +242,7 @@ Attributes:
 
 **Cost Optimization:**
 
-- Serverless OpenSearch (pay per query)
+- Serverless OpenSearch is billed per OCU-hour (indexing and search compute) plus storage, not per query; even an idle collection has a minimum OCU floor (1 OCU with redundancy disabled for dev/test, 2 OCUs for production). See [OpenSearch Service pricing](https://aws.amazon.com/opensearch-service/pricing/)
 - Implement caching for frequent queries
 - Use filtering to reduce search space
 
@@ -262,8 +263,10 @@ Attributes:
 3. Vector similarity search in OpenSearch (top-k: 5-10 chunks)
 4. Retrieve relevant document chunks
 5. Construct prompt with context + question
-6. Invoke Bedrock Claude 3.5 for answer generation
+6. Invoke a Bedrock Claude model for answer generation
 7. Return answer with source citations
+
+> **Note:** API Gateway's default integration timeout is 29 seconds. For Regional and private REST APIs it can now be raised (this may require lowering the account-level throttle quota), and REST APIs can stream Lambda proxy responses for up to 15 minutes. HTTP APIs stay capped at 30 seconds. See [API Gateway quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html).
 
 ## Cost Optimization Strategies
 
@@ -281,7 +284,7 @@ Attributes:
 - **Token Budgets**: Set daily/monthly token limits per user
 - **Caching**: Cache summaries and embeddings for identical documents
 - **Streaming**: Use streaming for Q&A to show partial results (better UX)
-- **Model Selection**: Use Claude 3 Haiku for simple tasks, Sonnet for complex
+- **Model Selection**: Use a current Claude Haiku model for simple tasks, Sonnet for complex
 
 ### 3. **S3 Cost Optimization**
 
@@ -292,7 +295,7 @@ Attributes:
 
 ### 4. **OpenSearch Cost Control**
 
-- **Serverless Mode**: Pay only for what you use
+- **Serverless Mode**: Auto-scales OCUs, but bills a minimum OCU floor even when idle; set maximum OCU capacity limits to cap spend
 - **Query Caching**: Cache frequent queries (e.g., common questions)
 - **Batch Operations**: Batch embedding storage operations
 - **Index Lifecycle**: Delete old vectors automatically
@@ -357,19 +360,19 @@ Attributes:
 | --------------------- | ----------------------------------- | ------------------ |
 | S3 Storage (100GB)    | 100GB Standard                      | ~$2.30             |
 | S3 Requests           | 10K PUT, 50K GET                    | ~$0.50             |
-| Lambda                | 10M invocations, 50GB-sec           | ~$20               |
+| Lambda                | 10M invocations, 50GB-sec           | ~$2                |
 | Textract              | 5K pages                            | ~$7.50             |
-| Bedrock Claude 3.5    | 100M input tokens, 5M output tokens | ~$375              |
+| Bedrock Claude Sonnet | 100M input tokens, 5M output tokens | ~$375              |
 | Bedrock Embeddings    | 100K embeddings                     | ~$1                |
 | DynamoDB              | 1M read, 500K write                 | ~$0.25             |
-| OpenSearch Serverless | 100K queries                        | ~$50               |
+| OpenSearch Serverless | 100K queries (min 1 OCU, dev/test)  | ~$175+             |
 | API Gateway           | 15K requests                        | ~$1                |
 | Step Functions        | 1K executions                       | ~$0.50             |
-| **Total**             |                                     | **~$458/month**    |
+| **Total**             |                                     | **~$565/month**    |
 
 **Cost Reduction Tips:**
 
-- Use Claude 3 Haiku for simple Q&A: -60% cost
+- Use a Claude Haiku model for simple Q&A: -60% cost
 - Implement aggressive caching: -40% Bedrock costs
 - Optimize S3 lifecycle: -50% storage costs
 - Batch processing: -30% Lambda costs
@@ -429,17 +432,25 @@ Attributes:
 - **Cons**: Higher cost, less customization
 - **Use Case**: Enterprise customers with budget
 
-### Option 2: Use Amazon Comprehend for Summarization
+### Option 2: Use a Smaller Bedrock Model for Summarization
 
-- **Pros**: Lower cost for simple summaries
-- **Cons**: Less flexible, lower quality than Claude
+- **Pros**: Lower cost for simple summaries (for example a Claude Haiku model)
+- **Cons**: Lower quality than Sonnet on long or complex documents
 - **Use Case**: Cost-sensitive scenarios with simple documents
+- **Note**: Amazon Comprehend, suggested here originally, has no summarization API (it covers entities, sentiment, PII detection and classification)
 
 ### Option 3: Hybrid Approach
 
-- Use Bedrock for complex documents
-- Use Comprehend for simple documents
+- Use a Sonnet-tier model for complex documents
+- Use a smaller, cheaper model for simple documents
 - Route based on document complexity
+
+### Option 4: Amazon Bedrock Knowledge Bases (Managed RAG)
+
+- **Pros**: Managed ingestion from S3 (parsing, chunking, embedding) plus `Retrieve` / `RetrieveAndGenerate` APIs, replacing the custom embedding and RAG Lambdas
+- **Cons**: Less control over chunking and retrieval logic; you still pay for the underlying vector store
+- **Use Case**: Teams that want RAG without maintaining the pipeline
+- Vector store choices include OpenSearch Serverless and Amazon S3 Vectors (GA), which is much cheaper for low-QPS workloads. See [Bedrock Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)
 
 ## Next Steps
 

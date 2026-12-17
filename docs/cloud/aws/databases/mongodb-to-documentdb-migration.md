@@ -15,7 +15,7 @@ keywords:
   - AWS DMS
   - parity check
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -33,14 +33,17 @@ commands are missing or behave differently.
   against your application code or MongoDB profiler logs.
 - Pay attention to aggregation stages, `$where` / JavaScript execution, map-reduce, text and
   geospatial indexes, and collation.
-- Pick the DocumentDB engine version (MongoDB API 4.0 / 5.0) that matches what the code uses.
+- Pick the DocumentDB engine version (MongoDB API 4.0 / 5.0 / 8.0) that matches what the code uses.
+  [DocumentDB 8.0](https://docs.aws.amazon.com/documentdb/latest/developerguide/release-notes.8.0.html)
+  adds collation, views and text index v2, so re-check anything that was a blocker on older
+  versions. Version 3.6 left standard support on March 30, 2026.
 
 ## 2. Choose a migration method
 
 | Method | Downtime | Good for |
 | --- | --- | --- |
 | `mongodump` / `mongorestore` | Full write freeze | Small datasets, simple cutover |
-| AWS DMS (full load + CDC) | Minutes | Large datasets, live systems |
+| AWS DMS (full load + CDC) | Minutes | Large datasets, live systems (check the [supported DocumentDB target versions](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Target.DocumentDB.html) first) |
 | Custom script (batch copy + change streams) | Minutes | Fine control over transforms and validation |
 
 For a live system: **full load, then continuous replication (CDC), then a short write freeze for
@@ -53,8 +56,10 @@ mongodb://<user>:<password>@<cluster-endpoint>:27017/?tls=true&tlsCAFile=global-
 ```
 
 - **TLS is on by default.** Ship the AWS `global-bundle.pem` CA with the app.
-- **`retryWrites=false`.** DocumentDB doesn't support retryable writes, and modern drivers enable
-  them by default.
+- **`retryWrites=false`.** DocumentDB engine versions before 8.0.2 don't support retryable writes,
+  and modern drivers enable them by default. From 8.0.2 (with query planner v3) retryable writes
+  work, but `updateMany`, `deleteMany` and writes inside transactions are still not retried. See
+  [functional differences](https://docs.aws.amazon.com/documentdb/latest/developerguide/functional-differences.html).
 - **`readPreference=secondaryPreferred`** sends reads to replicas and keeps the primary for writes.
 - Connect to the **cluster endpoint**, not to individual instance endpoints.
 
@@ -90,6 +95,16 @@ Lambda, create it **outside the handler** so warm invocations reuse it.
 :::tip Pool sizing
 `total connections = maxPoolSize x processes per container x containers`. Check this number
 against the instance limit **before** you scale out.
+:::
+
+:::note Instance classes and storage
+The newer provisioned classes are Graviton-based (for example `db.r8g`, `db.r6g` and the burstable
+`db.t4g`); see [instance classes](https://docs.aws.amazon.com/documentdb/latest/developerguide/db-instance-classes.html)
+and the per-class [connection limits](https://docs.aws.amazon.com/documentdb/latest/developerguide/limits.html).
+DocumentDB Serverless (engine 5.0+) is also an option; its connection limit scales with the
+current capacity in DCUs, so size pools for the minimum capacity. For I/O-heavy workloads,
+I/O-Optimized storage (5.0+) removes per-I/O charges; AWS suggests it when I/O is over about
+25% of cluster spend.
 :::
 
 ## 5. Validate parity before cutover

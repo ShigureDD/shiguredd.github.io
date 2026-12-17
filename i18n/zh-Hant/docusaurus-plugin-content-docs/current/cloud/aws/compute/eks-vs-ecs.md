@@ -13,7 +13,7 @@ keywords:
   - re-platform
   - Kubernetes
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -26,12 +26,12 @@ last_update:
 | | Amazon EKS | Amazon ECS |
 | --- | --- | --- |
 | 編排器 | 上游 Kubernetes | AWS 原生排程器 |
-| Control plane 費用 | 每個叢集按小時收費 | 免 Control plane 費用 |
+| Control plane 費用 | 每個叢集按小時收費（Kubernetes 版本進入延伸支援後費率更高） | 免 Control plane 費用 |
 | 學習曲線 | 較陡峭（Kubernetes 物件、Helm、add-ons、升級） | 較平緩（Task definition + Service） |
 | 可攜性 | 高：相同 Manifest 可在任何 Kubernetes 運行 | 僅限 AWS |
 | 生態系 | 龐大（Operators、Helm charts、Service meshes） | 較小，但與 AWS 深度整合 |
-| 升級 | 需定期自行升級 Kubernetes 版本與 add-ons | 由 AWS 託管 |
-| 運算層 | EC2 node groups、Karpenter、Fargate | EC2 capacity providers、Fargate |
+| 升級 | 需定期自行升級 Kubernetes 版本與 add-ons（[EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html) 可代管節點與核心 add-ons） | 由 AWS 託管 |
+| 運算層 | EC2 node groups、Karpenter、Fargate、EKS Auto Mode | EC2 capacity providers、Fargate、ECS Managed Instances |
 
 ## 選型準則
 
@@ -59,7 +59,7 @@ last_update:
    | Service + Ingress | ALB target group + listener rules |
    | ConfigMap / Secret | 環境變數、SSM Parameter Store、Secrets Manager |
    | HPA | Service Auto Scaling（目標追蹤） |
-   | ServiceAccount + IRSA | Task role |
+   | ServiceAccount + IRSA / EKS Pod Identity | Task role |
    | Liveness / readiness probes | 容器健康檢查 + ALB 健康檢查 |
 
 2. **保留相同的容器映像檔。** 應用程式本身不應需要修改，只需調整執行時期設定。
