@@ -29,7 +29,7 @@ last_update:
 真正傷人的故障，多數並非整個區域（Region）停擺，而是一部執行個體、一個可用區域（Availability Zone, AZ）、一次有問題的部署，或者一個沒人記下的相依服務。本頁是一份實用指南，說明如何在 AWS 上設計能捱過這些故障、持續提供服務的工作負載，並以 ap-east-1（香港）作為主要區域、ap-southeast-1（新加坡）作為備用區域舉例。
 
 :::note
-本頁內容已於 2026/12/17 對照 AWS 官方文件核實。功能、預設值與區域支援經常變動，引用任何數字前，請先重新查閱[參考資料](#references)中的連結。
+本頁內容已於 2026/12/17 對照 AWS 官方文件核實。功能、預設值與區域支援經常變動，引用任何數字前，請先重新查閱[參考資料](#參考資料)中的連結。
 :::
 
 ## 高可用性的意思
@@ -264,7 +264,7 @@ ap-east-1 提供可用區域轉移。兩項功能都假設你有 N+1 容量；�
 - 已在測試環境通過 FIS AZ 斷電實驗。
 - RTO 與 RPO 已有書面記錄，並與業務方達成共識。
 
-## 參考資料 {#references}
+## 參考資料
 
 - [AWS Fault Isolation Boundaries whitepaper](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/abstract-and-introduction.html)
 - [Static stability](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/static-stability.html)
