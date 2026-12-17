@@ -21,7 +21,7 @@ last_update:
 
 AI coding agents already know HCL syntax. What they get wrong are the team-level decisions: module
 boundaries, `for_each` vs `count`, state layout, version pinning and testing. An
-[Agent Skill](../../artificial-intelligence/ai-agents/agent-skills.md) gives the agent those rules
+[Agent Skill](/docs/artificial-intelligence/ai-agents/agent-skills) gives the agent those rules
 up front, so its first draft looks like code a senior reviewer would accept.
 
 These are the Terraform skills I have installed. All of them are backed up in this repo's
