@@ -80,3 +80,14 @@ I moved a promotion system from EKS to ECS to cut operating overhead. The steps:
 - **Connection limits move with you.** More tasks means more database connections. Size pools per
   task, not per service.
 - **Logging changes.** Replace cluster log agents with the `awslogs` driver or FireLens.
+
+## References
+
+- [Choosing an AWS container service](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html)
+- [What is Amazon Elastic Container Service?](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html)
+- [Amazon ECS Managed Instances](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ManagedInstances.html)
+- [What is Amazon EKS?](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html)
+- [Amazon EKS pricing](https://aws.amazon.com/eks/pricing/)
+- [Amazon EKS Kubernetes versions and support lifecycle](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
+- [Amazon EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html)
+- [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html)

@@ -114,3 +114,14 @@ export class DatabaseService implements OnApplicationShutdown {
 - [ ] 應用程式正確處理 `SIGTERM`：停止接收新請求、排空、關閉連線池後結束
 - [ ] Grace period / `stopTimeout` > sleep + drain
 - [ ] 於部署**期間**執行負載測試驗證（目標：0 錯誤）
+
+## 參考資料
+
+- [Kubernetes 容器生命週期 Hook（preStop）](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+- [Kubernetes Pod 生命週期與終止流程](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+- [Kubernetes Deployment（滾動更新策略）](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [NestJS 生命週期事件與 Shutdown Hook](https://docs.nestjs.com/fundamentals/lifecycle-events)
+- [Amazon ECS 任務定義參數（stopTimeout、健康檢查）](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)
+- [Amazon ECS 部署斷路器](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
+- [Amazon ECS 藍綠部署](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
+- [編輯 Application Load Balancer 目標群組屬性（Deregistration Delay）](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)

@@ -14,7 +14,7 @@ keywords:
   - CloudFront
   - Terraform
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -55,3 +55,10 @@ flowchart LR
 - **先量測再擴展。** 負載測試會告訴你真正的瓶頸在哪裡——通常問題出在連線池，而非 CPU。
 - **預設失敗關閉（Fail closed）。** 缺少設定時應停止服務，而不是默默回退到指向錯誤環境的預設值。
 - **全面落實最小權限。** 使用短期憑證（OIDC、IAM Roles），切勿在 CI 中放置長期 Access Key。
+
+## 參考資料
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
+- [Amazon Web Services 概覽（白皮書）](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html)
+- [選擇 AWS 容器服務](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html)
+- [IAM 安全最佳實踐](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)

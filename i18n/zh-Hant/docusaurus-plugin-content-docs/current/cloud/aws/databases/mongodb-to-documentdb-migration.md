@@ -29,7 +29,7 @@ DocumentDB 實作了 MongoDB **API**，但它並非真正的 MongoDB。部分運
 
 - 對應用程式碼或 MongoDB profiler 日誌執行 [DocumentDB 相容性檢查工具](https://github.com/awslabs/amazon-documentdb-tools)。
 - 特別留意 aggregation 階段、`$where` / JavaScript 執行、map-reduce、文字與地理空間索引（text / geospatial indexes）以及 collation。
-- 選擇符合程式碼需求的 DocumentDB 引擎版本（MongoDB API 4.0 / 5.0 / 8.0）。[DocumentDB 8.0](https://docs.aws.amazon.com/documentdb/latest/developerguide/release-notes.8.0.html) 新增 collation、views 與 text index v2，舊版本中曾是障礙的功能值得重新檢查。3.6 版已於 2026 年 3 月 30 日結束標準支援。
+- 選擇符合程式碼需求的 DocumentDB 引擎版本（MongoDB API 4.0 / 5.0 / 8.0）。[DocumentDB 8.0](https://docs.aws.amazon.com/documentdb/latest/devguide/release-notes.html) 新增 collation、views 與 text index v2，舊版本中曾是障礙的功能值得重新檢查。3.6 版已於 2026 年 3 月 30 日結束標準支援。
 
 ## 2. 選擇遷移方式
 
@@ -48,7 +48,7 @@ mongodb://<user>:<password>@<cluster-endpoint>:27017/?tls=true&tlsCAFile=global-
 ```
 
 - **預設啟用 TLS。** 請隨應用程式附上 AWS `global-bundle.pem` CA 憑證。
-- **`retryWrites=false`。** 8.0.2 之前的 DocumentDB 引擎版本不支援可重試寫入，而新版驅動程式預設會開啟此選項。自 8.0.2 起（需搭配 query planner v3）已支援可重試寫入，但 `updateMany`、`deleteMany` 與交易內的寫入仍不會重試。詳見[功能差異](https://docs.aws.amazon.com/documentdb/latest/developerguide/functional-differences.html)。
+- **`retryWrites=false`。** 8.0.2 之前的 DocumentDB 引擎版本不支援可重試寫入，而新版驅動程式預設會開啟此選項。自 8.0.2 起（需搭配 query planner v3）已支援可重試寫入，但 `updateMany`、`deleteMany` 與交易內的寫入仍不會重試。詳見[功能差異](https://docs.aws.amazon.com/documentdb/latest/devguide/functional-differences.html)。
 - **`readPreference=secondaryPreferred`** 可將讀取導向複本，保留主節點處理寫入。
 - 連線至 **Cluster endpoint**，而非單一實例端點。
 
@@ -83,7 +83,7 @@ export async function getMongoClient(): Promise<MongoClient> {
 :::
 
 :::note 實例類型與儲存
-較新的佈建實例類型以 Graviton 為主（例如 `db.r8g`、`db.r6g` 與可突增的 `db.t4g`），詳見[實例類型](https://docs.aws.amazon.com/documentdb/latest/developerguide/db-instance-classes.html)與各類型的[連線上限](https://docs.aws.amazon.com/documentdb/latest/developerguide/limits.html)。DocumentDB Serverless（引擎 5.0 以上）也是選項之一，其連線上限會隨目前 DCU 容量變動，因此請以最小容量來規劃連線池。對 I/O 密集的工作負載，I/O-Optimized 儲存（5.0 以上）不收取每次 I/O 費用；AWS 建議在 I/O 費用超過叢集總支出約 25% 時採用。
+較新的佈建實例類型以 Graviton 為主（例如 `db.r8g`、`db.r6g` 與可突增的 `db.t4g`），詳見[實例類型](https://docs.aws.amazon.com/documentdb/latest/devguide/db-instance-classes.html)與各類型的[連線上限](https://docs.aws.amazon.com/documentdb/latest/devguide/limits.html)。DocumentDB Serverless（引擎 5.0 以上）也是選項之一，其連線上限會隨目前 DCU 容量變動，因此請以最小容量來規劃連線池。對 I/O 密集的工作負載，I/O-Optimized 儲存（5.0 以上）不收取每次 I/O 費用；AWS 建議在 I/O 費用超過叢集總支出約 25% 時採用。
 :::
 
 ## 5. 切換前驗證資料一致性
@@ -99,3 +99,14 @@ export async function getMongoClient(): Promise<MongoClient> {
 - 凍結寫入、完成 CDC 同步、再次驗證後切換連線字串。
 - 保留來源資料庫為唯讀狀態（不要立即刪除），直到在 DocumentDB 上穩定運行完整業務週期。
 - 上線初期密切監控 `DatabaseConnections`、`CPUUtilization`、`BufferCacheHitRatio` 與慢查詢日誌（profiler）。
+
+## 參考資料
+
+- [Amazon DocumentDB 版本說明](https://docs.aws.amazon.com/documentdb/latest/devguide/release-notes.html)
+- [Amazon DocumentDB 的 MongoDB 相容性](https://docs.aws.amazon.com/documentdb/latest/devguide/compatibility.html)
+- [功能差異：Amazon DocumentDB 與 MongoDB](https://docs.aws.amazon.com/documentdb/latest/devguide/functional-differences.html)
+- [以 Amazon DocumentDB 作為 AWS DMS 目標](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Target.DocumentDB.html)
+- [以程式連線 Amazon DocumentDB（TLS）](https://docs.aws.amazon.com/documentdb/latest/devguide/connect_programmatically.html)
+- [Amazon DocumentDB 執行個體類別](https://docs.aws.amazon.com/documentdb/latest/devguide/db-instance-classes.html)
+- [Amazon DocumentDB 配額與限制](https://docs.aws.amazon.com/documentdb/latest/devguide/limits.html)
+- [Amazon DocumentDB Tools（awslabs GitHub）](https://github.com/awslabs/amazon-documentdb-tools)

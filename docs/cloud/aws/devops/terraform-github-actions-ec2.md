@@ -61,7 +61,7 @@ terraform {
     key          = "jobs/prod.tfstate"
     region       = "ap-east-1"
     encrypt      = true
-    use_lockfile = true # S3-native state locking (Terraform 1.10+), no DynamoDB table needed
+    use_lockfile = true # S3-native state locking (GA in Terraform 1.11; experimental in 1.10), no DynamoDB table needed
   }
 }
 ```
@@ -129,3 +129,11 @@ Use `AWS-RunShellScript` for Linux instances.
   ran on Node.js 20 need upgrading: GitHub removed Node.js 20 from hosted runners in 2026.
 - **Document the reverse-engineered behavior.** When the original source is lost, the
   decompiled logic plus tests become the new specification.
+
+## References
+
+- [Configuring OpenID Connect in Amazon Web Services (GitHub Docs)](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+- [aws-actions/configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials)
+- [Create an OpenID Connect (OIDC) identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+- [Terraform S3 backend (state locking with use_lockfile)](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [AWS Systems Manager Run Command](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html)

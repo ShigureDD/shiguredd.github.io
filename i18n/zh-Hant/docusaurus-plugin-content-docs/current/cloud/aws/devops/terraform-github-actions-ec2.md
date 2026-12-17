@@ -58,7 +58,7 @@ terraform {
     key          = "jobs/prod.tfstate"
     region       = "ap-east-1"
     encrypt      = true
-    use_lockfile = true # S3-native state locking (Terraform 1.10+), no DynamoDB table needed
+    use_lockfile = true # S3-native state locking (GA in Terraform 1.11; experimental in 1.10), no DynamoDB table needed
   }
 }
 ```
@@ -122,3 +122,11 @@ Linux 實例請改用 `AWS-RunShellScript`。
 - **分離權限角色**：PR 使用唯讀的 Plan 角色，僅限 `main` 分支可使用 Apply 角色。
 - **固定 Provider 與 Action 版本**，確保建置結果可重現。仍使用 Node.js 20 的舊版 Action 需要升級：GitHub 已於 2026 年從託管 Runner 移除 Node.js 20。
 - **記錄逆向分析出的系統行為。** 當原始碼遺失時，反編譯邏輯加上自動化測試就是新的系統規格。
+
+## 參考資料
+
+- [在 Amazon Web Services 設定 OpenID Connect（GitHub Docs）](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+- [aws-actions/configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials)
+- [在 IAM 建立 OpenID Connect（OIDC）身分提供者](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+- [Terraform S3 Backend（以 use_lockfile 鎖定 State）](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [AWS Systems Manager Run Command](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html)
