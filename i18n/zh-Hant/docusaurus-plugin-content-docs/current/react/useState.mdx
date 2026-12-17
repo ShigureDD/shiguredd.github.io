@@ -1,0 +1,38 @@
+---
+sidebar_position: 2
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
+---
+
+# UseState
+
+## 建立你的第一個 Markdown 頁面
+
+建立檔案 `src/pages/my-markdown-page.md`：
+
+```mdx title="src/pages/my-markdown-page.md"
+# My Markdown page
+
+This is a Markdown page
+```
+
+```jsx live
+function Counter() {
+  const [count, setCount] = React.useState(0);
+  return (
+    <button onClick={() => setCount((c) => c + 1)}>
+      Clicked {count} times
+    </button>
+  );
+}
+```
+
+新頁面將可於 [http://localhost:3000/my-markdown-page](http://localhost:3000/my-markdown-page) 瀏覽。
+
+## 參考資料
+
+- [useState - React](https://react.dev/reference/react/useState)
+- [State: A Component's Memory - React](https://react.dev/learn/state-a-components-memory)
+- [Code blocks: Interactive code editor - Docusaurus](https://docusaurus.io/docs/markdown-features/code-blocks#interactive-code-editor)
+- [Creating Pages - Docusaurus](https://docusaurus.io/docs/creating-pages)
