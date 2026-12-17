@@ -12,14 +12,15 @@ keywords:
   - Google Antigravity
   - skills backup
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
 # Agent Skills
 
 An **Agent Skill** is a folder of instructions, scripts and references that teaches an AI agent a
-specific workflow, like a runbook it can pull out when needed. Skills work with Google
+specific workflow, like a runbook it can pull out when needed. Skills follow the open
+Agent Skills standard ([agentskills.io](https://agentskills.io/specification)) and work with Google
 Antigravity, Gemini, Codex, Claude and other agents that support the format.
 
 ## Anatomy of a skill
@@ -48,6 +49,10 @@ description: >-
 4. Check: error rate under 1% and p95 under the agreed threshold. Report both.
 ```
 
+Only `name` and `description` are required. Per the spec, `name` uses lowercase letters, numbers
+and hyphens (max 64 characters) and must match the folder name; `description` is max 1024
+characters.
+
 ## Progressive disclosure
 
 Skills are cheap to have installed:
@@ -63,7 +68,7 @@ and **when** to use it.
 
 | Scope | Location (Antigravity) |
 | --- | --- |
-| User (all projects) | `~/.agents/skills/<skill-name>/SKILL.md` |
+| User (all projects) | `~/.gemini/config/skills/<skill-name>/SKILL.md` or `~/.agents/skills/<skill-name>/SKILL.md` |
 | Workspace (one repo) | `<repo>/.agents/skills/<skill-name>/SKILL.md` |
 | Plugin | Bundled inside an installed plugin |
 

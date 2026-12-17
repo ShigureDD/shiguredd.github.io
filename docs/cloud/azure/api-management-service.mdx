@@ -11,7 +11,7 @@ keywords:
   - API
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -70,7 +70,7 @@ API Management provides a secure way to expose APIs to external clients. It can 
 
 API Management can optimize API performance by caching responses, compressing data, and implementing load balancing.\
 **Internal cache is not available in the Consumption tier of Azure API Management**
-You can use **External Cache** (Azure Cache for Redis).
+You can use **External Cache** (a Redis-compatible cache such as Azure Managed Redis). The v2 tiers (Basic v2, Standard v2, Premium v2) include a built-in cache. Note that Azure Cache for Redis (Basic, Standard, Premium) retires on September 30, 2028, so prefer Azure Managed Redis for new external caches. See [Use an external Redis-compatible cache](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-cache-external).
 
 ```xml
 <policies>
@@ -123,7 +123,7 @@ For more information, see
 ### Monitoring
 
 API Management provides visibility into API usage, helping you identify and address issues before they impact your users.
-For more monitor on performance, mount **Azure Applications Insight** to the APIM.
+For more monitor on performance, mount **Azure Application Insights** to the APIM.
 
 ### Cost Management
 

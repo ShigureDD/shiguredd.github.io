@@ -15,7 +15,7 @@ keywords:
   - HTTP API
   - aws_apigatewayv2
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ## 1. Go Handler
 
-`go1.x` 執行時期已棄用。Go 函式現在執行於 **OS-only runtime**（`provided.al2023`），執行檔名稱必須為 `bootstrap`。
+`go1.x` 託管執行時期已於 [2024 年 1 月棄用](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)。Go 函式現在執行於 **OS-only runtime**（`provided.al2023`），執行檔名稱必須為 `bootstrap`。請避免使用 `provided.al2`：Amazon Linux 2 已於 2026 年 6 月 30 日終止支援。
 
 ```go
 package main
@@ -156,3 +156,14 @@ resource "aws_lambda_permission" "apigw" {
 - **確保冪等性（Idempotency）。** 用戶端會重試，接收 Idempotency Key 以免重試時重複發送通知。
 - **設定日誌保留期限**（`aws_cloudwatch_log_group` 的 `retention_in_days`），預設會永久保存日誌。
 - **趁改寫時補上測試。** 針對請求驗證與第三方供應商 Client 撰寫 Go 的 Table-driven 測試成本很低，能有效保障從舊服務切換的穩定性。
+
+## 參考資料
+
+- [以 Go 建置 Lambda 函式](https://docs.aws.amazon.com/lambda/latest/dg/lambda-golang.html)
+- [在 Go 中定義 Lambda 函式 Handler](https://docs.aws.amazon.com/lambda/latest/dg/golang-handler.html)
+- [Lambda 執行環境（支援與已棄用版本）](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)
+- [將 AWS Lambda 函式從 go1.x 執行環境遷移（AWS Compute Blog）](https://aws.amazon.com/blogs/compute/migrating-aws-lambda-functions-from-the-go1-x-runtime-to-the-custom-runtime-on-amazon-linux-2/)
+- [Lambda 指令集架構（arm64 與 x86_64）](https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html)
+- [為 HTTP API 建立 AWS Lambda Proxy 整合（Payload 格式 2.0）](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
+- [為 HTTP API 設定請求節流](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+- [Terraform AWS Provider：aws_apigatewayv2_api](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api)

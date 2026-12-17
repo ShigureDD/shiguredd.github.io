@@ -15,7 +15,7 @@ keywords:
   - deregistration delay
   - NestJS
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -70,7 +70,9 @@ spec:
 
 - `maxUnavailable: 0` + `maxSurge: 1` keeps full capacity during the rollout.
 - `preStop` runs **before** `SIGTERM` is sent. The sleep gives the load balancer time to
-  deregister the pod. (The image needs a `sleep` binary. Distroless images may not have one.)
+  deregister the pod. (The image needs a `sleep` binary. Distroless images may not have one. The
+  built-in `preStop: { sleep: { seconds: 15 } }` lifecycle action, stable since Kubernetes 1.34,
+  avoids that.)
 - `terminationGracePeriodSeconds` must be longer than the preStop sleep plus your drain time.
 - If you use the AWS Load Balancer Controller with IP targets, also tune the target group's
   **deregistration delay** (the default of 300 s is usually far too long for a web app).
@@ -90,7 +92,10 @@ spec:
 - `minimumHealthyPercent: 100` starts new tasks before stopping old ones.
 - The circuit breaker rolls back automatically if new tasks keep failing health checks.
 - Set the container `stopTimeout` (seconds between `SIGTERM` and `SIGKILL`) to cover the drain.
+  On Fargate the default is 30 s and the maximum is 120 s.
 - Set the ALB **deregistration delay** to just above your longest normal request.
+- Besides rolling updates, the ECS deployment controller now also has built-in blue/green, linear
+  and canary strategies with ALB traffic shifting and alarm-based rollback, if you need them.
 
 ## Application side (NestJS example)
 
@@ -118,3 +123,14 @@ export class DatabaseService implements OnApplicationShutdown {
 - [ ] App handles `SIGTERM`: stops accepting, drains, closes pools, exits
 - [ ] Grace period / `stopTimeout` > sleep + drain
 - [ ] Verified with a load test running **during** a deploy (target: 0 errors)
+
+## References
+
+- [Kubernetes container lifecycle hooks (preStop)](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+- [Kubernetes Pod lifecycle and termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+- [Kubernetes Deployments (rolling update strategy)](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [NestJS lifecycle events and shutdown hooks](https://docs.nestjs.com/fundamentals/lifecycle-events)
+- [Amazon ECS task definition parameters (stopTimeout, health checks)](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)
+- [Amazon ECS deployment circuit breaker](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
+- [Amazon ECS blue/green deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
+- [Edit target group attributes for an Application Load Balancer (deregistration delay)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)

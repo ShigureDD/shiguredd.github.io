@@ -16,7 +16,7 @@ keywords:
   - SPA
   - anonymizeIP
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -52,12 +52,12 @@ gtag('event', 'select_content', {
 When managing multiple tags or marketing pixels:
 
 1. Install the GTM container snippet on the site.
-2. Create a **Google Tag** in GTM with your GA4 Measurement ID and trigger it on **Initialization - All Pages** (or **Consent Initialization** when using Consent Mode).
+2. Create a **Google Tag** in GTM with your GA4 Measurement ID and trigger it on **Initialization - All Pages**. When using Consent Mode, fire the CMP or consent default tag on **Consent Initialization - All Pages** so defaults are set before the Google tag runs.
 3. Add **Google Analytics: GA4 Event** tags triggered by custom events pushed to `window.dataLayer`.
 
 ## Consent Mode v2
 
-Consent Mode v2 adjusts tag behavior based on user consent choices (required for EEA/UK traffic under GDPR/DMA). In addition to `ad_storage` and `analytics_storage`, v2 adds `ad_user_data` and `ad_personalization`.
+Consent Mode v2 adjusts tag behavior based on user consent choices (required for EEA, UK and Swiss traffic under Google's EU user consent policy since March 2024). In addition to `ad_storage` and `analytics_storage`, v2 adds `ad_user_data` and `ad_personalization`.
 
 Set default consent states **before** the Google tag loads:
 

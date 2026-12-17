@@ -15,7 +15,7 @@ keywords:
   - HTTP API
   - aws_apigatewayv2
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -38,8 +38,8 @@ flowchart LR
 
 ## 1. The Go handler
 
-The `go1.x` runtime is deprecated. Go functions now run on an **OS-only runtime**
-(`provided.al2023`) as a binary named `bootstrap`.
+The `go1.x` managed runtime was [deprecated in January 2024](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html). Go functions now run on an **OS-only runtime**
+(`provided.al2023`) as a binary named `bootstrap`. Skip `provided.al2`: Amazon Linux 2 reached end of support on June 30, 2026.
 
 ```go
 package main
@@ -163,3 +163,14 @@ resource "aws_lambda_permission" "apigw" {
   is to keep logs forever.
 - **Treat a rewrite as a chance to add tests.** Table-driven Go tests for request validation and
   the provider client are cheap to write, and they protect the switch-over from the legacy service.
+
+## References
+
+- [Building Lambda functions with Go](https://docs.aws.amazon.com/lambda/latest/dg/lambda-golang.html)
+- [Define Lambda function handlers in Go](https://docs.aws.amazon.com/lambda/latest/dg/golang-handler.html)
+- [Lambda runtimes (supported and deprecated)](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)
+- [Migrating AWS Lambda functions from the go1.x runtime (AWS Compute Blog)](https://aws.amazon.com/blogs/compute/migrating-aws-lambda-functions-from-the-go1-x-runtime-to-the-custom-runtime-on-amazon-linux-2/)
+- [Lambda instruction set architectures (arm64 and x86_64)](https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html)
+- [Create AWS Lambda proxy integrations for HTTP APIs (payload format 2.0)](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
+- [Throttle requests to your HTTP APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+- [Terraform AWS provider: aws_apigatewayv2_api](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api)

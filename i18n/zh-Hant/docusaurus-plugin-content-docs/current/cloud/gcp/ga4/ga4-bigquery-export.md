@@ -15,7 +15,7 @@ keywords:
   - event_params
   - events_intraday
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -45,6 +45,9 @@ flowchart LR
 | **歸因資料完整度** | 完整填充使用者／工作階段流量來源欄位 | 部分使用者／工作階段歸因欄位在每日資料表完成前尚未齊全 |
 
 備註：`events_intraday_YYYYMMDD` 會在當日持續更新，待最終的 `events_YYYYMMDD` 資料表產生後取代。進行獲客與歸因分析時，應查詢 `events_YYYYMMDD`。
+
+- 若標準版資源持續超過每日匯出 1,000,000 個事件的上限，GA4 會暫停每日匯出，且暫停期間的日子不會補發。可在 BigQuery 連結設定中排除部分資料串流或特定事件，或改用串流匯出，以維持在上限之內。
+- Analytics 360 資源另可啟用 **Fresh Daily** 匯出，提早在當日產生每日資料表並每小時更新。
 
 ## 資料表結構與使用 `UNNEST` 查詢 `event_params`
 

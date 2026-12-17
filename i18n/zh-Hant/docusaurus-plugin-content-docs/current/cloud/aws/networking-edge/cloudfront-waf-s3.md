@@ -15,7 +15,7 @@ keywords:
   - Next.js static assets
   - invalidation
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -80,12 +80,15 @@ flowchart LR
 
 開啟 WAF 日誌（傳送至 CloudWatch Logs、S3 或 Firehose），依據真實流量數據微調規則。
 
+計費提示：WAF 預設按 Web ACL、規則數量及每百萬請求計費。CloudFront [固定費率方案（flat-rate pricing plans）](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)則將 WAF 與 DDoS 防護納入單一月費，並要求 Distribution 必須關聯 Web ACL。
+
 ## 4. 鎖定 Origin 存取來源
 
 如果攻擊者能直接連線至 ALB，CloudFront 就形同虛設：
 
 - 僅允許來自 AWS 託管前綴清單 `com.amazonaws.global.cloudfront.origin-facing` 的 ALB 入站流量。
 - 在 CloudFront 加入秘密自訂 Header，並在 ALB Listener 規則中驗證該 Header。
+- 或者完全不讓 ALB 暴露於公網：使用 [CloudFront VPC origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html)，CloudFront 可直接連線至私有子網中的內部 ALB。
 
 ## 檢查清單
 
@@ -95,3 +98,15 @@ flowchart LR
 - [ ] 驗證／OTP 端點已設定速率限制規則
 - [ ] ALB 僅可透過 CloudFront 存取
 - [ ] 全站 HTTPS（CloudFront 使用的 ACM 憑證同樣位於 `us-east-1`）
+
+## 參考資料
+
+- [限制存取 Amazon S3 來源（Origin Access Control）](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+- [限制存取 Application Load Balancer](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html)
+- [以 CloudFront VPC Origins 限制存取](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html)
+- [CloudFront 邊緣伺服器位置與 IP 範圍](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html)
+- [以快取政策控制快取鍵](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-the-cache-key.html)
+- [CloudFront 使用 SSL/TLS 憑證的要求](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)
+- [CloudFront 固定費率定價方案](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
+- [AWS WAF 託管規則群組清單](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-list.html)
+- [AWS WAF 速率型規則陳述式](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html)

@@ -13,7 +13,7 @@ keywords:
   - re-platform
   - Kubernetes
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -26,12 +26,12 @@ last_update:
 | | Amazon EKS | Amazon ECS |
 | --- | --- | --- |
 | 編排器 | 上游 Kubernetes | AWS 原生排程器 |
-| Control plane 費用 | 每個叢集按小時收費 | 免 Control plane 費用 |
+| Control plane 費用 | 每個叢集按小時收費（Kubernetes 版本進入延伸支援後費率更高） | 免 Control plane 費用 |
 | 學習曲線 | 較陡峭（Kubernetes 物件、Helm、add-ons、升級） | 較平緩（Task definition + Service） |
 | 可攜性 | 高：相同 Manifest 可在任何 Kubernetes 運行 | 僅限 AWS |
 | 生態系 | 龐大（Operators、Helm charts、Service meshes） | 較小，但與 AWS 深度整合 |
-| 升級 | 需定期自行升級 Kubernetes 版本與 add-ons | 由 AWS 託管 |
-| 運算層 | EC2 node groups、Karpenter、Fargate | EC2 capacity providers、Fargate |
+| 升級 | 需定期自行升級 Kubernetes 版本與 add-ons（[EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html) 可代管節點與核心 add-ons） | 由 AWS 託管 |
+| 運算層 | EC2 node groups、Karpenter、Fargate、EKS Auto Mode | EC2 capacity providers、Fargate、ECS Managed Instances |
 
 ## 選型準則
 
@@ -59,7 +59,7 @@ last_update:
    | Service + Ingress | ALB target group + listener rules |
    | ConfigMap / Secret | 環境變數、SSM Parameter Store、Secrets Manager |
    | HPA | Service Auto Scaling（目標追蹤） |
-   | ServiceAccount + IRSA | Task role |
+   | ServiceAccount + IRSA / EKS Pod Identity | Task role |
    | Liveness / readiness probes | 容器健康檢查 + ALB 健康檢查 |
 
 2. **保留相同的容器映像檔。** 應用程式本身不應需要修改，只需調整執行時期設定。
@@ -73,3 +73,14 @@ last_update:
 - **優雅關機（Graceful shutdown）同樣重要。** ECS 會先發送 `SIGTERM`，等待 `stopTimeout` 後才發送 `SIGKILL`。應用程式必須停止接收新工作並於該時間窗口內完成排空。參閱[零停機滾動部署](./zero-downtime-rolling-deploy.md)。
 - **資料庫連線上限會隨 Task 數增加。** Task 越多代表連線數越多，請依單一 Task 而非整個 Service 來設定連線池大小。
 - **日誌機制調整。** 將叢集日誌代理程式替換為 `awslogs` 驅動程式或 FireLens。
+
+## 參考資料
+
+- [選擇 AWS 容器服務](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html)
+- [Amazon Elastic Container Service 是甚麼？](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html)
+- [Amazon ECS Managed Instances](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ManagedInstances.html)
+- [Amazon EKS 是甚麼？](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html)
+- [Amazon EKS 定價](https://aws.amazon.com/eks/pricing/)
+- [Amazon EKS Kubernetes 版本與支援週期](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
+- [Amazon EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html)
+- [EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html)

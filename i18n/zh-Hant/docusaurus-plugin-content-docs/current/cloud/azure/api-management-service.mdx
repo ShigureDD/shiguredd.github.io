@@ -11,7 +11,7 @@ keywords:
   - API
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -68,7 +68,7 @@ API Management 提供安全的方式向外部用戶端開放 API，可強制執�
 
 API Management 可透過快取回應、壓縮資料及實施負載平衡優化 API 效能。\
 **Azure API Management 的 Consumption 方案不提供內部快取（Internal cache）**\
-你可使用**外部快取（External Cache）**（例如 Azure Cache for Redis）。
+你可使用**外部快取（External Cache）**（例如 Azure Managed Redis 等相容 Redis 的快取）。v2 方案（Basic v2、Standard v2、Premium v2）已內建快取。注意 Azure Cache for Redis（Basic、Standard、Premium）將於 2028 年 9 月 30 日退役，新的外部快取建議改用 Azure Managed Redis。詳見 [Use an external Redis-compatible cache](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-cache-external)。
 
 ```xml
 <policies>

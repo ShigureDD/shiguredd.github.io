@@ -15,7 +15,7 @@ keywords:
   - Fargate
   - p95 latency
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -37,7 +37,7 @@ last_update:
 ```js
 // load-test.js
 import http from 'k6/http';
-import { check, sleep } from 'k6';
+import { check } from 'k6';
 
 export const options = {
   scenarios: {
@@ -65,7 +65,7 @@ const BASE_URL = __ENV.BASE_URL;
 export default function () {
   const res = http.get(`${BASE_URL}/api/campaign/status`);
   check(res, { 'status is 200': (r) => r.status === 200 });
-  sleep(1);
+  // 不需 sleep()：arrival-rate 執行器已自行控制疊代節奏
 }
 ```
 
@@ -107,3 +107,12 @@ aws ecs run-task \
 - **修正後重新執行相同腳本。** 只有在測試條件不變的前提下，前後比較才有意義。
 - **保護佇列與入口閘道。** 面對搶購或突發流量，以虛擬等候室控制進入速率，比單純擴容更能有效保護後端。
 - **遵守 AWS 測試規範**，僅針對 UAT 或專用環境進行壓測，切勿未經通報對共用正式環境施壓。
+
+## 參考資料
+
+- [k6 ramping-arrival-rate 執行器](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/ramping-arrival-rate/)
+- [k6 Thresholds（門檻）](https://grafana.com/docs/k6/latest/using-k6/thresholds/)
+- [k6 Dropped Iterations（被丟棄的迭代）](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/)
+- [AWS CLI 參考：aws ecs run-task](https://docs.aws.amazon.com/cli/latest/reference/ecs/run-task.html)
+- [AWS 滲透測試政策](https://aws.amazon.com/security/penetration-testing/)
+- [Amazon EC2 測試政策](https://aws.amazon.com/ec2/testing/)
