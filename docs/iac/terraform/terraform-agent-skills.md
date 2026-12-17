@@ -13,7 +13,7 @@ keywords:
   - ai agents infrastructure as code
   - antigravity skills
 last_update:
-  date: 2026/12/15 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -86,6 +86,10 @@ Skills are folders with a `SKILL.md`. For Antigravity and other agents that read
 # from a public repo, for example the terraform-skill source
 npx skills add antonbabenko/terraform-skill
 ```
+
+HashiCorp also publishes official Terraform and Packer skills (style guide, module generation,
+tests, Stacks and more) in [`hashicorp/agent-skills`](https://github.com/hashicorp/agent-skills),
+installable with `npx skills add hashicorp/agent-skills`.
 
 Read a skill before installing it. It is a set of instructions your agent will follow, so treat it
 like code from the internet.

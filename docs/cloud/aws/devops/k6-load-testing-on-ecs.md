@@ -15,7 +15,7 @@ keywords:
   - Fargate
   - p95 latency
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -40,7 +40,7 @@ rate whether or not the system slows down, the way real traffic does.
 ```js
 // load-test.js
 import http from 'k6/http';
-import { check, sleep } from 'k6';
+import { check } from 'k6';
 
 export const options = {
   scenarios: {
@@ -68,7 +68,7 @@ const BASE_URL = __ENV.BASE_URL;
 export default function () {
   const res = http.get(`${BASE_URL}/api/campaign/status`);
   check(res, { 'status is 200': (r) => r.status === 200 });
-  sleep(1);
+  // No sleep() here: arrival-rate executors already pace the iterations
 }
 ```
 

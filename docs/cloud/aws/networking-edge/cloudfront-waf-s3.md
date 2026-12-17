@@ -15,7 +15,7 @@ keywords:
   - Next.js static assets
   - invalidation
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -86,6 +86,10 @@ A good starting rule set:
 
 Turn on WAF logging (to CloudWatch Logs, S3 or Firehose) so you can tune rules from real data.
 
+Pricing note: by default WAF is billed per web ACL, per rule and per million requests. CloudFront
+[flat-rate pricing plans](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
+bundle WAF and DDoS protection into one monthly price, and require a web ACL on the distribution.
+
 ## 4. Lock the origin down
 
 CloudFront doesn't help if attackers can reach the ALB directly:
@@ -93,6 +97,9 @@ CloudFront doesn't help if attackers can reach the ALB directly:
 - Allow ALB inbound traffic only from the AWS-managed prefix list
   `com.amazonaws.global.cloudfront.origin-facing`.
 - Add a secret custom header in CloudFront and require it in an ALB listener rule.
+- Or keep the ALB off the internet entirely: with
+  [CloudFront VPC origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html),
+  CloudFront reaches an internal ALB in a private subnet.
 
 ## Checklist
 

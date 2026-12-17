@@ -15,7 +15,7 @@ keywords:
   - deregistration delay
   - NestJS
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -70,7 +70,9 @@ spec:
 
 - `maxUnavailable: 0` + `maxSurge: 1` keeps full capacity during the rollout.
 - `preStop` runs **before** `SIGTERM` is sent. The sleep gives the load balancer time to
-  deregister the pod. (The image needs a `sleep` binary. Distroless images may not have one.)
+  deregister the pod. (The image needs a `sleep` binary. Distroless images may not have one. The
+  built-in `preStop: { sleep: { seconds: 15 } }` lifecycle action, stable since Kubernetes 1.34,
+  avoids that.)
 - `terminationGracePeriodSeconds` must be longer than the preStop sleep plus your drain time.
 - If you use the AWS Load Balancer Controller with IP targets, also tune the target group's
   **deregistration delay** (the default of 300 s is usually far too long for a web app).
@@ -90,7 +92,10 @@ spec:
 - `minimumHealthyPercent: 100` starts new tasks before stopping old ones.
 - The circuit breaker rolls back automatically if new tasks keep failing health checks.
 - Set the container `stopTimeout` (seconds between `SIGTERM` and `SIGKILL`) to cover the drain.
+  On Fargate the default is 30 s and the maximum is 120 s.
 - Set the ALB **deregistration delay** to just above your longest normal request.
+- Besides rolling updates, the ECS deployment controller now also has built-in blue/green, linear
+  and canary strategies with ALB traffic shifting and alarm-based rollback, if you need them.
 
 ## Application side (NestJS example)
 

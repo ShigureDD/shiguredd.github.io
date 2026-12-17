@@ -14,7 +14,7 @@ keywords:
   - SSM send-command
   - legacy .NET jobs
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -38,7 +38,7 @@ flowchart LR
 
 ## 1. Authenticate with OIDC, not access keys
 
-Create an IAM role that trusts GitHub's OIDC provider, and restrict it to your repo and branch:
+Create an IAM role that trusts GitHub's OIDC provider ([IAM no longer needs a certificate thumbprint](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html) for it), and restrict it to your repo and branch:
 
 ```json
 {
@@ -82,14 +82,14 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::111122223333:role/gha-deploy-jobs
           aws-region: ap-east-1
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
 
       - name: Terraform apply
         working-directory: infra
@@ -125,6 +125,7 @@ Use `AWS-RunShellScript` for Linux instances.
 - **Run `terraform plan` on pull requests** and post the output as a comment. Reviewers see the
   infrastructure diff next to the code diff.
 - **Separate roles**: a read-only plan role for PRs and an apply role limited to `main`.
-- **Pin versions** of providers and actions so builds are reproducible.
+- **Pin versions** of providers and actions so builds are reproducible. Older action majors that
+  ran on Node.js 20 need upgrading: GitHub removed Node.js 20 from hosted runners in 2026.
 - **Document the reverse-engineered behavior.** When the original source is lost, the
   decompiled logic plus tests become the new specification.
