@@ -135,14 +135,16 @@ export default function MermaidWrapper(props: Props): ReactNode {
   };
 
   // Buttons move the view, so "Move up" shifts the diagram content upwards.
-  const buttons: Array<{key: keyof typeof ICONS; area: string; onClick: () => void; disabled?: boolean}> = [
-    {key: 'up', area: 'up', onClick: () => pan(0, -PAN_STEP)},
-    {key: 'zoomIn', area: 'zin', onClick: () => zoom(ZOOM_STEP), disabled: view.scale >= MAX_SCALE},
-    {key: 'left', area: 'left', onClick: () => pan(-PAN_STEP, 0)},
-    {key: 'reset', area: 'reset', onClick: reset},
-    {key: 'right', area: 'right', onClick: () => pan(PAN_STEP, 0)},
-    {key: 'down', area: 'down', onClick: () => pan(0, PAN_STEP)},
-    {key: 'zoomOut', area: 'zout', onClick: () => zoom(1 / ZOOM_STEP), disabled: view.scale <= MIN_SCALE},
+  // row/col place each button explicitly. Named grid areas are not used because CSS Modules
+  // renames them in the stylesheet, which made every button stack in one cell.
+  const buttons: Array<{key: keyof typeof ICONS; row: number; col: number; onClick: () => void; disabled?: boolean}> = [
+    {key: 'up', row: 1, col: 2, onClick: () => pan(0, -PAN_STEP)},
+    {key: 'zoomIn', row: 1, col: 3, onClick: () => zoom(ZOOM_STEP), disabled: view.scale >= MAX_SCALE},
+    {key: 'left', row: 2, col: 1, onClick: () => pan(-PAN_STEP, 0)},
+    {key: 'reset', row: 2, col: 2, onClick: reset},
+    {key: 'right', row: 2, col: 3, onClick: () => pan(PAN_STEP, 0)},
+    {key: 'down', row: 3, col: 2, onClick: () => pan(0, PAN_STEP)},
+    {key: 'zoomOut', row: 3, col: 3, onClick: () => zoom(1 / ZOOM_STEP), disabled: view.scale <= MIN_SCALE},
   ];
 
   return (
@@ -165,7 +167,7 @@ export default function MermaidWrapper(props: Props): ReactNode {
             key={b.key}
             type="button"
             className={styles.button}
-            style={{gridArea: b.area}}
+            style={{gridRow: b.row, gridColumn: b.col}}
             onClick={b.onClick}
             disabled={b.disabled}
             aria-label={label[b.key]}
