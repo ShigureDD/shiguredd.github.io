@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://www.googletagmanager.com">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JE0YTYV6Y9"></script>
 <script>function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-JE0YTYV6Y9",{anonymize_ip:!0})</script><link rel="stylesheet" href="/zh-Hant/assets/css/styles.9f152aad.css">
-<script src="/zh-Hant/assets/js/runtime~main.a65774f4.js" defer="defer"></script>
-<script src="/zh-Hant/assets/js/main.0e505ab2.js" defer="defer"></script>
+<script src="/zh-Hant/assets/js/runtime~main.f68a119f.js" defer="defer"></script>
+<script src="/zh-Hant/assets/js/main.09581942.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -58,32 +58,33 @@
 <li class="">非同步文件分析 API</li>
 <li class="">支援多頁 PDF</li>
 <li class="">擷取文字並保留版面結構</li>
-<li class="">費用：約每 1,000 頁 $1.50</li>
+<li class="">費用：約每 1,000 頁 $1.50（Detect Document Text，每月前 100 萬頁；AnalyzeDocument 的 Layout 功能約每 1,000 頁 $4，詳見 <a href="https://aws.amazon.com/textract/pricing/" target="_blank" rel="noopener noreferrer" class="">Textract 定價</a>）</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-ai-處理層ai-processing-layer">3. <strong>AI 處理層（AI Processing Layer）</strong><a href="#3-ai-處理層ai-processing-layer" class="hash-link" aria-label="3-ai-處理層ai-processing-layer的直接連結" title="3-ai-處理層ai-processing-layer的直接連結" translate="no">​</a></h3>
-<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="amazon-bedrock---claude-35-sonnet">Amazon Bedrock - Claude 3.5 Sonnet<a href="#amazon-bedrock---claude-35-sonnet" class="hash-link" aria-label="Amazon Bedrock - Claude 3.5 Sonnet的直接連結" title="Amazon Bedrock - Claude 3.5 Sonnet的直接連結" translate="no">​</a></h4>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="amazon-bedrock---claude-sonnet">Amazon Bedrock - Claude Sonnet<a href="#amazon-bedrock---claude-sonnet" class="hash-link" aria-label="Amazon Bedrock - Claude Sonnet的直接連結" title="Amazon Bedrock - Claude Sonnet的直接連結" translate="no">​</a></h4>
 <ul>
-<li class=""><strong>摘要生成</strong>：使用 <code>anthropic.claude-3-5-sonnet-20241022-v2:0</code>
+<li class=""><strong>摘要生成</strong>：使用目前版本的 Claude Sonnet 模型，並透過推論設定檔（Inference Profile）ID 呼叫<!-- -->
 <ul>
+<li class="">本架構原本採用 Claude 3.5 Sonnet v2（<code>anthropic.claude-3-5-sonnet-20241022-v2:0</code>），該模型在 Bedrock 上已進入 Legacy／終止支援（EOL）階段，請從<a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html" target="_blank" rel="noopener noreferrer" class="">模型生命週期</a>頁面選擇狀態為 Active 的模型</li>
 <li class="">針對結構化摘要進行提示工程</li>
-<li class="">Token 上限：輸入最高 200K tokens、輸出 8K tokens</li>
-<li class="">費用：約每百萬輸入 tokens $3、每百萬輸出 tokens $15</li>
+<li class="">Token 上限：依模型而異（Claude 3.5 Sonnet v2 為輸入 200K、輸出 8K tokens；較新的 Sonnet 模型輸出上限大幅提高），請查閱模型卡</li>
+<li class="">費用：約每百萬輸入 tokens $3、每百萬輸出 tokens $15（Sonnet 級別隨需計價，詳見 <a href="https://aws.amazon.com/bedrock/pricing/" target="_blank" rel="noopener noreferrer" class="">Bedrock 定價</a>）</li>
 </ul>
 </li>
 <li class=""><strong>RAG 問答</strong>：<!-- -->
 <ul>
 <li class="">透過向量搜尋擷取相關文件片段</li>
 <li class="">將上下文提供予 Claude 生成答案</li>
-<li class="">採用串流回應提升使用者體驗</li>
+<li class="">採用串流回應提升使用者體驗（API Gateway REST API 可串流 Lambda Proxy 回應，詳見問答層的逾時說明）</li>
 </ul>
 </li>
 </ul>
 <h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="向量嵌入生成embedding-generation">向量嵌入生成（Embedding Generation）<a href="#向量嵌入生成embedding-generation" class="hash-link" aria-label="向量嵌入生成（Embedding Generation）的直接連結" title="向量嵌入生成（Embedding Generation）的直接連結" translate="no">​</a></h4>
 <ul>
-<li class=""><strong>選項一</strong>：Amazon Titan Embeddings（<code>amazon.titan-embed-text-v2</code>）<!-- -->
+<li class=""><strong>選項一</strong>：Amazon Titan Embeddings（<code>amazon.titan-embed-text-v2:0</code>）<!-- -->
 <ul>
 <li class="">成本效益高、全託管服務</li>
-<li class="">1024 維向量</li>
+<li class="">1024 維向量（預設值，亦支援 256 與 512 維）</li>
 </ul>
 </li>
 <li class=""><strong>選項二</strong>：Cohere Embed（<code>cohere.embed-english-v3</code>）<!-- -->
@@ -121,7 +122,7 @@
 </ul>
 <p><strong>成本最佳化：</strong></p>
 <ul>
-<li class="">Serverless OpenSearch（依查詢計費）</li>
+<li class="">Serverless OpenSearch 依 OCU 小時（索引與搜尋運算）加上儲存量計費，並非依查詢計費；即使閒置也有最低 OCU 下限（停用備援的開發／測試環境為 1 OCU，正式環境為 2 OCU）。詳見 <a href="https://aws.amazon.com/opensearch-service/pricing/" target="_blank" rel="noopener noreferrer" class="">OpenSearch Service 定價</a></li>
 <li class="">為常見查詢實作快取</li>
 <li class="">使用過濾器縮小搜尋空間</li>
 </ul>
@@ -144,9 +145,12 @@
 <li class="">在 OpenSearch 執行向量相似度搜尋（top-k: 5-10 個片段）</li>
 <li class="">擷取相關文件片段</li>
 <li class="">組合上下文與問題構成提示詞</li>
-<li class="">呼叫 Bedrock Claude 3.5 生成答案</li>
+<li class="">呼叫 Bedrock Claude 模型生成答案</li>
 <li class="">回傳答案並附上來源引用</li>
 </ol>
+<blockquote>
+<p><strong>注意：</strong> API Gateway 預設整合逾時為 29 秒。Regional 與 Private REST API 現可調高此上限（可能需相應降低帳戶層級的節流配額），REST API 亦可串流 Lambda Proxy 回應，最長 15 分鐘。HTTP API 仍固定上限 30 秒。詳見 <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html" target="_blank" rel="noopener noreferrer" class="">API Gateway 配額</a>。</p>
+</blockquote>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="成本最佳化策略">成本最佳化策略<a href="#成本最佳化策略" class="hash-link" aria-label="成本最佳化策略的直接連結" title="成本最佳化策略的直接連結" translate="no">​</a></h2>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-lambda-最佳化">1. <strong>Lambda 最佳化</strong><a href="#1-lambda-最佳化" class="hash-link" aria-label="1-lambda-最佳化的直接連結" title="1-lambda-最佳化的直接連結" translate="no">​</a></h3>
 <ul>
@@ -162,7 +166,7 @@
 <li class=""><strong>Token 預算</strong>：設定每日／每月 Token 上限</li>
 <li class=""><strong>快取</strong>：對相同文件快取摘要與向量嵌入</li>
 <li class=""><strong>串流</strong>：問答使用串流顯示部分結果</li>
-<li class=""><strong>模型選型</strong>：簡單任務用 Claude 3 Haiku，複雜任務用 Sonnet</li>
+<li class=""><strong>模型選型</strong>：簡單任務用目前版本的 Claude Haiku，複雜任務用 Sonnet</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-s3-成本最佳化">3. <strong>S3 成本最佳化</strong><a href="#3-s3-成本最佳化" class="hash-link" aria-label="3-s3-成本最佳化的直接連結" title="3-s3-成本最佳化的直接連結" translate="no">​</a></h3>
 <ul>
@@ -173,7 +177,7 @@
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="4-opensearch-成本控制">4. <strong>OpenSearch 成本控制</strong><a href="#4-opensearch-成本控制" class="hash-link" aria-label="4-opensearch-成本控制的直接連結" title="4-opensearch-成本控制的直接連結" translate="no">​</a></h3>
 <ul>
-<li class=""><strong>Serverless 模式</strong>：依實際用量計費</li>
+<li class=""><strong>Serverless 模式</strong>：自動擴展 OCU，但即使閒置仍按最低 OCU 下限計費；可設定 OCU 容量上限以控制花費</li>
 <li class=""><strong>查詢快取</strong>：快取高頻查詢</li>
 <li class=""><strong>批次操作</strong>：批次寫入向量嵌入</li>
 <li class=""><strong>索引生命週期</strong>：自動刪除舊向量</li>
@@ -229,10 +233,10 @@
 <li class="">優雅降級（回退至快取回應）</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="預估成本範例每月-1000-份文件每日-500-次問答查詢">預估成本（範例：每月 1,000 份文件、每日 500 次問答查詢）<a href="#預估成本範例每月-1000-份文件每日-500-次問答查詢" class="hash-link" aria-label="預估成本（範例：每月 1,000 份文件、每日 500 次問答查詢）的直接連結" title="預估成本（範例：每月 1,000 份文件、每日 500 次問答查詢）的直接連結" translate="no">​</a></h2>
-<table><thead><tr><th>服務</th><th>用量</th><th>每月費用 (USD)</th></tr></thead><tbody><tr><td>S3 儲存 (100GB)</td><td>100GB Standard</td><td>~$2.30</td></tr><tr><td>S3 請求</td><td>10K PUT, 50K GET</td><td>~$0.50</td></tr><tr><td>Lambda</td><td>10M 次呼叫, 50GB-sec</td><td>~$20</td></tr><tr><td>Textract</td><td>5K 頁</td><td>~$7.50</td></tr><tr><td>Bedrock Claude 3.5</td><td>100M 輸入 tokens, 5M 輸出 tokens</td><td>~$375</td></tr><tr><td>Bedrock Embeddings</td><td>100K 向量嵌入</td><td>~$1</td></tr><tr><td>DynamoDB</td><td>1M 讀取, 500K 寫入</td><td>~$0.25</td></tr><tr><td>OpenSearch Serverless</td><td>100K 次查詢</td><td>~$50</td></tr><tr><td>API Gateway</td><td>15K 次請求</td><td>~$1</td></tr><tr><td>Step Functions</td><td>1K 次執行</td><td>~$0.50</td></tr><tr><td><strong>總計</strong></td><td></td><td><strong>~$458/月</strong></td></tr></tbody></table>
+<table><thead><tr><th>服務</th><th>用量</th><th>每月費用 (USD)</th></tr></thead><tbody><tr><td>S3 儲存 (100GB)</td><td>100GB Standard</td><td>~$2.30</td></tr><tr><td>S3 請求</td><td>10K PUT, 50K GET</td><td>~$0.50</td></tr><tr><td>Lambda</td><td>10M 次呼叫, 50GB-sec</td><td>~$2</td></tr><tr><td>Textract</td><td>5K 頁</td><td>~$7.50</td></tr><tr><td>Bedrock Claude Sonnet</td><td>100M 輸入 tokens, 5M 輸出 tokens</td><td>~$375</td></tr><tr><td>Bedrock Embeddings</td><td>100K 向量嵌入</td><td>~$1</td></tr><tr><td>DynamoDB</td><td>1M 讀取, 500K 寫入</td><td>~$0.25</td></tr><tr><td>OpenSearch Serverless</td><td>100K 次查詢（最低 1 OCU，開發／測試）</td><td>~$175+</td></tr><tr><td>API Gateway</td><td>15K 次請求</td><td>~$1</td></tr><tr><td>Step Functions</td><td>1K 次執行</td><td>~$0.50</td></tr><tr><td><strong>總計</strong></td><td></td><td><strong>~$565/月</strong></td></tr></tbody></table>
 <p><strong>降本建議：</strong></p>
 <ul>
-<li class="">簡單問答改用 Claude 3 Haiku：降低約 60% 費用</li>
+<li class="">簡單問答改用 Claude Haiku 模型：降低約 60% 費用</li>
 <li class="">積極快取策略：降低約 40% Bedrock 費用</li>
 <li class="">最佳化 S3 生命週期：降低約 50% 儲存費用</li>
 <li class="">批次處理：降低約 30% Lambda 費用</li>
@@ -280,15 +284,23 @@
 <li class=""><strong>缺點</strong>：成本較高、客製化彈性較低</li>
 <li class=""><strong>適用場景</strong>：預算充足的企業客戶</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="選項二使用-amazon-comprehend-進行摘要">選項二：使用 Amazon Comprehend 進行摘要<a href="#選項二使用-amazon-comprehend-進行摘要" class="hash-link" aria-label="選項二：使用 Amazon Comprehend 進行摘要的直接連結" title="選項二：使用 Amazon Comprehend 進行摘要的直接連結" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="選項二使用較小的-bedrock-模型進行摘要">選項二：使用較小的 Bedrock 模型進行摘要<a href="#選項二使用較小的-bedrock-模型進行摘要" class="hash-link" aria-label="選項二：使用較小的 Bedrock 模型進行摘要的直接連結" title="選項二：使用較小的 Bedrock 模型進行摘要的直接連結" translate="no">​</a></h3>
 <ul>
-<li class=""><strong>優點</strong>：簡單摘要成本較低</li>
-<li class=""><strong>缺點</strong>：靈活度與品質低於 Claude</li>
+<li class=""><strong>優點</strong>：簡單摘要成本較低（例如 Claude Haiku 模型）</li>
+<li class=""><strong>缺點</strong>：處理長篇或複雜文件時品質低於 Sonnet</li>
 <li class=""><strong>適用場景</strong>：文件較單純且對成本敏感的場景</li>
+<li class=""><strong>說明</strong>：原先建議的 Amazon Comprehend 並沒有摘要 API（其功能為實體辨識、情緒分析、PII 偵測與分類等）</li>
 </ul>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="選項三混合方案">選項三：混合方案<a href="#選項三混合方案" class="hash-link" aria-label="選項三：混合方案的直接連結" title="選項三：混合方案的直接連結" translate="no">​</a></h3>
 <ul>
-<li class="">複雜文件使用 Bedrock，簡單文件使用 Comprehend，依文件複雜度路由</li>
+<li class="">複雜文件使用 Sonnet 級別模型，簡單文件使用較小、較便宜的模型，依文件複雜度路由</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="選項四amazon-bedrock-knowledge-bases託管式-rag">選項四：Amazon Bedrock Knowledge Bases（託管式 RAG）<a href="#選項四amazon-bedrock-knowledge-bases託管式-rag" class="hash-link" aria-label="選項四：Amazon Bedrock Knowledge Bases（託管式 RAG）的直接連結" title="選項四：Amazon Bedrock Knowledge Bases（託管式 RAG）的直接連結" translate="no">​</a></h3>
+<ul>
+<li class=""><strong>優點</strong>：從 S3 託管擷取（解析、切塊、向量嵌入），並提供 <code>Retrieve</code>／<code>RetrieveAndGenerate</code> API，可取代自建的嵌入與 RAG Lambda</li>
+<li class=""><strong>缺點</strong>：對切塊與檢索邏輯的控制較少；仍需支付底層向量資料庫費用</li>
+<li class=""><strong>適用場景</strong>：希望使用 RAG 但不想自行維護管線的團隊</li>
+<li class="">向量資料庫可選 OpenSearch Serverless 或 Amazon S3 Vectors（已正式推出），後者在低 QPS 負載下成本低得多。詳見 <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html" target="_blank" rel="noopener noreferrer" class="">Bedrock Knowledge Bases</a></li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="後續步驟">後續步驟<a href="#後續步驟" class="hash-link" aria-label="後續步驟的直接連結" title="後續步驟的直接連結" translate="no">​</a></h2>
 <ol>
@@ -296,6 +308,6 @@
 <li class="">以單一文件建立概念驗證（PoC）</li>
 <li class="">量測實際成本並最佳化</li>
 <li class="">依據使用模式逐步擴展</li>
-</ol></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"></div><div class="col lastUpdated_JAkA"><span class="theme-last-updated">最後<!-- -->由 <b>Shigure</b> <!-- -->於 <b><time datetime="2026-12-16T17:39:19.000Z" itemprop="dateModified">2026年12月16日</time></b> <!-- -->更新</span></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="文件選項卡"><a class="pagination-nav__link pagination-nav__link--prev" href="/zh-Hant/docs/cloud/aws/devops/k6-load-testing-on-ecs"><div class="pagination-nav__sublabel">上一頁</div><div class="pagination-nav__label">ECS 上的 k6 負載測試</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/zh-Hant/docs/category/gcp"><div class="pagination-nav__sublabel">下一頁</div><div class="pagination-nav__label">GCP</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#高層架構圖" class="table-of-contents__link toc-highlight">高層架構圖</a></li><li><a href="#架構元件" class="table-of-contents__link toc-highlight">架構元件</a><ul><li><a href="#1-上傳層upload-layer" class="table-of-contents__link toc-highlight">1. <strong>上傳層（Upload Layer）</strong></a></li><li><a href="#2-處理管線processing-pipeline" class="table-of-contents__link toc-highlight">2. <strong>處理管線（Processing Pipeline）</strong></a></li><li><a href="#3-ai-處理層ai-processing-layer" class="table-of-contents__link toc-highlight">3. <strong>AI 處理層（AI Processing Layer）</strong></a></li><li><a href="#4-儲存層storage-layer" class="table-of-contents__link toc-highlight">4. <strong>儲存層（Storage Layer）</strong></a></li><li><a href="#5-問答層qa-layer" class="table-of-contents__link toc-highlight">5. <strong>問答層（Q&amp;A Layer）</strong></a></li></ul></li><li><a href="#成本最佳化策略" class="table-of-contents__link toc-highlight">成本最佳化策略</a><ul><li><a href="#1-lambda-最佳化" class="table-of-contents__link toc-highlight">1. <strong>Lambda 最佳化</strong></a></li><li><a href="#2-bedrock-成本控制" class="table-of-contents__link toc-highlight">2. <strong>Bedrock 成本控制</strong></a></li><li><a href="#3-s3-成本最佳化" class="table-of-contents__link toc-highlight">3. <strong>S3 成本最佳化</strong></a></li><li><a href="#4-opensearch-成本控制" class="table-of-contents__link toc-highlight">4. <strong>OpenSearch 成本控制</strong></a></li><li><a href="#5-dynamodb-最佳化" class="table-of-contents__link toc-highlight">5. <strong>DynamoDB 最佳化</strong></a></li><li><a href="#6-監控與告警" class="table-of-contents__link toc-highlight">6. <strong>監控與告警</strong></a></li></ul></li><li><a href="#擴展性考量" class="table-of-contents__link toc-highlight">擴展性考量</a><ul><li><a href="#1-水平擴展" class="table-of-contents__link toc-highlight">1. <strong>水平擴展</strong></a></li><li><a href="#2-非同步處理" class="table-of-contents__link toc-highlight">2. <strong>非同步處理</strong></a></li><li><a href="#3-速率限制" class="table-of-contents__link toc-highlight">3. <strong>速率限制</strong></a></li><li><a href="#4-快取策略" class="table-of-contents__link toc-highlight">4. <strong>快取策略</strong></a></li><li><a href="#5-多租戶multi-tenancy" class="table-of-contents__link toc-highlight">5. <strong>多租戶（Multi-Tenancy）</strong></a></li><li><a href="#6-錯誤處理與韌性" class="table-of-contents__link toc-highlight">6. <strong>錯誤處理與韌性</strong></a></li></ul></li><li><a href="#預估成本範例每月-1000-份文件每日-500-次問答查詢" class="table-of-contents__link toc-highlight">預估成本（範例：每月 1,000 份文件、每日 500 次問答查詢）</a></li><li><a href="#安全性考量" class="table-of-contents__link toc-highlight">安全性考量</a></li><li><a href="#部署建議" class="table-of-contents__link toc-highlight">部署建議</a></li><li><a href="#實作階段規劃" class="table-of-contents__link toc-highlight">實作階段規劃</a><ul><li><a href="#第一階段mvp最小可行產品" class="table-of-contents__link toc-highlight">第一階段：MVP（最小可行產品）</a></li><li><a href="#第二階段向量搜尋" class="table-of-contents__link toc-highlight">第二階段：向量搜尋</a></li><li><a href="#第三階段最佳化" class="table-of-contents__link toc-highlight">第三階段：最佳化</a></li><li><a href="#第四階段企業級功能" class="table-of-contents__link toc-highlight">第四階段：企業級功能</a></li></ul></li><li><a href="#替代架構方案" class="table-of-contents__link toc-highlight">替代架構方案</a><ul><li><a href="#選項一使用-amazon-kendra-取代-opensearch" class="table-of-contents__link toc-highlight">選項一：使用 Amazon Kendra 取代 OpenSearch</a></li><li><a href="#選項二使用-amazon-comprehend-進行摘要" class="table-of-contents__link toc-highlight">選項二：使用 Amazon Comprehend 進行摘要</a></li><li><a href="#選項三混合方案" class="table-of-contents__link toc-highlight">選項三：混合方案</a></li></ul></li><li><a href="#後續步驟" class="table-of-contents__link toc-highlight">後續步驟</a></li></ul></div></div></div></div></main></div></div></div><div class="mt-4"><div class="tradingview-widget-container" style="margin-bottom:0;line-height:0"></div><footer class="text-[var(--ifm-footer-color)]"><div class="container container-fluid"><div class="row flex justify-center items-center"><div class="col text-center"><div class="flex justify-center space-x-4"><a href="https://linkedin.com/in/tom-l-8a8b641a5" target="_blank" rel="noreferrer" class="text-black dark:text-white hover:text-[var(--ifm-color-primary)]"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-label="LinkedIn"><title>LinkedIn</title><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"></path></svg></a><a href="https://github.com/ShigureDD" target="_blank" rel="noreferrer" class="text-[#333] dark:text-[#f5f5f5] hover:text-[var(--ifm-color-primary)]"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-label="GitHub"><title>GitHub</title><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"></path></svg></a></div></div></div><div class="col text-center mt-4"><p class="text-sm">© 2026 ShigureDD。使用 Docusaurus 建置。</p></div></div></footer></div></div>
+</ol></div><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"></div><div class="col lastUpdated_JAkA"><span class="theme-last-updated">最後<!-- -->由 <b>Shigure</b> <!-- -->於 <b><time datetime="2026-12-17T15:09:58.000Z" itemprop="dateModified">2026年12月17日</time></b> <!-- -->更新</span></div></div></footer></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="文件選項卡"><a class="pagination-nav__link pagination-nav__link--prev" href="/zh-Hant/docs/cloud/aws/devops/k6-load-testing-on-ecs"><div class="pagination-nav__sublabel">上一頁</div><div class="pagination-nav__label">ECS 上的 k6 負載測試</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/zh-Hant/docs/category/gcp"><div class="pagination-nav__sublabel">下一頁</div><div class="pagination-nav__label">GCP</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#高層架構圖" class="table-of-contents__link toc-highlight">高層架構圖</a></li><li><a href="#架構元件" class="table-of-contents__link toc-highlight">架構元件</a><ul><li><a href="#1-上傳層upload-layer" class="table-of-contents__link toc-highlight">1. <strong>上傳層（Upload Layer）</strong></a></li><li><a href="#2-處理管線processing-pipeline" class="table-of-contents__link toc-highlight">2. <strong>處理管線（Processing Pipeline）</strong></a></li><li><a href="#3-ai-處理層ai-processing-layer" class="table-of-contents__link toc-highlight">3. <strong>AI 處理層（AI Processing Layer）</strong></a></li><li><a href="#4-儲存層storage-layer" class="table-of-contents__link toc-highlight">4. <strong>儲存層（Storage Layer）</strong></a></li><li><a href="#5-問答層qa-layer" class="table-of-contents__link toc-highlight">5. <strong>問答層（Q&amp;A Layer）</strong></a></li></ul></li><li><a href="#成本最佳化策略" class="table-of-contents__link toc-highlight">成本最佳化策略</a><ul><li><a href="#1-lambda-最佳化" class="table-of-contents__link toc-highlight">1. <strong>Lambda 最佳化</strong></a></li><li><a href="#2-bedrock-成本控制" class="table-of-contents__link toc-highlight">2. <strong>Bedrock 成本控制</strong></a></li><li><a href="#3-s3-成本最佳化" class="table-of-contents__link toc-highlight">3. <strong>S3 成本最佳化</strong></a></li><li><a href="#4-opensearch-成本控制" class="table-of-contents__link toc-highlight">4. <strong>OpenSearch 成本控制</strong></a></li><li><a href="#5-dynamodb-最佳化" class="table-of-contents__link toc-highlight">5. <strong>DynamoDB 最佳化</strong></a></li><li><a href="#6-監控與告警" class="table-of-contents__link toc-highlight">6. <strong>監控與告警</strong></a></li></ul></li><li><a href="#擴展性考量" class="table-of-contents__link toc-highlight">擴展性考量</a><ul><li><a href="#1-水平擴展" class="table-of-contents__link toc-highlight">1. <strong>水平擴展</strong></a></li><li><a href="#2-非同步處理" class="table-of-contents__link toc-highlight">2. <strong>非同步處理</strong></a></li><li><a href="#3-速率限制" class="table-of-contents__link toc-highlight">3. <strong>速率限制</strong></a></li><li><a href="#4-快取策略" class="table-of-contents__link toc-highlight">4. <strong>快取策略</strong></a></li><li><a href="#5-多租戶multi-tenancy" class="table-of-contents__link toc-highlight">5. <strong>多租戶（Multi-Tenancy）</strong></a></li><li><a href="#6-錯誤處理與韌性" class="table-of-contents__link toc-highlight">6. <strong>錯誤處理與韌性</strong></a></li></ul></li><li><a href="#預估成本範例每月-1000-份文件每日-500-次問答查詢" class="table-of-contents__link toc-highlight">預估成本（範例：每月 1,000 份文件、每日 500 次問答查詢）</a></li><li><a href="#安全性考量" class="table-of-contents__link toc-highlight">安全性考量</a></li><li><a href="#部署建議" class="table-of-contents__link toc-highlight">部署建議</a></li><li><a href="#實作階段規劃" class="table-of-contents__link toc-highlight">實作階段規劃</a><ul><li><a href="#第一階段mvp最小可行產品" class="table-of-contents__link toc-highlight">第一階段：MVP（最小可行產品）</a></li><li><a href="#第二階段向量搜尋" class="table-of-contents__link toc-highlight">第二階段：向量搜尋</a></li><li><a href="#第三階段最佳化" class="table-of-contents__link toc-highlight">第三階段：最佳化</a></li><li><a href="#第四階段企業級功能" class="table-of-contents__link toc-highlight">第四階段：企業級功能</a></li></ul></li><li><a href="#替代架構方案" class="table-of-contents__link toc-highlight">替代架構方案</a><ul><li><a href="#選項一使用-amazon-kendra-取代-opensearch" class="table-of-contents__link toc-highlight">選項一：使用 Amazon Kendra 取代 OpenSearch</a></li><li><a href="#選項二使用較小的-bedrock-模型進行摘要" class="table-of-contents__link toc-highlight">選項二：使用較小的 Bedrock 模型進行摘要</a></li><li><a href="#選項三混合方案" class="table-of-contents__link toc-highlight">選項三：混合方案</a></li><li><a href="#選項四amazon-bedrock-knowledge-bases託管式-rag" class="table-of-contents__link toc-highlight">選項四：Amazon Bedrock Knowledge Bases（託管式 RAG）</a></li></ul></li><li><a href="#後續步驟" class="table-of-contents__link toc-highlight">後續步驟</a></li></ul></div></div></div></div></main></div></div></div><div class="mt-4"><div class="tradingview-widget-container" style="margin-bottom:0;line-height:0"></div><footer class="text-[var(--ifm-footer-color)]"><div class="container container-fluid"><div class="row flex justify-center items-center"><div class="col text-center"><div class="flex justify-center space-x-4"><a href="https://linkedin.com/in/tom-l-8a8b641a5" target="_blank" rel="noreferrer" class="text-black dark:text-white hover:text-[var(--ifm-color-primary)]"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-label="LinkedIn"><title>LinkedIn</title><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"></path></svg></a><a href="https://github.com/ShigureDD" target="_blank" rel="noreferrer" class="text-[#333] dark:text-[#f5f5f5] hover:text-[var(--ifm-color-primary)]"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-label="GitHub"><title>GitHub</title><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"></path></svg></a></div></div></div><div class="col text-center mt-4"><p class="text-sm">© 2026 ShigureDD。使用 Docusaurus 建置。</p></div></div></footer></div></div>
 </body>
 </html>
