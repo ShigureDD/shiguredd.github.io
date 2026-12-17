@@ -13,7 +13,7 @@ keywords:
   - checkov
   - terraform github actions pipeline
 last_update:
-  date: 2026/12/15 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -51,7 +51,7 @@ A minimal `.tflint.hcl` with the AWS ruleset:
 ```hcl
 plugin "aws" {
   enabled = true
-  version = "0.40.0"
+  version = "0.45.0"
   source  = "github.com/terraform-linters/tflint-ruleset-aws"
 }
 
@@ -148,13 +148,13 @@ jobs:
   terraform:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
-          terraform_version: 1.10.5
+          terraform_version: "~1.15.0"  # latest 1.15.x patch
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           # read-only role on PRs, deploy role on main
           role-to-assume: ${{ github.event_name == 'push' && vars.TF_APPLY_ROLE || vars.TF_PLAN_ROLE }}

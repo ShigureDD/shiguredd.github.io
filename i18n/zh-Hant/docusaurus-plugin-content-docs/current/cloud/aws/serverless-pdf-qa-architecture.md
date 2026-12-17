@@ -33,7 +33,7 @@ graph TB
     end
 
     subgraph "AI Processing Layer"
-        BEDROCK[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>Summarization]
+        BEDROCK[Amazon Bedrock<br/>Claude Sonnet<br/>Summarization]
         LAMBDA_SUMMARY[Lambda Function<br/>Summary Generator]
         LAMBDA_EMBED[Lambda Function<br/>Embedding Generator]
         BEDROCK_EMBED[Amazon Bedrock<br/>Titan Embeddings<br/>or Cohere Embed]
@@ -47,7 +47,7 @@ graph TB
 
     subgraph "Q&A Layer"
         LAMBDA_QA[Lambda Function<br/>Q&A Handler]
-        BEDROCK_QA[Amazon Bedrock<br/>Claude 3.5 Sonnet<br/>RAG Q&A]
+        BEDROCK_QA[Amazon Bedrock<br/>Claude Sonnet<br/>RAG Q&A]
         LAMBDA_RAG[Lambda Function<br/>RAG Retrieval]
     end
 
@@ -170,24 +170,25 @@ graph TB
 - 非同步文件分析 API
 - 支援多頁 PDF
 - 擷取文字並保留版面結構
-- 費用：約每 1,000 頁 \$1.50
+- 費用：約每 1,000 頁 \$1.50（Detect Document Text，每月前 100 萬頁；AnalyzeDocument 的 Layout 功能約每 1,000 頁 \$4，詳見 [Textract 定價](https://aws.amazon.com/textract/pricing/)）
 
 ### 3. **AI 處理層（AI Processing Layer）**
 
-#### Amazon Bedrock - Claude 3.5 Sonnet
-- **摘要生成**：使用 `anthropic.claude-3-5-sonnet-20241022-v2:0`
+#### Amazon Bedrock - Claude Sonnet
+- **摘要生成**：使用目前版本的 Claude Sonnet 模型，並透過推論設定檔（Inference Profile）ID 呼叫
+  - 本架構原本採用 Claude 3.5 Sonnet v2（`anthropic.claude-3-5-sonnet-20241022-v2:0`），該模型在 Bedrock 上已進入 Legacy／終止支援（EOL）階段，請從[模型生命週期](https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html)頁面選擇狀態為 Active 的模型
   - 針對結構化摘要進行提示工程
-  - Token 上限：輸入最高 200K tokens、輸出 8K tokens
-  - 費用：約每百萬輸入 tokens \$3、每百萬輸出 tokens \$15
+  - Token 上限：依模型而異（Claude 3.5 Sonnet v2 為輸入 200K、輸出 8K tokens；較新的 Sonnet 模型輸出上限大幅提高），請查閱模型卡
+  - 費用：約每百萬輸入 tokens \$3、每百萬輸出 tokens \$15（Sonnet 級別隨需計價，詳見 [Bedrock 定價](https://aws.amazon.com/bedrock/pricing/)）
 - **RAG 問答**：
   - 透過向量搜尋擷取相關文件片段
   - 將上下文提供予 Claude 生成答案
-  - 採用串流回應提升使用者體驗
+  - 採用串流回應提升使用者體驗（API Gateway REST API 可串流 Lambda Proxy 回應，詳見問答層的逾時說明）
 
 #### 向量嵌入生成（Embedding Generation）
-- **選項一**：Amazon Titan Embeddings（`amazon.titan-embed-text-v2`）
+- **選項一**：Amazon Titan Embeddings（`amazon.titan-embed-text-v2:0`）
   - 成本效益高、全託管服務
-  - 1024 維向量
+  - 1024 維向量（預設值，亦支援 256 與 512 維）
 - **選項二**：Cohere Embed（`cohere.embed-english-v3`）
   - 語意理解與品質較高
   - 1024 維向量
@@ -230,7 +231,7 @@ Attributes:
   - 詮釋資料過濾器（`user_id`、`document_id`、`date_range`）
 
 **成本最佳化：**
-- Serverless OpenSearch（依查詢計費）
+- Serverless OpenSearch 依 OCU 小時（索引與搜尋運算）加上儲存量計費，並非依查詢計費；即使閒置也有最低 OCU 下限（停用備援的開發／測試環境為 1 OCU，正式環境為 2 OCU）。詳見 [OpenSearch Service 定價](https://aws.amazon.com/opensearch-service/pricing/)
 - 為常見查詢實作快取
 - 使用過濾器縮小搜尋空間
 
@@ -249,8 +250,10 @@ Attributes:
 3. 在 OpenSearch 執行向量相似度搜尋（top-k: 5-10 個片段）
 4. 擷取相關文件片段
 5. 組合上下文與問題構成提示詞
-6. 呼叫 Bedrock Claude 3.5 生成答案
+6. 呼叫 Bedrock Claude 模型生成答案
 7. 回傳答案並附上來源引用
+
+> **注意：** API Gateway 預設整合逾時為 29 秒。Regional 與 Private REST API 現可調高此上限（可能需相應降低帳戶層級的節流配額），REST API 亦可串流 Lambda Proxy 回應，最長 15 分鐘。HTTP API 仍固定上限 30 秒。詳見 [API Gateway 配額](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html)。
 
 ## 成本最佳化策略
 
@@ -266,7 +269,7 @@ Attributes:
 - **Token 預算**：設定每日／每月 Token 上限
 - **快取**：對相同文件快取摘要與向量嵌入
 - **串流**：問答使用串流顯示部分結果
-- **模型選型**：簡單任務用 Claude 3 Haiku，複雜任務用 Sonnet
+- **模型選型**：簡單任務用目前版本的 Claude Haiku，複雜任務用 Sonnet
 
 ### 3. **S3 成本最佳化**
 - **生命週期原則**：自動轉換儲存層級
@@ -275,7 +278,7 @@ Attributes:
 - **Presigned URLs**：直接上傳以減少 Lambda 處理時間
 
 ### 4. **OpenSearch 成本控制**
-- **Serverless 模式**：依實際用量計費
+- **Serverless 模式**：自動擴展 OCU，但即使閒置仍按最低 OCU 下限計費；可設定 OCU 容量上限以控制花費
 - **查詢快取**：快取高頻查詢
 - **批次操作**：批次寫入向量嵌入
 - **索引生命週期**：自動刪除舊向量
@@ -329,18 +332,18 @@ Attributes:
 | --- | --- | --- |
 | S3 儲存 (100GB) | 100GB Standard | ~$2.30 |
 | S3 請求 | 10K PUT, 50K GET | ~$0.50 |
-| Lambda | 10M 次呼叫, 50GB-sec | ~$20 |
+| Lambda | 10M 次呼叫, 50GB-sec | ~$2 |
 | Textract | 5K 頁 | ~$7.50 |
-| Bedrock Claude 3.5 | 100M 輸入 tokens, 5M 輸出 tokens | ~$375 |
+| Bedrock Claude Sonnet | 100M 輸入 tokens, 5M 輸出 tokens | ~$375 |
 | Bedrock Embeddings | 100K 向量嵌入 | ~$1 |
 | DynamoDB | 1M 讀取, 500K 寫入 | ~$0.25 |
-| OpenSearch Serverless | 100K 次查詢 | ~$50 |
+| OpenSearch Serverless | 100K 次查詢（最低 1 OCU，開發／測試） | ~$175+ |
 | API Gateway | 15K 次請求 | ~$1 |
 | Step Functions | 1K 次執行 | ~$0.50 |
-| **總計** | | **~$458/月** |
+| **總計** | | **~$565/月** |
 
 **降本建議：**
-- 簡單問答改用 Claude 3 Haiku：降低約 60% 費用
+- 簡單問答改用 Claude Haiku 模型：降低約 60% 費用
 - 積極快取策略：降低約 40% Bedrock 費用
 - 最佳化 S3 生命週期：降低約 50% 儲存費用
 - 批次處理：降低約 30% Lambda 費用
@@ -385,13 +388,20 @@ Attributes:
 - **缺點**：成本較高、客製化彈性較低
 - **適用場景**：預算充足的企業客戶
 
-### 選項二：使用 Amazon Comprehend 進行摘要
-- **優點**：簡單摘要成本較低
-- **缺點**：靈活度與品質低於 Claude
+### 選項二：使用較小的 Bedrock 模型進行摘要
+- **優點**：簡單摘要成本較低（例如 Claude Haiku 模型）
+- **缺點**：處理長篇或複雜文件時品質低於 Sonnet
 - **適用場景**：文件較單純且對成本敏感的場景
+- **說明**：原先建議的 Amazon Comprehend 並沒有摘要 API（其功能為實體辨識、情緒分析、PII 偵測與分類等）
 
 ### 選項三：混合方案
-- 複雜文件使用 Bedrock，簡單文件使用 Comprehend，依文件複雜度路由
+- 複雜文件使用 Sonnet 級別模型，簡單文件使用較小、較便宜的模型，依文件複雜度路由
+
+### 選項四：Amazon Bedrock Knowledge Bases（託管式 RAG）
+- **優點**：從 S3 託管擷取（解析、切塊、向量嵌入），並提供 `Retrieve`／`RetrieveAndGenerate` API，可取代自建的嵌入與 RAG Lambda
+- **缺點**：對切塊與檢索邏輯的控制較少；仍需支付底層向量資料庫費用
+- **適用場景**：希望使用 RAG 但不想自行維護管線的團隊
+- 向量資料庫可選 OpenSearch Serverless 或 Amazon S3 Vectors（已正式推出），後者在低 QPS 負載下成本低得多。詳見 [Bedrock Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)
 
 ## 後續步驟
 

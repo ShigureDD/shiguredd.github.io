@@ -11,7 +11,7 @@ keywords:
   - serverless
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -45,7 +45,16 @@ last_update:
   }
 ```
 
+`WEBSITE_TIME_ZONE` 在 Windows 上使用 Windows 時區名稱（例如 `China Standard Time`），在 Linux 上使用 tz database 名稱（例如 `Asia/Shanghai`）。在 Linux 的 Consumption 或 Flex Consumption 方案上，Function App 不支援此設定，計時器觸發器會以 UTC 執行。詳見 [Timer trigger time zones](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer#ncrontab-time-zones)。
+
 ## 存取限制（Access Restrictions）
 
 使用 Service Tag 限制來自 Azure 服務 IP 的存取。\
 ![Webapp-access-restriction](/img/docs/Webapp-access-restriction.png)
+
+## 參考資料
+
+- [App Service overview](https://learn.microsoft.com/en-us/azure/app-service/overview)
+- [Environment variables and app settings reference](https://learn.microsoft.com/en-us/azure/app-service/reference-app-settings)
+- [Use Key Vault references as app settings](https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references)
+- [Set up Azure App Service access restrictions](https://learn.microsoft.com/en-us/azure/app-service/app-service-ip-restrictions)

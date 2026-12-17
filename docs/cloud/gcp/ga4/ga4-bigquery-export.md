@@ -15,7 +15,7 @@ keywords:
   - event_params
   - events_intraday
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -45,6 +45,9 @@ flowchart LR
 | **Attribution completeness** | Full user/session traffic source fields populated | Some user/session attribution fields are incomplete until the daily table is finalized |
 
 Note: `events_intraday_YYYYMMDD` is updated continuously during the day and replaced once the finalized `events_YYYYMMDD` table is written. For acquisition and attribution reporting, query `events_YYYYMMDD`.
+
+- If a Standard property consistently exceeds the 1 million events/day daily export limit, GA4 pauses the daily export and missed days are not reprocessed. To stay under the limit, exclude data streams or specific events in the BigQuery link settings, or use streaming export.
+- Analytics 360 properties can also enable **Fresh Daily** export, which delivers the daily tables earlier in the day with hourly updates.
 
 ## Schema & Querying `event_params` with `UNNEST`
 

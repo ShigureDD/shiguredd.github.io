@@ -13,7 +13,7 @@ keywords:
   - re-platform
   - Kubernetes
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -26,12 +26,12 @@ Both services run containers on AWS. The difference is how much platform you wan
 | | Amazon EKS | Amazon ECS |
 | --- | --- | --- |
 | Orchestrator | Upstream Kubernetes | AWS-native scheduler |
-| Control plane cost | Hourly fee per cluster | No control plane fee |
+| Control plane cost | Hourly fee per cluster (higher once a Kubernetes version enters extended support) | No control plane fee |
 | Learning curve | Steep (Kubernetes objects, Helm, add-ons, upgrades) | Gentle (task definitions + services) |
 | Portability | High: same manifests run on any Kubernetes | AWS only |
 | Ecosystem | Huge (operators, Helm charts, service meshes) | Smaller, but tightly integrated with AWS |
-| Upgrades | You upgrade Kubernetes versions and add-ons regularly | Managed by AWS |
-| Compute | EC2 node groups, Karpenter, Fargate | EC2 capacity providers, Fargate |
+| Upgrades | You upgrade Kubernetes versions and add-ons regularly ([EKS Auto Mode](https://docs.aws.amazon.com/eks/latest/userguide/automode.html) takes over nodes and core add-ons) | Managed by AWS |
+| Compute | EC2 node groups, Karpenter, Fargate, EKS Auto Mode | EC2 capacity providers, Fargate, ECS Managed Instances |
 
 ## When I pick which
 
@@ -60,7 +60,7 @@ I moved a promotion system from EKS to ECS to cut operating overhead. The steps:
    | Service + Ingress | ALB target group + listener rules |
    | ConfigMap / Secret | Environment variables, SSM Parameter Store, Secrets Manager |
    | HPA | Service Auto Scaling (target tracking) |
-   | ServiceAccount + IRSA | Task role |
+   | ServiceAccount + IRSA / EKS Pod Identity | Task role |
    | Liveness / readiness probes | Container health check + ALB health check |
 
 2. **Keep the same container image.** You shouldn't need to change the app, only its runtime config.

@@ -14,7 +14,7 @@ keywords:
   - asp.net framework
   - Azure
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -23,6 +23,12 @@ last_update:
 ## Cron Job 觸發器
 > 要設定計時器觸發器，需要定義 `function.json` 檔案來指定排程與其他觸發器屬性。排程使用 Cron 表達式定義。\
 > 此設定適用於 ASP.NET Framework，最新版本請參閱 [Azure Function 文件](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer?tabs=csharp)。
+
+:::warning
+以下範例使用 Functions 1.x 執行階段（`TraceWriter`、.NET Framework）。執行階段 1.x 已於 2026 年 9 月 14 日終止支援，.NET in-process 模型亦已於 2026 年 11 月 10 日終止支援。新應用程式應使用執行階段 4.x 搭配 isolated worker 模型。詳見 [Azure Functions runtime versions overview](https://learn.microsoft.com/en-us/azure/azure-functions/functions-versions)。
+:::
+
+`schedule` 使用六個欄位的 NCRONTAB 表達式：`{second} {minute} {hour} {day} {month} {day-of-week}`。除非設定了 `WEBSITE_TIME_ZONE`，否則以 UTC 執行。
 
 ### Azure Function App 中的 function.json 檔案
 ```json
@@ -58,7 +64,9 @@ public static void Run(TimerInfo myTimer, TraceWriter log)
 }
 ```
 
+## 參考資料
 
-### 參考資料
-[Run executable file in Azure](https://stackoverflow.com/questions/45348498/run-exe-executable-file-in-azure-function)\
-[cron cheat sheet](https://arminreiter.com/2017/02/azure-functions-time-trigger-cron-cheat-sheet/)
+- [Timer trigger for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer)
+- [Azure Functions runtime versions overview](https://learn.microsoft.com/en-us/azure/azure-functions/functions-versions)
+- [Run executable file in Azure](https://stackoverflow.com/questions/45348498/run-exe-executable-file-in-azure-function)
+- [cron cheat sheet](https://arminreiter.com/2017/02/azure-functions-time-trigger-cron-cheat-sheet/)

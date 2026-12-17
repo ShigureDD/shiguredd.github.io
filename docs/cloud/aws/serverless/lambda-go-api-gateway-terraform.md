@@ -15,7 +15,7 @@ keywords:
   - HTTP API
   - aws_apigatewayv2
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -38,8 +38,8 @@ flowchart LR
 
 ## 1. The Go handler
 
-The `go1.x` runtime is deprecated. Go functions now run on an **OS-only runtime**
-(`provided.al2023`) as a binary named `bootstrap`.
+The `go1.x` managed runtime was [deprecated in January 2024](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html). Go functions now run on an **OS-only runtime**
+(`provided.al2023`) as a binary named `bootstrap`. Skip `provided.al2`: Amazon Linux 2 reached end of support on June 30, 2026.
 
 ```go
 package main

@@ -1,5 +1,8 @@
 ---
 sidebar_position: 1
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 # 建立頁面
@@ -41,3 +44,8 @@ This is a Markdown page
 ```
 
 新頁面將可於 [http://localhost:3000/my-markdown-page](http://localhost:3000/my-markdown-page) 瀏覽。
+
+## 參考資料
+
+- [Creating Pages](https://docusaurus.io/docs/creating-pages)
+- [Tutorial: Create a Page](https://tutorial.docusaurus.io/docs/tutorial-basics/create-a-page)

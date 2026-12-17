@@ -11,7 +11,7 @@ keywords:
   - o200k_base
   - tiktoken
 last_update:
-  date: 2025/09/01 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -61,7 +61,7 @@ BPE is particularly useful for NLP because it:
 
 BPE is widely used in:
 
-- Pre-training language models (e.g., GPT, BERT)
+- Pre-training language models (e.g., GPT, RoBERTa, Llama; BERT uses the related WordPiece algorithm)
 - Neural machine translation
 - Text generation tasks
 - Any NLP task requiring subword tokenization
@@ -83,9 +83,9 @@ BPE is widely used in:
 
 ## Encoding
 
-Use the following prebuilt encodings. For modern models like GPT-4o and GPT-4.1, prefer `o200k_base`. For GPT-4 and GPT-3.5, use `cl100k_base`.
+Use the following prebuilt encodings. For modern models like GPT-4o, GPT-4.1, GPT-5 and the o-series, prefer `o200k_base`. For GPT-4 and GPT-3.5, use `cl100k_base`. OpenAI's open-weight gpt-oss models use `o200k_harmony` (the `o200k_base` vocabulary plus harmony chat-format special tokens).
 
-- [o200k_base (modern models: GPT-4o, GPT-4.1, o1, etc.)](https://unpkg.com/gpt-tokenizer/dist/o200k_base.js)
+- [o200k_base (modern models: GPT-4o, GPT-4.1, GPT-5, o1, o3, etc.)](https://unpkg.com/gpt-tokenizer/dist/o200k_base.js)
 - [cl100k_base (GPT-4, GPT-3.5)](https://unpkg.com/gpt-tokenizer/dist/cl100k_base.js)
 - [p50k_base](https://unpkg.com/gpt-tokenizer/dist/p50k_base.js)
 - [p50k_edit](https://unpkg.com/gpt-tokenizer/dist/p50k_edit.js)

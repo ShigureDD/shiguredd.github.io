@@ -14,7 +14,7 @@ keywords:
   - asia-southeast1
   - GA4
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -46,6 +46,7 @@ flowchart TD
 
 - **IAM** grants roles (`roles/viewer`, `roles/editor`, or predefined/custom least-privilege roles) to principals (Google accounts, service accounts, Google Groups) at the organization, folder, project, or resource level.
 - Permissions are **additive** down the hierarchy: a role granted at a folder applies to every project inside it.
+- **IAM deny policies** are also inherited down the hierarchy and override any allow grant for the denied permissions, while **Principal Access Boundary (PAB) policies** limit which resources a set of principals is eligible to access. See [Deny policies](https://cloud.google.com/iam/docs/deny-overview) and [Principal access boundary policies](https://cloud.google.com/iam/docs/principal-access-boundary-policies).
 - **Organization Policy** constraints (for example, `gcp.resourceLocations` to restrict deployments to approved regions) enforce guardrails across child folders and projects.
 
 See the [Google Cloud Resource Hierarchy documentation](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy).
@@ -67,13 +68,15 @@ See [Cloud Locations](https://cloud.google.com/about/locations).
 | --- | --- | --- | --- |
 | Virtual Machines | Compute Engine | Amazon EC2 | Azure Virtual Machines |
 | Managed Kubernetes | Google Kubernetes Engine (GKE) | Amazon EKS | Azure Kubernetes Service (AKS) |
-| Serverless Containers | Cloud Run | AWS App Runner / ECS Fargate | Azure Container Apps |
+| Serverless Containers | Cloud Run | Amazon ECS Express Mode / ECS on Fargate | Azure Container Apps |
 | Serverless Functions | Cloud Run functions | AWS Lambda | Azure Functions |
 | Object Storage | Cloud Storage | Amazon S3 | Azure Blob Storage |
 | Managed Relational DB | Cloud SQL / AlloyDB | Amazon RDS / Aurora | Azure SQL Database |
-| Data Warehouse | BigQuery | Amazon Redshift / Athena | Azure Synapse Analytics |
+| Data Warehouse | BigQuery | Amazon Redshift / Athena | Microsoft Fabric Data Warehouse / Azure Synapse Analytics |
 | CDN & Edge Security | Cloud CDN + Cloud Armor | CloudFront + AWS WAF | Azure Front Door + WAF |
 | Identity & Access | Cloud IAM | AWS IAM | Microsoft Entra ID + Azure RBAC |
+
+Note: AWS App Runner is closed to new customers (existing customers can keep using it), and AWS recommends Amazon ECS Express Mode for new container web apps. Microsoft positions Microsoft Fabric as the successor platform for Azure Synapse Analytics workloads.
 
 ## Google Analytics 4 (GA4) Notes
 
@@ -82,3 +85,11 @@ See [Cloud Locations](https://cloud.google.com/about/locations).
 | [GA4 Data Model](./ga4/ga4-data-model.md) | Account/property/data stream hierarchy, event types, parameters, user properties, key events, limits and data retention |
 | [gtag.js & GTM Setup](./ga4/ga4-gtag-gtm-setup.md) | `gtag.js` snippet, GTM Google tag, Consent Mode v2, `DebugView`, SPA page views and Docusaurus `plugin-google-gtag` |
 | [GA4 BigQuery Export](./ga4/ga4-bigquery-export.md) | Daily vs streaming export, `events_YYYYMMDD` / `events_intraday_` tables, `UNNEST(event_params)` SQL and export limits |
+
+## References
+
+- [Resource hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy)
+- [IAM overview](https://cloud.google.com/iam/docs/overview)
+- [Deny policies](https://cloud.google.com/iam/docs/deny-overview)
+- [Cloud locations](https://cloud.google.com/about/locations)
+- [Compare AWS and Azure services to Google Cloud](https://cloud.google.com/docs/get-started/aws-azure-gcp-service-comparison)

@@ -45,3 +45,15 @@ last_update:
 - **持續更新。** 每頁均標示最後更新日期。
 
 希望這裡的內容對你有幫助。如果發現錯誤，歡迎在 [GitHub](https://github.com/ShigureDD/shiguredd.github.io) 開立 Issue。
+
+## 參考資料
+
+- [Docusaurus documentation](https://docusaurus.io/docs)
+- [AWS documentation](https://docs.aws.amazon.com/)
+- [Google Cloud documentation](https://cloud.google.com/docs)
+- [Azure documentation](https://learn.microsoft.com/en-us/azure/)
+- [Terraform documentation](https://developer.hashicorp.com/terraform/docs)
+- [React documentation](https://react.dev/)
+- [.NET documentation](https://learn.microsoft.com/en-us/dotnet/)
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+- [Agent Skills](https://agentskills.io/)

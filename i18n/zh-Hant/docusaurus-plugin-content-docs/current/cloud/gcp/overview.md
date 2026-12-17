@@ -14,7 +14,7 @@ keywords:
   - asia-southeast1
   - GA4
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -46,6 +46,7 @@ flowchart TD
 
 - **IAM** 會在機構、資料夾、專案或資源層級，向主體（Google 帳戶、服務帳戶、Google 群組）授予角色（`roles/viewer`、`roles/editor` 或預定義／自訂最小權限角色）。
 - 權限沿階層向下**累加**：在資料夾層級授予的角色會套用至該資料夾內的所有專案。
+- **IAM 拒絕政策（Deny Policies）** 同樣會沿階層向下繼承，並優先於任何授予相同權限的允許政策；**主體存取邊界（Principal Access Boundary, PAB）政策**則限制一組主體可存取的資源範圍。參閱 [Deny policies](https://cloud.google.com/iam/docs/deny-overview) 與 [Principal access boundary policies](https://cloud.google.com/iam/docs/principal-access-boundary-policies)。
 - **Organization Policy** 約束條件（例如使用 `gcp.resourceLocations` 限制部署區域）可在子資料夾與專案間強制執行安全護欄。
 
 參閱 [Google Cloud 資源階層官方文件](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy)。
@@ -67,13 +68,15 @@ flowchart TD
 | --- | --- | --- | --- |
 | 虛擬機器 | Compute Engine | Amazon EC2 | Azure Virtual Machines |
 | 託管 Kubernetes | Google Kubernetes Engine (GKE) | Amazon EKS | Azure Kubernetes Service (AKS) |
-| 無伺服器容器 | Cloud Run | AWS App Runner / ECS Fargate | Azure Container Apps |
+| 無伺服器容器 | Cloud Run | Amazon ECS Express Mode / ECS on Fargate | Azure Container Apps |
 | 無伺服器函式 | Cloud Run functions | AWS Lambda | Azure Functions |
 | 物件儲存 | Cloud Storage | Amazon S3 | Azure Blob Storage |
 | 託管關聯式資料庫 | Cloud SQL / AlloyDB | Amazon RDS / Aurora | Azure SQL Database |
-| 資料倉儲 | BigQuery | Amazon Redshift / Athena | Azure Synapse Analytics |
+| 資料倉儲 | BigQuery | Amazon Redshift / Athena | Microsoft Fabric Data Warehouse / Azure Synapse Analytics |
 | CDN 與邊緣安全 | Cloud CDN + Cloud Armor | CloudFront + AWS WAF | Azure Front Door + WAF |
 | 身分與存取管理 | Cloud IAM | AWS IAM | Microsoft Entra ID + Azure RBAC |
+
+備註：AWS App Runner 已不再接受新客戶（現有客戶可繼續使用），AWS 建議新的容器 Web 應用程式改用 Amazon ECS Express Mode。Microsoft 則將 Microsoft Fabric 定位為 Azure Synapse Analytics 工作負載的後繼平台。
 
 ## Google Analytics 4 (GA4) 筆記
 
@@ -82,3 +85,11 @@ flowchart TD
 | [GA4 資料模型](./ga4/ga4-data-model.md) | 帳戶／資源／資料串流階層、事件類型、參數、使用者屬性、重要事件、配額限制與資料保留期限 |
 | [gtag.js 與 GTM 設定](./ga4/ga4-gtag-gtm-setup.md) | `gtag.js` 程式碼片段、GTM Google 代碼、Consent Mode v2、`DebugView`、SPA 頁面瀏覽及 Docusaurus `plugin-google-gtag` |
 | [GA4 BigQuery 匯出](./ga4/ga4-bigquery-export.md) | 每日匯出與串流匯出、`events_YYYYMMDD` / `events_intraday_` 資料表、`UNNEST(event_params)` SQL 範例與匯出限制 |
+
+## 參考資料
+
+- [Resource hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy)
+- [IAM overview](https://cloud.google.com/iam/docs/overview)
+- [Deny policies](https://cloud.google.com/iam/docs/deny-overview)
+- [Cloud locations](https://cloud.google.com/about/locations)
+- [Compare AWS and Azure services to Google Cloud](https://cloud.google.com/docs/get-started/aws-azure-gcp-service-comparison)

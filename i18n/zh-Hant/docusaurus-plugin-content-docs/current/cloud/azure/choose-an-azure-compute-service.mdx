@@ -15,8 +15,10 @@ keywords:
   - containers
   - virtual machines
 last_update:
-  date: 2025/12/11 GMT+8
+  date: 2026/12/17 GMT+8
 ---
+
+import Link from '@docusaurus/Link';
 
 # 選擇 Azure 運算服務
 
@@ -92,13 +94,13 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 不限 | 不限 | 3 [7](#note7) | 無狀態或有狀態 | 不限 |
 
 **備註：**
-1. Azure Functions Consumption 方案為無伺服器；App Service 方案則運行於配置的 VM 上。
-2. 使用兩個或以上實例可獲得較高 SLA。
-3. 建議用於正式環境。
-4. 工作完成後可縮減至零。
-5. 三個主要節點與三個工作節點。
-6. 使用 Durable Functions 時。
-7. 請參閱 Hosts 文件。
+1. <Link id="note1" />Azure Functions Flex Consumption 與 Consumption 方案為無伺服器；Premium 與 App Service 方案則運行於配置的 VM 上。Linux Consumption 方案將於 2028 年 9 月 30 日退役，建議使用 Flex Consumption 作為無伺服器方案。詳見 [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale)。
+2. <Link id="note2" />使用兩個或以上實例可獲得較高 SLA。
+3. <Link id="note3" />建議用於正式環境。
+4. <Link id="note4" />工作完成後可縮減至零。
+5. <Link id="note5" />三個主要節點與三個工作節點。
+6. <Link id="note6" />使用 Durable Functions 時。
+7. <Link id="note7" />請參閱 Hosts 文件。
 
 ### 網絡
 
@@ -116,9 +118,9 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 支援 | 支援 |
 
 **備註：**
-1. 需使用 App Service 方案或 Premium 方案。
-2. 透過 VNet 整合或 App Service Environment。
-3. 透過 VNet 整合（Premium 方案）。
+1. <Link id="note1b" />需使用 App Service 方案。Azure Functions 需使用 Flex Consumption、Premium 或 App Service 方案（Consumption 方案不支援）。
+2. <Link id="note2b" />透過 VNet 整合或 App Service Environment。
+3. <Link id="note3b" />透過 VNet 整合（Premium 方案）。
 
 ### 開發與部署
 
@@ -141,7 +143,7 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 |---------|------------|---------------|-------------------------|
 | Virtual Machines | Virtual machine scale sets | Azure Load Balancer | 平台：每擴展集 1,000 節點；自訂：600 節點 |
 | App Service | 內建服務 | 整合 | 30 個實例（ASE 可達 100） |
-| Azure Functions | 內建服務 | 整合 | 每個 Function App 200 個實例 |
+| Azure Functions | 內建服務 | 整合 | 每個 Function App 1,000 個實例（Flex Consumption）、200 個（Windows Consumption）、100 個（Linux Consumption） |
 | AKS | Pod 自動擴展 [1](#note1d)、叢集自動擴展 [2](#note2d) | Load Balancer 或 Application Gateway | 5,000 節點（含 Uptime SLA） |
 | Container Apps | 擴展規則 [4](#note4d) | 整合 | 預設每區域 15 個環境，應用程式不限 |
 | Container Instances | 不支援 | 無內建支援 | 預設每訂閱 100 個容器群組 |
@@ -151,12 +153,12 @@ Azure 提供多種方式來託管應用程式碼。**運算（Compute）**是指
 | Azure VMware Solution | 內建服務 [5](#note5d) | 整合 [6](#note6d) | 每個 vCenter 3-16 台 VMware ESXi 主機 |
 
 **備註：**
-1. 參閱 [Autoscale pods](https://learn.microsoft.com/en-us/azure/aks/tutorial-kubernetes-scale#autoscale-pods)。
-2. 參閱 [Automatically scale a cluster](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler)。
-3. 參閱 [Azure subscription and service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits)。
-4. 參閱 [Set scaling rules in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)。
-5. 參閱 [Scale Azure VMware Solution](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-scale)。
-6. 參閱 [VMware NSX](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-networking)。
+1. <Link id="note1d" />參閱 [Autoscale pods](https://learn.microsoft.com/en-us/azure/aks/tutorial-kubernetes-scale#autoscale-pods)。
+2. <Link id="note2d" />參閱 [Automatically scale a cluster](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler)。
+3. <Link id="note3d" />參閱 [Azure subscription and service limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits)。
+4. <Link id="note4d" />參閱 [Set scaling rules in Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)。
+5. <Link id="note5d" />參閱 [Scale Azure VMware Solution](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-scale)。
+6. <Link id="note6d" />參閱 [VMware NSX](https://learn.microsoft.com/en-us/azure/azure-vmware/concepts-networking)。
 
 ### 可用性
 
