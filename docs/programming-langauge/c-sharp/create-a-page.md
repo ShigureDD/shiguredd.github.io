@@ -1,8 +1,5 @@
 ---
 sidebar_position: 1
-last_update:
-  date: 2026/12/17 GMT+8
-  author: ShigureDD
 ---
 
 # Create a Page
@@ -44,8 +41,3 @@ This is a Markdown page
 ```
 
 A new page is now available at [http://localhost:3000/my-markdown-page](http://localhost:3000/my-markdown-page).
-
-## References
-
-- [Creating Pages - Docusaurus](https://docusaurus.io/docs/creating-pages)
-- [Create a Page - Docusaurus tutorial](https://tutorial.docusaurus.io/docs/tutorial-basics/create-a-page/)
