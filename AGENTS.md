@@ -64,6 +64,23 @@ Follow `.agents/skills/write-doc`. In short:
 - MDX is strict: escape `{`, `}` and `<` in prose, and quote Mermaid labels that contain special characters.
 - Link with relative paths to `.md` files so Docusaurus can check them.
 
+## Content invariants
+
+1. **Learn is the source of truth.** The English docs in `docs/` (the Learn section) are canonical.
+   Verify facts online against official sources before writing them; label anything unverified.
+2. **i18n for every page.** Every page in `docs/` and `blog/` has a zh-Hant mirror:
+   - docs: `i18n/zh-Hant/docusaurus-plugin-content-docs/current/<same path>`
+   - blog: `i18n/zh-Hant/docusaurus-plugin-content-blog/<same file name>`
+   - new sidebar categories: label/title/description keys in `i18n/zh-Hant/docusaurus-plugin-content-docs/current.json`
+
+   The mirror is a faithful translation (Traditional Chinese, Hong Kong usage): same headings, code,
+   numbers, links and front matter keys; nothing added or dropped. Create or update it in the same PR
+   as the English change.
+3. **References on every page.** Each doc ends with `## References` (zh-Hant: `## 參考資料`) listing
+   the official sources used to verify it. Prefer vendor docs, release notes and changelogs over blogs.
+4. **One feature, one PR, with a risk level.** Every PR body has a `## Risk` section using the rubric
+   in `.agents/skills/feature-pr`.
+
 ## CSS gotchas
 
 - In CSS Modules (`*.module.css`), Infima classes such as `.button` or `.button--outline` must be wrapped in `:global(...)`. Without it the class name is hashed and the rule never matches.

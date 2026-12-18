@@ -53,6 +53,17 @@ gh pr create --base master --head <branch> --title "<same as commit>" --body-fil
 
 Without `gh`, use the REST API: `POST https://api.github.com/repos/ShigureDD/shiguredd.github.io/pulls` with `title`, `head`, `base: master` and `body`. Read the token from the git credential store into an environment variable. Never print it or write it to a file.
 
+### Risk level (required in every PR body)
+
+| Level | When |
+| --- | --- |
+| **Low** | New or edited content only (docs, blog, zh-Hant mirrors, agent docs). No config, code or URL changes. Revert is trivial. |
+| **Medium** | Navigation or config that affects many pages: `sidebars.ts`, `current.json`, `_category_.json`, homepage data, CSS/components, new dependencies. Or factual claims with hedged/unverified items. |
+| **High** | `docusaurus.config.ts`, CI/deploy workflows, dependency upgrades, renamed/deleted pages or slugs (breaks URLs and SEO), anything touching privacy/security guards. |
+
+Also state: blast radius (which pages/locales), how to roll back, conflicts with other open PRs and
+merge order, and what was not verified (for example "not browser-verified").
+
 PR body template:
 
 ```markdown
@@ -62,13 +73,20 @@ One or two sentences.
 ## Why
 The problem or goal. Link the issue: "Fixes #N".
 
-## How tested
-- `yarn build`: SUCCESS, no new warnings
-- `yarn test`: all tests pass
-- Chrome DevTools MCP: pages, viewports, themes checked
+## Risk
+**Level:** Low | Medium | High
+- Blast radius:
+- Rollback:
+- Conflicts / merge order:
+- Unverified:
 
-## Notes
-Dependencies on other PRs, follow-ups, merge order.
+## How tested
+- `yarn build`: SUCCESS (en + zh-Hant), no new warnings
+- `yarn test`: all tests pass
+- Browser check: done / not done (pages, viewports, themes)
+
+## References
+Official sources used to verify facts in this PR.
 ```
 
 ## 6. After opening
