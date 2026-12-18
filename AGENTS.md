@@ -42,7 +42,8 @@ yarn typecheck             # tsc
 1. **One branch and one pull request per issue or feature.** Never commit directly to `master`.
    - Branch names: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `ci/<topic>`, `chore/<topic>`.
    - Keep each PR focused. If a PR depends on another, say so in the PR body ("Depends on #12").
-   - The owner reviews and merges. Agents do not merge PRs.
+   - Every PR follows the issue -> PR -> agent review -> risk gate flow in "Delivery flow" below.
+     Agents may merge only Low-risk PRs that pass that gate.
 2. **Test before every commit.**
    - `yarn build` must end with `[SUCCESS]`. `onBrokenLinks` is `throw`, so a broken link fails the build.
    - Do not add new build warnings (broken anchors, undefined blog tags, CSS warnings).
@@ -80,6 +81,29 @@ Follow `.agents/skills/write-doc`. In short:
    the official sources used to verify it. Prefer vendor docs, release notes and changelogs over blogs.
 4. **One feature, one PR, with a risk level.** Every PR body has a `## Risk` section using the rubric
    in `.agents/skills/feature-pr`.
+
+## Delivery flow
+
+1. **Issue first.** Open a GitHub issue: goal, scope (pages/files), acceptance criteria, estimated
+   risk. Labels: a type label (`documentation`, `enhancement`, `bug`) and `risk:<level>`.
+2. **One branch, one PR.** The PR body links the issue with `Closes #N` and has a `## Risk` section
+   (rubric in `.agents/skills/feature-pr`). Label the PR `risk:<level>` too.
+3. **Independent review.** A different agent (fresh context, did not write the change, read-only)
+   reviews the PR with `.agents/skills/review-pr` and posts its verdict as a PR review.
+4. **Risk gate.** Final risk = the highest of: path-based level, author's level, reviewer's level.
+   - **Low:** merge (squash, delete branch) only when all are true: reviewer verdict is APPROVE with
+     no blocking findings, every CI check run on the head commit is `success`, the PR is
+     `mergeable`, and no "Depends on #N" PR is still open.
+   - **Medium:** do not merge; ask the owner (same as High).
+   - **High:** do not merge. Add the `needs-owner-approval` label, comment on the PR, and alert
+     the owner in chat with an ACTION NEEDED block. Merge only after the owner explicitly approves
+     that PR number (for example "approve #N").
+5. **Fix loop.** REQUEST_CHANGES -> the author fixes on the same branch -> re-review. After 2 failed
+   rounds, stop and escalate to the owner.
+6. Never merge anything that changes this flow, `AGENTS.md`, `.agents/**` or `.github/**` without the
+   owner, whatever its level.
+7. The flow applies to new work. PRs opened before it existed are merged by the owner unless the
+   owner asks an agent to run one through the flow.
 
 ## CSS gotchas
 
