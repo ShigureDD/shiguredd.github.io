@@ -1,0 +1,8 @@
+{
+  "label": "Security & Identity",
+  "position": 8,
+  "link": {
+    "type": "generated-index",
+    "description": "Control who can do what in AWS with IAM, temporary credentials, and least-privilege policies."
+  }
+}
