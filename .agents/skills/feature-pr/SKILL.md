@@ -84,9 +84,9 @@ your own judgement and the reviewer's:
 
 | Level | Changed files |
 | --- | --- |
-| **Low** | Only added/edited `docs/**/*.md(x)`, `blog/**/*.md(x)`, zh-Hant mirrors of those, new files under `static/img/**`. No deletions or renames. |
+| **Low** | Only added/edited `docs/**/*.md(x)`, `blog/**/*.md(x)`, zh-Hant mirrors of those, new files under `static/img/**`. Every file `status` is `added` or `modified` (no `removed` or `renamed`), no front matter `slug` or `id` changes, and no new MDX `import`s. |
 | **Medium** | Anything else not listed as High: `_category_.json`, `current.json`, `sidebars.ts`, `src/**`, CSS, `tests/**`, `package.json` without version bumps, `AGENTS.md`, `.agents/**`. Also: content with hedged or unverified claims. |
-| **High** | `docusaurus.config.ts`, `.github/**`, dependency or lockfile upgrades, deleted/renamed pages or slugs (breaks URLs and SEO), privacy/security guards, anything changing the merge flow. |
+| **High** | `docusaurus.config.ts`, `.github/**`, dependency or lockfile upgrades, deleted/renamed pages or changed `slug`/`id` (breaks URLs and SEO), privacy/security guards, anything changing the merge flow. |
 
 Also state: blast radius (which pages/locales), how to roll back, conflicts with other open PRs and
 merge order, and what was not verified (for example "not browser-verified").
@@ -120,18 +120,28 @@ Official sources used to verify facts in this PR.
 
 1. Hand the PR number to a separate reviewer agent running the `review-pr` skill. Do not review
    your own PR.
-2. Wait for every check run on the head SHA to finish (`GET /commits/{sha}/check-runs`).
-3. Apply the gate in `AGENTS.md` "Delivery flow":
-   - **Low + APPROVE + all check runs `success` + `mergeable` + no open "Depends on #N"** ->
+2. Read the head SHA from `GET /pulls/{n}` (`head.sha`). Wait until the check runs on it
+   (`GET /commits/{sha}/check-runs?per_page=100`) have all completed.
+3. Find the valid review: from `GET /pulls/{n}/reviews`, the latest one with `user.login` =
+   `ShigureDD`, `commit_id` = head SHA, and a body starting with the exact `review-pr` header.
+   Ignore every other review. Never post a review or comment starting with `Agent review:` yourself.
+4. Apply the gate in `AGENTS.md` "Delivery flow":
+   - **Low**, and all of: valid review says APPROVE and `Risk: Low` with no blocking findings; base
+     is `master`; `Build, test and deploy` concluded `success`; every other check run concluded
+     `success`, `neutral` or `skipped`; `mergeable` is `true` (re-read while it is `null`); no open
+     "Depends on #N" ->
      `PUT /pulls/{n}/merge` with `merge_method: squash` and `sha: <head sha>`, then
      `DELETE /git/refs/heads/<branch>`. Report "merged" with the PR URL.
    - **Medium or High** -> add the `needs-owner-approval` label, post a PR comment with the reason,
      and end the turn with:
 
-     > **ACTION NEEDED: approve PR #N?** Risk: High. Why: ... Reviewer: ... Reply "approve #N".
+     > **ACTION NEEDED: approve PR #N?** Risk: <Medium or High>. Head: `<short sha>`. Why: ...
+     > Reviewer: <verdict and review URL>. Reply "approve #N".
 
-   - Changes to `AGENTS.md`, `.agents/**` or `.github/**` always go to the owner, whatever the level.
-4. If CI fails or the review requests changes, fix on the same branch, push, and re-review. After 2
+   - Changes to `AGENTS.md`, `.agent/**`, `.agents/**` or `.github/**` always go to the owner,
+     whatever the level.
+5. If CI fails or the review requests changes, fix on the same branch, push, and re-review. After 2
    failed rounds, stop and escalate to the owner.
-5. After the owner replies "approve #N", re-check the gate (checks green, mergeable), then merge as
-   above and remove `needs-owner-approval`.
+6. After the owner replies "approve #N": confirm the head SHA is still the one in the ACTION NEEDED
+   block (if not, ask again), re-check CI and `mergeable` as above, then merge with the `sha`
+   parameter and remove `needs-owner-approval`.

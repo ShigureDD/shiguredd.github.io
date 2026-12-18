@@ -24,8 +24,8 @@ Read the token from the git credential store into memory; never print it.
 | Area | Check |
 | --- | --- |
 | Scope | Diff matches the issue; nothing unrelated. PR links the issue with `Closes #M`. |
-| Risk | Re-derive the level from the path rubric in `feature-pr`; flag it if the author under-rated it. |
-| CI | Every check run on the head SHA is `success` (pending counts as not yet passed). |
+| Risk | Re-derive the level from the path rubric in `feature-pr`, using each file's `status` and any front matter `slug`/`id` changes; flag it if the author under-rated it. |
+| CI | PR base is `master`; `Build, test and deploy` concluded `success` on the head SHA; every other check run concluded `success`, `neutral` or `skipped` (`per_page=100`). Pending or missing runs count as not yet passed. |
 | Content | Front matter complete (`write-doc`); `## References` (en) and `## 參考資料` (zh) exist; every new link returns 200. |
 | Facts | Verify at least 3 concrete claims (versions, dates, limits, prices) online against official docs. |
 | i18n parity | zh-Hant mirror has the same headings, code blocks, numbers and links as en. |
@@ -35,9 +35,10 @@ Read the token from the git credential store into memory; never print it.
 
 ## 3. Verdict
 
-Post exactly one review: `POST /pulls/{n}/reviews` with `event: COMMENT` (the agent acts as the
-owner's account, and GitHub blocks approving your own PR). The body starts with exactly these two
-lines, which the merge gate reads:
+Post exactly one review: `POST /pulls/{n}/reviews` with `event: COMMENT` and `commit_id` set to the
+head SHA you reviewed (the agent acts as the owner's account, and GitHub blocks approving your own
+PR). The gate only counts a review by `ShigureDD` on the current head SHA, so a new push needs a new
+review. The body starts with exactly these two lines, which the merge gate reads:
 
 ```
 Agent review: APPROVE | REQUEST_CHANGES

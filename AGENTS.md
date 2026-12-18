@@ -87,23 +87,39 @@ Follow `.agents/skills/write-doc`. In short:
 1. **Issue first.** Open a GitHub issue: goal, scope (pages/files), acceptance criteria, estimated
    risk. Labels: a type label (`documentation`, `enhancement`, `bug`) and `risk:<level>`.
 2. **One branch, one PR.** The PR body links the issue with `Closes #N` and has a `## Risk` section
-   (rubric in `.agents/skills/feature-pr`). Label the PR `risk:<level>` too.
+   (rubric in `.agents/skills/feature-pr`). Label the PR `risk:<level>` too. `Closes #N` only
+   closes the issue when the PR merges into `master`; a stacked PR is not merged by an agent anyway
+   (see the gate), so retarget it to `master` once its base PR merges.
 3. **Independent review.** A different agent (fresh context, did not write the change, read-only)
-   reviews the PR with `.agents/skills/review-pr` and posts its verdict as a PR review.
+   reviews the PR with `.agents/skills/review-pr` and posts its verdict as a PR review. The author
+   agent never posts anything that starts with `Agent review:`.
 4. **Risk gate.** Final risk = the highest of: path-based level, author's level, reviewer's level.
-   - **Low:** merge (squash, delete branch) only when all are true: reviewer verdict is APPROVE with
-     no blocking findings, every CI check run on the head commit is `success`, the PR is
-     `mergeable`, and no "Depends on #N" PR is still open.
+   - **Low:** merge (squash, delete branch) only when **all** of these are true for the current
+     head SHA:
+     1. **Valid review:** the latest review whose `user.login` is `ShigureDD`, whose `commit_id`
+        equals the head SHA and whose body starts with the exact header from `review-pr` says
+        `Agent review: APPROVE` and `Risk: Low`, with no blocking findings. Reviews by anyone else
+        or on an older commit do not count; every new push needs a new review.
+     2. **CI green:** the PR base is `master`; a check run named `Build, test and deploy` exists
+        on the head SHA with conclusion `success`; every other check run is `completed` with
+        conclusion `success`, `neutral` or `skipped` (list with `per_page=100`). No check runs,
+        or anything queued, in progress, failed, cancelled, timed out or stale, blocks the merge.
+     3. **Mergeable:** `mergeable` is `true` (if it is `null`, GitHub is still computing it; wait
+        and re-read).
+     4. **No open dependencies:** no PR named in "Depends on #N" is still open.
    - **Medium:** do not merge; ask the owner (same as High).
    - **High:** do not merge. Add the `needs-owner-approval` label, comment on the PR, and alert
-     the owner in chat with an ACTION NEEDED block. Merge only after the owner explicitly approves
-     that PR number (for example "approve #N").
+     the owner in chat with an ACTION NEEDED block that names the head SHA. Merge only after the
+     owner explicitly approves that PR number (for example "approve #N"). If the head SHA changes
+     after the approval, ask again.
 5. **Fix loop.** REQUEST_CHANGES -> the author fixes on the same branch -> re-review. After 2 failed
    rounds, stop and escalate to the owner.
-6. Never merge anything that changes this flow, `AGENTS.md`, `.agents/**` or `.github/**` without the
-   owner, whatever its level.
+6. Never merge anything that changes this flow, `AGENTS.md`, `.agent/**`, `.agents/**` or
+   `.github/**` without the owner, whatever its level.
 7. The flow applies to new work. PRs opened before it existed are merged by the owner unless the
    owner asks an agent to run one through the flow.
+8. Dependabot PRs are outside this flow: `.github/workflows/dependabot-merge.yml` auto-merges
+   eligible ones on its own. Agents do not merge Dependabot PRs.
 
 ## CSS gotchas
 
