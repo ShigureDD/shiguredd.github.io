@@ -122,7 +122,8 @@ Official sources used to verify facts in this PR.
    your own PR.
 2. Read the head SHA from `GET /pulls/{n}` (`head.sha`). Wait until the check runs on it
    (`GET /commits/{sha}/check-runs?per_page=100`) have all completed.
-3. Find the valid review: from `GET /pulls/{n}/reviews`, the latest one with `user.login` =
+3. Find the valid review: from all pages of `GET /pulls/{n}/reviews?per_page=100` (oldest first),
+   the latest one with `user.login` =
    `ShigureDD`, `commit_id` = head SHA, and a body starting with the exact `review-pr` header.
    Ignore every other review. Never post a review or comment starting with `Agent review:` yourself.
 4. Apply the gate in `AGENTS.md` "Delivery flow":
