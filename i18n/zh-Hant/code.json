@@ -684,5 +684,37 @@
   "theme.tags.tagsPageTitle": {
     "message": "標籤",
     "description": "The title of the tag list page"
+  },
+  "theme.mermaid.controls.group": {
+    "message": "圖表控制",
+    "description": "Accessible name of the zoom and pan button group on Mermaid diagrams"
+  },
+  "theme.mermaid.controls.panUp": {
+    "message": "圖表向上移",
+    "description": "Mermaid diagram control: pan the diagram up"
+  },
+  "theme.mermaid.controls.panDown": {
+    "message": "圖表向下移",
+    "description": "Mermaid diagram control: pan the diagram down"
+  },
+  "theme.mermaid.controls.panLeft": {
+    "message": "圖表向左移",
+    "description": "Mermaid diagram control: pan the diagram left"
+  },
+  "theme.mermaid.controls.panRight": {
+    "message": "圖表向右移",
+    "description": "Mermaid diagram control: pan the diagram right"
+  },
+  "theme.mermaid.controls.reset": {
+    "message": "重設檢視",
+    "description": "Mermaid diagram control: reset zoom and position"
+  },
+  "theme.mermaid.controls.zoomIn": {
+    "message": "放大",
+    "description": "Mermaid diagram control: zoom in"
+  },
+  "theme.mermaid.controls.zoomOut": {
+    "message": "縮小",
+    "description": "Mermaid diagram control: zoom out"
   }
 }
