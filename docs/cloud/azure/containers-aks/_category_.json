@@ -1,0 +1,8 @@
+{
+  "label": "Containers (AKS)",
+  "position": 12,
+  "link": {
+    "type": "generated-index",
+    "description": "Pods, Helm and Azure Container Registry as the OCI registry for images and Helm charts on Azure Kubernetes Service."
+  }
+}
