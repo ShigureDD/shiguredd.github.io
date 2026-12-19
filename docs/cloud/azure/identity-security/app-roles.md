@@ -59,17 +59,24 @@ own data store.
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant W as "Web app (East Asia)"
+    participant W as Web app in East Asia
     participant E as Microsoft Entra ID
-    participant A as "contoso-api"
+    participant A as contoso-api
     U->>W: Sign in
-    W->>E: Authorization code request (scope api://contoso-api/Orders.Access)
+    W->>E: Authorization code request, scope api://11111111-1111-1111-1111-111111111111/Orders.Access
     E->>E: Check assignment and consent
     E-->>W: Access token with scp and roles
     W->>A: GET /orders (Bearer token)
     A->>A: Validate signature, iss, aud, then check roles
     A-->>W: 200 or 403
 ```
+
+In the examples on this page, `11111111-1111-1111-1111-111111111111` stands for the API's
+application (client) ID. The Application ID URI uses the recommended `api://<client-id>` form, as on
+the [App registration](/docs/cloud/azure/identity-security/app-registration) page, and
+`Orders.Access` is the delegated scope the API exposes (it is defined in the Terraform in section
+8). The web app requests that scope; the `roles` claim comes from the user's app role assignments,
+whatever scope was requested.
 
 ## 1. Define the roles on the app registration
 
@@ -164,7 +171,7 @@ az rest --method POST \
   --uri "https://graph.microsoft.com/v1.0/servicePrincipals/00000000-0000-0000-0000-000000000000/appRoleAssignedTo" \
   --headers "Content-Type=application/json" \
   --body '{
-    "principalId": "11111111-1111-1111-1111-111111111111",
+    "principalId": "77777777-7777-7777-7777-777777777777",
     "resourceId": "00000000-0000-0000-0000-000000000000",
     "appRoleId": "33333333-3333-3333-3333-333333333333"
   }'
@@ -322,18 +329,25 @@ const cca = new ConfidentialClientApplication({
 });
 
 const result = await cca.acquireTokenByClientCredential({
-  scopes: ["api://contoso-api/.default"],
+  scopes: ["api://11111111-1111-1111-1111-111111111111/.default"],
 });
 // result.accessToken carries roles: ["Orders.Sync.All"]
 ```
 
 With a managed identity and `@azure/identity`, the same call is
-`new DefaultAzureCredential().getToken("api://contoso-api/.default")`.
+`new DefaultAzureCredential().getToken("api://11111111-1111-1111-1111-111111111111/.default")`.
 
 ## 8. Terraform step by step
 
-Illustrative, hashicorp/azuread `~> 3.10`. The role IDs are placeholders: generate real ones once
-(`[guid]::NewGuid()`) and never change them.
+Illustrative, hashicorp/azuread `~> 3.10`. The role and scope IDs are placeholders: generate real
+ones once (`[guid]::NewGuid()`) and never change them. The Application ID URI is set to
+`api://<client-id>` in a separate `azuread_application_identifier_uri` resource, because the client ID
+only exists after the application is created.
+
+A friendly URI such as `api://contoso-api` contains no verified domain, tenant ID, or app ID, so the
+default identifier URI policy would normally reject it. It is accepted only because apps with
+`requested_access_token_version = 2` are exempt from that check by default. Prefer
+`api://<client-id>` (or a verified domain) so the URI does not depend on that exemption.
 
 ```hcl
 terraform {
@@ -348,10 +362,20 @@ terraform {
 resource "azuread_application" "api" {
   display_name     = "contoso-api"
   sign_in_audience = "AzureADMyOrg"
-  identifier_uris  = ["api://contoso-api"]
 
   api {
     requested_access_token_version = 2
+
+    oauth2_permission_scope {
+      id                         = "66666666-6666-6666-6666-666666666666"
+      value                      = "Orders.Access"
+      type                       = "User"
+      admin_consent_display_name = "Access orders"
+      admin_consent_description  = "Allows the app to call contoso-api on behalf of the signed-in user."
+      user_consent_display_name  = "Access your orders"
+      user_consent_description   = "Allows the app to call contoso-api for you."
+      enabled                    = true
+    }
   }
 
   app_role {
@@ -371,6 +395,16 @@ resource "azuread_application" "api" {
     id                   = "33333333-3333-3333-3333-333333333333"
     value                = "Orders.Sync.All"
   }
+
+  lifecycle {
+    ignore_changes = [identifier_uris]
+  }
+}
+
+# api://<client-id> needs the client ID, so set it in a separate resource
+resource "azuread_application_identifier_uri" "api" {
+  application_id = azuread_application.api.id
+  identifier_uri = "api://${azuread_application.api.client_id}"
 }
 
 resource "azuread_service_principal" "api" {
@@ -403,7 +437,7 @@ resource "azuread_app_role_assignment" "backoffice_reader" {
 
 # A client app or managed identity (this is the admin consent for an application permission)
 data "azuread_service_principal" "sync_worker" {
-  object_id = "11111111-1111-1111-1111-111111111111"
+  object_id = "77777777-7777-7777-7777-777777777777"
 }
 
 resource "azuread_app_role_assignment" "sync_worker" {
@@ -497,4 +531,6 @@ current prices.
 - [Microsoft Entra service limits and restrictions](https://learn.microsoft.com/en-us/entra/identity/users/directory-service-limits-restrictions)
 - [Terraform: azuread_app_role_assignment](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/app_role_assignment)
 - [Terraform: azuread_application](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application)
+- [Terraform: azuread_application_identifier_uri](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application_identifier_uri)
+- [Restrictions on identifier URIs of Microsoft Entra applications](https://learn.microsoft.com/en-us/entra/identity-platform/identifier-uri-restrictions)
 - [jose (GitHub)](https://github.com/panva/jose)

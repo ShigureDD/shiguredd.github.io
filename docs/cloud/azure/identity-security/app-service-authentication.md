@@ -305,6 +305,7 @@ resource "azurerm_linux_web_app" "web" {
       client_id                  = azuread_application_registration.web.client_id
       tenant_auth_endpoint       = "https://login.microsoftonline.com/${data.azuread_client_config.current.tenant_id}/v2.0/"
       client_secret_setting_name = "OVERRIDE_USE_MI_FIC_ASSERTION_CLIENTID"
+      allowed_audiences          = ["api://${azuread_application_registration.web.client_id}"]
       login_parameters = {
         scope = "openid profile email offline_access"
       }
@@ -327,6 +328,12 @@ resource "azuread_application_redirect_uris" "web" {
   ]
 }
 
+# Application ID URI that matches allowed_audiences above
+resource "azuread_application_identifier_uri" "web" {
+  application_id = azuread_application_registration.web.id
+  identifier_uri = "api://${azuread_application_registration.web.client_id}"
+}
+
 resource "azuread_service_principal" "web" {
   client_id                    = azuread_application_registration.web.client_id
   app_role_assignment_required = true
@@ -337,7 +344,7 @@ Notes:
 
 - `azuread_application_redirect_uris` works with `azuread_application_registration`, not with `azuread_application`.
 - `client_secret_setting_name` must name a setting that exists in `app_settings`.
-- In azurerm 5.16 the `allowed_audiences` argument of `active_directory_v2` is documented as read only. Set extra audiences in the portal or with `az webapp auth microsoft update --allowed-token-audiences`.
+- `allowed_audiences` in `active_directory_v2` is optional in azurerm 5.16. Set it when clients request tokens for the Application ID URI, and expose that URI on the registration (here with `azuread_application_identifier_uri`). If you change the audiences outside Terraform, for example with `az webapp auth microsoft update --allowed-token-audiences`, the next `terraform plan` shows drift.
 - Repeat the federated credential and redirect URI for a slot, or better, give the slot its own registration.
 
 The CLI equivalent for the provider settings (illustrative, needs the `authV2` extension):

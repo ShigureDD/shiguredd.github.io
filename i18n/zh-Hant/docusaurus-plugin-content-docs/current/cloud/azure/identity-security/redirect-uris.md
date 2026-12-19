@@ -149,7 +149,7 @@ Easy Auth 使用固定回呼：`https://<host>/.auth/login/aad/callback`，登�
 }
 ```
 
-在 Linux App Service 上，TLS 在前端終止，所以 Kestrel 看到的是 `http`。沒有 forwarded headers 時，應用程式會產生 `http://contoso-web.azurewebsites.net/signin-oidc`，與登記的 `https` URI 不符，而 `UseHttpsRedirection` 可能造成無限循環。ASP.NET Core 的 proxy 文件指出，在非 IIS 主機上可設定 `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` 啟用 forwarded headers。此開關不會限制信任哪些 proxy。如果你自行設定 `ForwardedHeadersOptions`，請注意 App Service 沒有可加入 `KnownProxies` 的通用 proxy IP 範圍；請從 `HttpContext.Connection.RemoteIpAddress` 讀取對端位址，不要猜測。
+在 Linux App Service 上，TLS 在前端終止，所以 Kestrel 看到的是 `http`。沒有 forwarded headers 時，應用程式會產生 `http://contoso-web.azurewebsites.net/signin-oidc`，與登記的 `https` URI 不符，而 `UseHttpsRedirection` 可能造成無限循環。ASP.NET Core 的 proxy 文件指出，在非 IIS 主機上可設定 `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` 啟用 forwarded headers。此開關不會限制信任哪些 proxy。`ForwardedHeadersOptions` 預設只信任 loopback 位址，所以若沒有加入相符的 `KnownProxies` 項目，單靠這組設定無法在 App Service 上修正 scheme。如果你自行設定 `ForwardedHeadersOptions`，請注意 App Service 沒有可加入 `KnownProxies` 的通用 proxy IP 範圍；請從 `HttpContext.Connection.RemoteIpAddress` 讀取對端位址，不要猜測。
 
 ```csharp title="Program.cs (illustrative)"
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -164,7 +164,14 @@ builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    // Add exact KnownProxies entries after you confirm the peer address.
+    // By default only loopback is trusted (KnownNetworks 127.0.0.0/8, KnownProxies ::1),
+    // so on App Service this block alone usually leaves the scheme as http.
+    // Option 1 (simplest): drop this block and set the app setting
+    //   ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    // Option 2: add the exact peer address you saw in HttpContext.Connection.RemoteIpAddress:
+    // options.KnownProxies.Add(System.Net.IPAddress.Parse("<peer-ip>"));
+    // Clearing KnownNetworks and KnownProxies trusts any caller's X-Forwarded-* headers;
+    // do that only when network access already restricts who can reach the app.
 });
 
 var app = builder.Build();
