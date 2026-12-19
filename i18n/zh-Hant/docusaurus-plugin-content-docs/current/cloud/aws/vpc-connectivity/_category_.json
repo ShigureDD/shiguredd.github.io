@@ -1,0 +1,8 @@
+{
+  "label": "VPC 與連線",
+  "position": 5.5,
+  "link": {
+    "type": "generated-index",
+    "description": "VPC 設計、Site-to-Site VPN、Transit Gateway，以及無需公開 SSH 的安全管理存取。"
+  }
+}
