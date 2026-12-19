@@ -156,7 +156,7 @@ public sealed record Money
         }
 
         // Simplified: real systems round per currency and per business rule.
-        Amount = decimal.Round(amount, 2, MidpointRounding.ToEven);
+        Amount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
         Currency = currency.ToUpperInvariant();
     }
 
@@ -318,7 +318,8 @@ public sealed class Order : AggregateRoot
     }
 
     // Called by OrderPlacementService after the credit check passes.
-    internal void Place(TimeProvider clock)
+    // The caller passes the time in, so the domain model has no clock dependency.
+    internal void Place(DateTimeOffset placedAt)
     {
         EnsureDraft();
         if (_lines.Count == 0)
@@ -327,8 +328,8 @@ public sealed class Order : AggregateRoot
         }
 
         Status = OrderStatus.Placed;
-        PlacedAt = clock.GetUtcNow();
-        Raise(new OrderPlaced(Id, CustomerId, Total, PlacedAt.Value));
+        PlacedAt = placedAt;
+        Raise(new OrderPlaced(Id, CustomerId, Total, placedAt));
     }
 
     private void EnsureDraft()
@@ -375,7 +376,9 @@ Points worth copying:
   `AddLine`, so the "draft only" and "same currency" rules cannot be skipped.
 - `OrderLine` constructors and mutators are `internal`. Only the aggregate changes its children.
 - `Subtotal` and `Total` are computed, not stored, so they can never drift from the lines.
-- Time comes from `TimeProvider`, which makes `Place` deterministic in tests.
+- `Place` takes the time as a `DateTimeOffset`. The application layer reads
+  `TimeProvider.GetUtcNow()` and passes it in, so the domain has no clock dependency and tests are
+  deterministic.
 
 ## Factories
 
@@ -393,7 +396,7 @@ customer's limit and the customer's outstanding balance. Putting it on `Order` w
 load `Customer`; putting it on `Customer` would make `Customer` know about orders. A domain service
 keeps it in the domain without that coupling.
 
-The service is pure: the application layer loads the data and passes it in.
+The service is pure: the application layer loads the data, reads the current time and passes both in.
 
 ```csharp
 namespace Ordering.Domain;
@@ -420,9 +423,9 @@ public abstract record PlacementResult
     public sealed record CreditLimitExceeded(Money Available) : PlacementResult;
 }
 
-public sealed class OrderPlacementService(TimeProvider clock)
+public sealed class OrderPlacementService
 {
-    public PlacementResult Place(Order order, Customer customer, Money outstandingBalance)
+    public PlacementResult Place(Order order, Customer customer, Money outstandingBalance, DateTimeOffset placedAt)
     {
         var exposure = outstandingBalance.Add(order.Total);
         if (exposure.IsGreaterThan(customer.CreditLimit))
@@ -433,7 +436,7 @@ public sealed class OrderPlacementService(TimeProvider clock)
             return new PlacementResult.CreditLimitExceeded(available);
         }
 
-        order.Place(clock);
+        order.Place(placedAt);
         return new PlacementResult.Placed(order.Id);
     }
 }
@@ -634,7 +637,8 @@ public sealed class PlaceOrderHandler(
     IOutstandingBalanceQuery balances,
     IDiscountCatalog discounts,
     OrderPlacementService placement,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    TimeProvider clock)
 {
     public async Task<PlacementResult> HandleAsync(PlaceOrderCommand command, CancellationToken ct)
     {
@@ -654,7 +658,7 @@ public sealed class PlaceOrderHandler(
         }
 
         var outstanding = await balances.ForCustomerAsync(customerId, command.Currency, ct);
-        var result = placement.Place(order, customer, outstanding);
+        var result = placement.Place(order, customer, outstanding, clock.GetUtcNow());
 
         if (result is PlacementResult.Placed)
         {
@@ -677,7 +681,9 @@ mapping lives in `Ordering.Infrastructure`.
 
 ### Complex types or owned types for value objects
 
-**Complex types**, introduced in EF Core 8, are now the recommended way to map value objects. The
+**Complex types**, introduced in
+[EF Core 8](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/whatsnew), are now the
+recommended way to map value objects. The
 [complex types documentation](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types)
 says owned entity types are still entity types with hidden keys and reference semantics, and
 encourages moving value objects to complex types.
@@ -685,7 +691,7 @@ encourages moving value objects to complex types.
 | Need | Complex type (`ComplexProperty`) | Owned type (`OwnsOne` / `OwnsMany`) |
 | --- | --- | --- |
 | Semantics | Value, no identity | Entity with a hidden key |
-| Records and structs | Classes and records; structs from EF Core 10 | Classes and records |
+| Records and structs | Classes, records and structs (structs since EF Core 8; collections of structs are not supported) | Classes and records |
 | Own table or navigations to entities | No | Yes (`ToTable`, references to regular entities) |
 | Optional value | From EF Core 10 (needs at least one required property) | Yes |
 | Collections | From EF Core 10; on relational databases mapped to JSON | Yes, own table or JSON |
@@ -787,6 +793,9 @@ What each part does:
 - **Shadow row version.** `IsRowVersion()` on SQL Server makes EF Core throw
   `DbUpdateConcurrencyException` when two users change the same order. See
   [handling concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency).
+  On PostgreSQL with Npgsql, map a `uint` property to the `xmin` system column as the concurrency
+  token instead of adding a row version column; see
+  [Npgsql concurrency tokens](https://www.npgsql.org/efcore/modeling/concurrency.html).
 - **Ignore events.** The `_domainEvents` field matches EF Core's backing field naming convention,
   so every aggregate configuration ignores `DomainEvents` explicitly rather than relying on luck.
 
@@ -846,8 +855,10 @@ with `ValueGeneratedNever()`. I think the type safety is worth it; weigh it for 
 
 An EF Core
 [SaveChanges interceptor](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors)
-has hooks before (`SavingChangesAsync`) and after (`SavedChangesAsync`) the database write. To run
-in-process handlers only after a successful commit:
+has hooks before (`SavingChangesAsync`) and after (`SavedChangesAsync`) the database write.
+`SavedChangesAsync` runs once `SaveChanges` has completed. That is after the commit only when there
+is no explicit or ambient outer transaction (`BeginTransaction` or `TransactionScope`); inside one,
+the outer transaction can still roll back. To run in-process handlers once `SaveChanges` succeeds:
 
 ```csharp
 namespace Ordering.Infrastructure;
@@ -910,6 +921,7 @@ Illustrative implementation: convert domain events into integration messages in
 ```csharp
 namespace Ordering.Infrastructure;
 
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -922,6 +934,10 @@ public sealed class OutboxMessage
     public required string Payload { get; init; }
     public DateTimeOffset OccurredAt { get; init; }
     public DateTimeOffset? ProcessedAt { get; set; }
+
+    // Not stored; lets the interceptor recognise events it has already converted.
+    [NotMapped]
+    public IDomainEvent? SourceEvent { get; init; }
 }
 
 public sealed class OutboxInterceptor : SaveChangesInterceptor
@@ -931,8 +947,15 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor
     {
         if (eventData.Context is DbContext context)
         {
+            // Events that already have a pending outbox row from an earlier attempt.
+            var converted = context.ChangeTracker.Entries<OutboxMessage>()
+                .Where(e => e.State == EntityState.Added && e.Entity.SourceEvent is not null)
+                .Select(e => e.Entity.SourceEvent!)
+                .ToHashSet(ReferenceEqualityComparer.Instance);
+
             var messages = context.ChangeTracker.Entries<AggregateRoot>()
                 .SelectMany(e => e.Entity.DomainEvents)
+                .Where(domainEvent => !converted.Contains(domainEvent))
                 .Select(ToOutboxMessage)
                 .OfType<OutboxMessage>()
                 .ToList();
@@ -950,6 +973,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor
         {
             Type = "ordering.order-placed.v1",
             OccurredAt = e.OccurredAt,
+            SourceEvent = e,
             Payload = JsonSerializer.Serialize(new
             {
                 OrderId = e.OrderId.Value,
@@ -965,7 +989,10 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor
 
 Register the interceptors when you configure the context, for example with `AddInterceptors(...)`
 in `AddDbContext`. The outbox interceptor runs before the write and the dispatch interceptor runs
-after it, so the outbox always sees the events before they are cleared.
+after it, so the outbox always sees the events before they are cleared. If `SaveChanges` fails and
+the caller retries, the events are still on the aggregate and the earlier outbox rows are still
+pending in the change tracker, so the interceptor skips events it has already converted and never
+writes the same message twice.
 
 The publisher is a `BackgroundService` that reads unprocessed rows in batches, publishes them and
 sets `ProcessedAt`. Outbox delivery is **at least once**: a crash after publishing but before
@@ -1051,6 +1078,7 @@ public sealed class OrderTests
 {
     private static readonly CustomerId BuyerId = new(Guid.CreateVersion7());
     private static readonly Money Ten = new(10m, "HKD");
+    private static readonly DateTimeOffset PlacedAt = new(2026, 12, 19, 2, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public void Placing_an_order_raises_OrderPlaced_with_the_discounted_total()
@@ -1059,15 +1087,16 @@ public sealed class OrderTests
         var order = Order.Create(BuyerId, "HKD");
         order.AddLine(new ProductId(Guid.CreateVersion7()), 3, Ten);
         order.ApplyDiscount(new Discount("WELCOME10", 10m));
-        var service = new OrderPlacementService(new FixedClock(new(2026, 12, 19, 2, 0, 0, TimeSpan.Zero)));
+        var service = new OrderPlacementService();
 
         // When
-        var result = service.Place(order, new Customer(BuyerId, new Money(1_000m, "HKD")), Money.Zero("HKD"));
+        var result = service.Place(order, new Customer(BuyerId, new Money(1_000m, "HKD")), Money.Zero("HKD"), PlacedAt);
 
         // Then
         Assert.IsType<PlacementResult.Placed>(result);
         var placed = Assert.IsType<OrderPlaced>(Assert.Single(order.DomainEvents));
         Assert.Equal(new Money(27m, "HKD"), placed.Total);
+        Assert.Equal(PlacedAt, placed.OccurredAt);
     }
 
     [Fact]
@@ -1075,9 +1104,9 @@ public sealed class OrderTests
     {
         var order = Order.Create(BuyerId, "HKD");
         order.AddLine(new ProductId(Guid.CreateVersion7()), 10, Ten);
-        var service = new OrderPlacementService(TimeProvider.System);
+        var service = new OrderPlacementService();
 
-        var result = service.Place(order, new Customer(BuyerId, new Money(150m, "HKD")), new Money(100m, "HKD"));
+        var result = service.Place(order, new Customer(BuyerId, new Money(150m, "HKD")), new Money(100m, "HKD"), PlacedAt);
 
         var exceeded = Assert.IsType<PlacementResult.CreditLimitExceeded>(result);
         Assert.Equal(new Money(50m, "HKD"), exceeded.Available);
@@ -1094,15 +1123,12 @@ public sealed class OrderTests
         Assert.Throws<DomainException>(() => order.ApplyDiscount(new Discount("VIP", 20m)));
     }
 }
-
-internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
-{
-    public override DateTimeOffset GetUtcNow() => now;
-}
 ```
 
-`FixedClock` is a few lines. The `Microsoft.Extensions.TimeProvider.Testing` package also ships a
-`FakeTimeProvider` that can advance time and fire timers; see the
+The domain tests pass a fixed `DateTimeOffset`, so they need no fake clock. Only the application
+layer touches `TimeProvider`. When you test `PlaceOrderHandler`, the
+`Microsoft.Extensions.TimeProvider.Testing` package ships a `FakeTimeProvider` that can set and
+advance time; see the
 [TimeProvider overview](https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview).
 Note that `Order.Place` is `internal`, so tests go through `OrderPlacementService`, the same way
 production code does.
@@ -1161,7 +1187,9 @@ separate from these fast unit tests.
 - Microsoft Learn, [Handling concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency), EF Core.
 - Microsoft Learn, [Interceptors](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors), EF Core.
 - Microsoft Learn, [Eager loading of related data](https://learn.microsoft.com/en-us/ef/core/querying/related-data/eager), EF Core.
+- Microsoft Learn, [What's new in EF Core 8](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/whatsnew).
 - Microsoft Learn, [What's new in EF Core 11](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/whatsnew).
+- Npgsql, [Concurrency tokens](https://www.npgsql.org/efcore/modeling/concurrency.html), Npgsql Entity Framework Core provider.
 - Chris Richardson, [Pattern: Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html), microservices.io.
 - Microsoft Learn, [Records](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record), C# reference.
 - Microsoft Learn, [What's new in C# 14](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14) and [What's new in C# 15](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15).

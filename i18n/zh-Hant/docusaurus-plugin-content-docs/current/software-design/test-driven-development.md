@@ -127,7 +127,7 @@ flowchart LR
 `DateTime.UtcNow`、`Guid.NewGuid()` 和 `Random.Shared` 都是隱藏的輸入。把它們變得明確：
 
 - 注入 **`TimeProvider`**（.NET 8 及以後內建），而不是讀取系統時鐘。正式環境使用 `TimeProvider.System`，測試則使用 `Microsoft.Extensions.TimeProvider.Testing` 套件中的 `FakeTimeProvider`，可以 `Advance` 或 `SetUtcNow`。`TimeProvider` 亦驅動計時器和 `Task.Delay`，所以逾時邏輯不用真的等待也能測試。
-- 更好的做法是讓領域**以值的形式接收時間**（`placedAt`），由應用服務向 `TimeProvider` 取得。這樣領域就完全沒有時鐘依賴。
+- 更好的做法是讓領域**以值的形式接收時間**（`placedAt`）：由 handler 讀取 `TimeProvider`，再把時間傳入。這樣領域就完全沒有時鐘依賴。
 - 隨機性和 ID 產生也一樣處理：傳入一個有 seed 的 `Random`，或者在邊緣產生 ID，當測試需要斷言它們時再傳入。
 
 ### 不要 mock 你不擁有的型別
@@ -556,7 +556,7 @@ public sealed class Order(string currency, IDiscountPolicy discountPolicy)
 
 ## 應用層與 test double
 
-Aggregate 是純粹的，所以它的測試不需要 double。包圍它的應用服務，才是 double 發揮作用的地方。`PlaceOrderHandler` 會載入客戶、建立訂單、以目前時間落單、儲存訂單並發佈其事件。（如果你為此使用 mediator 程式庫，請先檢查其授權；[CQRS 頁面](/docs/dotNet/cqrs)講述了 MediatR 的授權變更。）
+Aggregate 是純粹的，所以它的測試不需要 double。包圍它的應用服務，才是 double 發揮作用的地方。`PlaceOrderHandler` 會載入客戶、建立訂單、從 `TimeProvider` 讀取目前時間並傳入 `Place`、儲存訂單並發佈其事件。（如果你為此使用 mediator 程式庫，請先檢查其授權；[CQRS 頁面](/docs/dotNet/cqrs)講述了 MediatR 的授權變更。）
 
 ```csharp
 namespace Ordering.Application;
@@ -600,6 +600,7 @@ public sealed class PlaceOrderHandler(
 
         order.Place(customer, clock.GetUtcNow());
 
+        // Simplified: no unit of work, so saving and publishing are not atomic (see the note below).
         await orders.AddAsync(order, ct);
         foreach (var domainEvent in order.DomainEvents)
         {
@@ -611,6 +612,12 @@ public sealed class PlaceOrderHandler(
     }
 }
 ```
+
+:::note[正式環境中要以原子方式儲存與發佈]
+
+為了令範例簡短，handler 先儲存訂單，再發佈其事件，兩者是分開的步驟，沒有 unit of work（工作單元）。如果發佈失敗，或程序在兩者之間停止，訂單已經儲存，事件卻遺失了。在正式環境中，應把事件與 Aggregate 在同一個交易中儲存，並只在 commit 之後才發佈，例如使用[交易式 outbox](/docs/software-design/domain-driven-design-tactical#the-transactional-outbox)。
+
+:::
 
 下面的測試同時使用了四種 double，並在註解中標明：
 
@@ -628,7 +635,7 @@ public class PlaceOrderHandlerTests
 
     private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>(); // stub
     private readonly InMemoryOrderRepository _orders = new();                               // fake
-    private readonly IEventPublisher _events = Substitute.For<IEventPublisher>();           // mock
+    private readonly IEventPublisher _events = Substitute.For<IEventPublisher>();           // spy
     private readonly FakeTimeProvider _clock =
         new(new DateTimeOffset(2026, 12, 19, 1, 30, 0, TimeSpan.Zero));                      // fake
 
@@ -680,11 +687,11 @@ internal sealed class InMemoryOrderRepository : IOrderRepository
 | --- | --- | --- | --- |
 | **Dummy** | 用來填參數，實際上從不使用 | `NullLogger<T>.Instance` | 否 |
 | **Stub** | 對呼叫回傳預設的答案 | 回傳已知客戶的 `_customers`；`FixedDiscount` | 否，它只為測試提供資料 |
-| **Spy** | 記錄呼叫，讓測試事後檢查 | 一個手寫、帶 `Published` 清單的 `RecordingEventPublisher` | 是，在 act 步驟之後 |
-| **Mock** | 預先設定期望並驗證它們 | `_events.Received(1).PublishAsync(...)` | 是，驗證本身就是斷言 |
+| **Spy** | 記錄呼叫，讓測試事後檢查 | `_events`，在 act 步驟之後以 `Received(1).PublishAsync(...)` 檢查；或一個手寫、帶 `Published` 清單的 `RecordingEventPublisher` | 是，在 act 步驟之後 |
+| **Mock** | 在 act 步驟之前預先設定期望，然後驗證它們 | 本例沒有使用；例如以 `Setup(...)` 和 `VerifyAll()` 配合的 Moq `MockBehavior.Strict` mock | 是，驗證本身就是斷言 |
 | **Fake** | 一個可運作的簡化實作 | `InMemoryOrderRepository`、`FakeTimeProvider` | 透過它的狀態 |
 
-NSubstitute 這類程式庫把 stub、spy 和 mock 合成一個物件，這很方便。但閱讀測試時，這個區分仍然重要：**stub 供應 query，mock 檢查 command**。如果你發現自己在驗證某個 query 方法有被呼叫，你多半是在測試實作細節。
+NSubstitute 這類程式庫把 stub、spy 和 mock 合成一個物件，這很方便。按 Meszaros 和 Fowler 的用語，`Received(1)` 是在 act 步驟之後檢查呼叫，所以 `_events` 是當作 spy 使用；mock 則是在 act 步驟之前就設定好期望。但閱讀測試時，這個區分仍然重要：**stub 供應 query，spy 和 mock 檢查 command**。如果你發現自己在驗證某個 query 方法有被呼叫，你多半是在測試實作細節。
 
 對任何有狀態的東西（例如 repository），手寫 fake 往往比程式庫 mock 更好。它可以在多個測試中重用，誤解契約時會明顯地失敗，而且重構工具會一併更新它。
 
@@ -699,7 +706,7 @@ NSubstitute 這類程式庫把 stub、spy 和 mock 合成一個物件，這很�
 | 優點 | 測試經得起重構；與結構耦合較少 | 推動出乾淨的介面和 "tell, don't ask" 的設計 |
 | 風險 | 可能建出最終沒有人需要的領域部件 | 過度指定的測試，內部一改就壞 |
 
-實際上我會混合使用：在功能層面用 **outside-in**（先寫驗收測試），在領域內部則主要用 **classicist**，只在通往外部世界的 port 使用 mock。上面的 kata 是 classicist 風格；`PlaceOrderHandlerTests` 只對對外的事件發佈者使用 mock。
+實際上我會混合使用：在功能層面用 **outside-in**（先寫驗收測試），在領域內部則主要用 **classicist**，只在通往外部世界的 port 使用 mock。上面的 kata 是 classicist 風格；`PlaceOrderHandlerTests` 只對對外的事件發佈者驗證呼叫（使用 spy）。
 
 ## 單元測試以外
 
@@ -882,6 +889,7 @@ dotnet new xunit3 -n Ordering.Domain.Tests -o tests/Ordering.Domain.Tests
 dotnet add tests/Ordering.Domain.Tests reference src/Ordering.Domain
 dotnet add tests/Ordering.Domain.Tests package NSubstitute
 dotnet add tests/Ordering.Domain.Tests package Microsoft.Extensions.TimeProvider.Testing
+dotnet add tests/Ordering.Domain.Tests package Microsoft.Testing.Extensions.CodeCoverage
 ```
 
 xUnit v3 測試專案是**可執行檔**（`OutputType` 為 `Exe`），所以你也可以直接執行它。4.x 套件預設在 Microsoft.Testing.Platform（MTP）v2 上執行（`xunit.v3` 等同 `xunit.v3.mtp-v2`，而 `xunit.v3.mtp-off` 則明確停用 MTP 支援）。
@@ -910,7 +918,7 @@ dotnet test --filter-class "*OrderTests"      # xUnit v3 filter options under MT
 dotnet test --coverage --coverage-output-format cobertura
 ```
 
-`--coverage` 參數來自 `Microsoft.Testing.Extensions.CodeCoverage` 套件。Coverlet 也有 MTP 套件（`coverlet.MTP`，以 `--coverlet` 啟用）。用覆蓋率找出**未被測試的行為**，而不是當作要達到的指標：覆蓋率門檻只會鼓勵沒有斷言的測試。
+`--coverage` 參數來自在設定步驟中加入的 `Microsoft.Testing.Extensions.CodeCoverage` 套件；每個需要覆蓋率的測試專案都要加入它。Coverlet 也有 MTP 套件（`coverlet.MTP`，以 `--coverlet` 啟用）。用覆蓋率找出**未被測試的行為**，而不是當作要達到的指標：覆蓋率門檻只會鼓勵沒有斷言的測試。
 
 ### 以 Stryker.NET 做 mutation testing
 
@@ -950,6 +958,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
+      # --coverage needs Microsoft.Testing.Extensions.CodeCoverage in each test project (see setup)
       - run: dotnet test --no-build -c Release --coverage --coverage-output-format cobertura
 ```
 
@@ -1000,7 +1009,7 @@ TDD 原來是與 AI 編程代理合作的最佳方式之一，因為一個失敗
 - [ ] 每個循環都是一個失敗的測試、能通過的最簡單程式碼，然後重構。
 - [ ] 測試描述行為，並以一致的方式命名（`MethodName_Scenario_ExpectedBehavior` 或句子）。
 - [ ] 領域模型不依賴時鐘、資料庫或 logger。
-- [ ] 時間來自 `TimeProvider`（或以值的形式傳入）；隨機性和 ID 都可以控制。
+- [ ] 由 handler 讀取 `TimeProvider`，再以值的形式把時間傳入；隨機性和 ID 都可以控制。
 - [ ] Double 只用於我擁有的 port；有狀態的協作者使用手寫 fake。
 - [ ] 邊界值都有覆蓋（每個門檻的稍低、正好和稍高）。
 - [ ] 每個功能至少有一個透過 `WebApplicationFactory` 執行的驗收測試。

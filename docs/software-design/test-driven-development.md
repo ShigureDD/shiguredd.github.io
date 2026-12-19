@@ -151,8 +151,8 @@ no doubles at all, and the shell needs only a few broad tests.
   `TimeProvider.System` in production and `FakeTimeProvider` from the
   `Microsoft.Extensions.TimeProvider.Testing` package in tests, which you can `Advance` or `SetUtcNow`.
   `TimeProvider` also drives timers and `Task.Delay`, so timeouts become testable without waiting.
-- Better still, let the domain **receive the time as a value** (`placedAt`) and let the application
-  service ask the `TimeProvider`. The domain then has no clock dependency at all.
+- Better still, let the domain **receive the time as a value** (`placedAt`): the handler reads
+  `TimeProvider` and passes the time in. The domain then has no clock dependency at all.
 - Treat randomness and ID generation the same way: pass in a seeded `Random`, or generate IDs at the
   edge and pass them in when a test needs to assert on them.
 
@@ -611,8 +611,8 @@ database and no logger. Every earlier test still passes, because the convenience
 ## The application layer and test doubles
 
 The aggregate is pure, so its tests need no doubles. The application service around it is where
-doubles earn their place. `PlaceOrderHandler` loads the customer, builds the order, places it with
-the current time, saves it and publishes its events. (If you use a mediator library for this, check
+doubles earn their place. `PlaceOrderHandler` loads the customer, builds the order, reads the current
+time from `TimeProvider` and passes it in to `Place`, saves the order and publishes its events. (If you use a mediator library for this, check
 its licence first; the [CQRS page](/docs/dotNet/cqrs) covers the MediatR licence change.)
 
 ```csharp
@@ -657,6 +657,7 @@ public sealed class PlaceOrderHandler(
 
         order.Place(customer, clock.GetUtcNow());
 
+        // Simplified: no unit of work, so saving and publishing are not atomic (see the note below).
         await orders.AddAsync(order, ct);
         foreach (var domainEvent in order.DomainEvents)
         {
@@ -668,6 +669,16 @@ public sealed class PlaceOrderHandler(
     }
 }
 ```
+
+:::note[Save and publish atomically in production]
+
+To keep the example short, the handler saves the order and then publishes its events as two
+separate steps, with no unit of work. If publishing fails or the process stops in between, the order
+is saved but its event is lost. In production, save the events in the same transaction as the
+aggregate and publish them only after the commit, for example with a
+[transactional outbox](/docs/software-design/domain-driven-design-tactical#the-transactional-outbox).
+
+:::
 
 The test below uses four kinds of double at once, labelled in comments:
 
@@ -685,7 +696,7 @@ public class PlaceOrderHandlerTests
 
     private readonly ICustomerRepository _customers = Substitute.For<ICustomerRepository>(); // stub
     private readonly InMemoryOrderRepository _orders = new();                               // fake
-    private readonly IEventPublisher _events = Substitute.For<IEventPublisher>();           // mock
+    private readonly IEventPublisher _events = Substitute.For<IEventPublisher>();           // spy
     private readonly FakeTimeProvider _clock =
         new(new DateTimeOffset(2026, 12, 19, 1, 30, 0, TimeSpan.Zero));                      // fake
 
@@ -738,12 +749,14 @@ The vocabulary comes from Gerard Meszaros' *xUnit Test Patterns*, popularised by
 | --- | --- | --- | --- |
 | **Dummy** | Fills a parameter; never actually used | `NullLogger<T>.Instance` | No |
 | **Stub** | Returns canned answers to calls | `_customers` returning a known customer; `FixedDiscount` | No, it only feeds the test |
-| **Spy** | Records calls so the test can inspect them afterwards | A hand-written `RecordingEventPublisher` with a `Published` list | Yes, after the act step |
-| **Mock** | Pre-programmed with expectations and verifies them | `_events.Received(1).PublishAsync(...)` | Yes, the verification is the assertion |
+| **Spy** | Records calls so the test can inspect them afterwards | `_events`, checked after the act step with `Received(1).PublishAsync(...)`; or a hand-written `RecordingEventPublisher` with a `Published` list | Yes, after the act step |
+| **Mock** | Pre-programmed with expectations before the act step, then verifies them | Not used here; for example a Moq `MockBehavior.Strict` mock with `Setup(...)` and `VerifyAll()` | Yes, the verification is the assertion |
 | **Fake** | A working, simplified implementation | `InMemoryOrderRepository`, `FakeTimeProvider` | Via its state |
 
-Libraries like NSubstitute blur stub, spy and mock into one object, which is convenient. The
-distinction still matters when you read a test: **stubs feed queries, mocks check commands**. If you
+Libraries like NSubstitute blur stub, spy and mock into one object, which is convenient. In
+Meszaros' and Fowler's terms, `Received(1)` checks calls after the act step, so `_events` is used as
+a spy; a mock has its expectations set before the act step. The distinction still matters when you
+read a test: **stubs feed queries, spies and mocks check commands**. If you
 find yourself verifying that a query method was called, you are probably testing implementation
 details.
 
@@ -764,7 +777,8 @@ update it.
 
 In practice I mix them: **outside-in** at the feature level (an acceptance test first), and mostly
 **classicist** inside the domain, with mocks only at the ports to the outside world. The kata above
-is classicist; `PlaceOrderHandlerTests` uses a mock only for the outbound event publisher.
+is classicist; `PlaceOrderHandlerTests` verifies calls (with a spy) only on the outbound event
+publisher.
 
 ## Beyond unit tests
 
@@ -969,6 +983,7 @@ dotnet new xunit3 -n Ordering.Domain.Tests -o tests/Ordering.Domain.Tests
 dotnet add tests/Ordering.Domain.Tests reference src/Ordering.Domain
 dotnet add tests/Ordering.Domain.Tests package NSubstitute
 dotnet add tests/Ordering.Domain.Tests package Microsoft.Extensions.TimeProvider.Testing
+dotnet add tests/Ordering.Domain.Tests package Microsoft.Testing.Extensions.CodeCoverage
 ```
 
 xUnit v3 test projects are **executables** (`OutputType` is `Exe`), so you can also run one directly.
@@ -1002,7 +1017,8 @@ dotnet test --filter-class "*OrderTests"      # xUnit v3 filter options under MT
 dotnet test --coverage --coverage-output-format cobertura
 ```
 
-The `--coverage` switch comes from the `Microsoft.Testing.Extensions.CodeCoverage` package.
+The `--coverage` switch comes from the `Microsoft.Testing.Extensions.CodeCoverage` package added in
+the setup step; add it to every test project you want coverage for.
 Coverlet has an MTP package as well (`coverlet.MTP`, enabled with `--coverlet`). Use coverage to find
 **untested behaviour**, not as a target to hit: a coverage gate encourages assertion-free tests.
 
@@ -1051,6 +1067,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
+      # --coverage needs Microsoft.Testing.Extensions.CodeCoverage in each test project (see setup)
       - run: dotnet test --no-build -c Release --coverage --coverage-output-format cobertura
 ```
 
@@ -1115,7 +1132,8 @@ a document. See [Spec-Driven Development](/docs/artificial-intelligence/ai-agent
 - [ ] Each cycle has one failing test, the simplest code to pass, then a refactor.
 - [ ] Tests describe behaviour and are named consistently (`MethodName_Scenario_ExpectedBehavior` or sentences).
 - [ ] The domain model has no dependency on the clock, the database or a logger.
-- [ ] Time comes from `TimeProvider` (or is passed in as a value); randomness and IDs are controllable.
+- [ ] The handler reads `TimeProvider` and passes the time in as a value; randomness and IDs are
+  controllable.
 - [ ] Doubles are used only at ports I own; stateful collaborators use hand-written fakes.
 - [ ] Boundary values are covered (just below, on, and above every threshold).
 - [ ] At least one acceptance test per feature runs through `WebApplicationFactory`.
