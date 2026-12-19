@@ -14,7 +14,7 @@ keywords:
   - CloudFront
   - Terraform
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -61,3 +61,10 @@ flowchart LR
   default that points at the wrong environment.
 - **Least privilege everywhere.** Use short-lived credentials (OIDC, IAM roles), never long-lived
   access keys in CI.
+
+## References
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
+- [Overview of Amazon Web Services (whitepaper)](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html)
+- [Choosing an AWS container service](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-container-service.html)
+- [Security best practices in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html)

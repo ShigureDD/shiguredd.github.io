@@ -116,3 +116,12 @@ connections) next to the k6 output.
   controlled rate protects the backend better than scaling alone.
 - **Follow AWS's testing policies** and test against UAT or a dedicated environment, never
   unannounced against shared production.
+
+## References
+
+- [k6 ramping-arrival-rate executor](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/ramping-arrival-rate/)
+- [k6 thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/)
+- [k6 dropped iterations](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/)
+- [AWS CLI reference: aws ecs run-task](https://docs.aws.amazon.com/cli/latest/reference/ecs/run-task.html)
+- [AWS penetration testing policy](https://aws.amazon.com/security/penetration-testing/)
+- [Amazon EC2 testing policy](https://aws.amazon.com/ec2/testing/)

@@ -98,3 +98,15 @@ flowchart LR
 - [ ] 驗證／OTP 端點已設定速率限制規則
 - [ ] ALB 僅可透過 CloudFront 存取
 - [ ] 全站 HTTPS（CloudFront 使用的 ACM 憑證同樣位於 `us-east-1`）
+
+## 參考資料
+
+- [限制存取 Amazon S3 來源（Origin Access Control）](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+- [限制存取 Application Load Balancer](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/restrict-access-to-load-balancer.html)
+- [以 CloudFront VPC Origins 限制存取](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html)
+- [CloudFront 邊緣伺服器位置與 IP 範圍](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/LocationsOfEdgeServers.html)
+- [以快取政策控制快取鍵](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-the-cache-key.html)
+- [CloudFront 使用 SSL/TLS 憑證的要求](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html)
+- [CloudFront 固定費率定價方案](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html)
+- [AWS WAF 託管規則群組清單](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-list.html)
+- [AWS WAF 速率型規則陳述式](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html)

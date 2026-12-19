@@ -123,3 +123,14 @@ export class DatabaseService implements OnApplicationShutdown {
 - [ ] App handles `SIGTERM`: stops accepting, drains, closes pools, exits
 - [ ] Grace period / `stopTimeout` > sleep + drain
 - [ ] Verified with a load test running **during** a deploy (target: 0 errors)
+
+## References
+
+- [Kubernetes container lifecycle hooks (preStop)](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+- [Kubernetes Pod lifecycle and termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+- [Kubernetes Deployments (rolling update strategy)](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [NestJS lifecycle events and shutdown hooks](https://docs.nestjs.com/fundamentals/lifecycle-events)
+- [Amazon ECS task definition parameters (stopTimeout, health checks)](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html)
+- [Amazon ECS deployment circuit breaker](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
+- [Amazon ECS blue/green deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
+- [Edit target group attributes for an Application Load Balancer (deregistration delay)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)
