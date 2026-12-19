@@ -79,10 +79,10 @@ Azure operated by 21Vianet). The token authority changes with the cloud too, so 
 
 ```mermaid
 sequenceDiagram
-    participant App as "Job on App Service (East Asia)"
-    participant MI as "Managed identity endpoint"
-    participant Entra as "Microsoft Entra ID"
-    participant Graph as "Microsoft Graph"
+    participant App as Job on App Service in East Asia
+    participant MI as Managed identity endpoint
+    participant Entra as Microsoft Entra ID
+    participant Graph as Microsoft Graph
     App->>MI: Request token for https://graph.microsoft.com/.default
     MI->>Entra: Get token for the app's service principal
     Entra-->>MI: Access token with roles (application permissions)

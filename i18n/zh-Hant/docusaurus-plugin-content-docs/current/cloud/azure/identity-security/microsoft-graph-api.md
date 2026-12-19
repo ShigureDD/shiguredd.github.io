@@ -75,10 +75,10 @@ Azure operated by 21Vianet）。Token authority 也會隨雲端而改變，所�
 
 ```mermaid
 sequenceDiagram
-    participant App as "App Service 上的工作 (East Asia)"
-    participant MI as "Managed identity 端點"
-    participant Entra as "Microsoft Entra ID"
-    participant Graph as "Microsoft Graph"
+    participant App as 位於 East Asia 的 App Service 工作
+    participant MI as Managed identity 端點
+    participant Entra as Microsoft Entra ID
+    participant Graph as Microsoft Graph
     App->>MI: 為 https://graph.microsoft.com/.default 請求 token
     MI->>Entra: 為應用程式的 service principal 取得 token
     Entra-->>MI: 含 roles（應用程式權限）的存取 token

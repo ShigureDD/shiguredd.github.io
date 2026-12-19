@@ -305,6 +305,7 @@ resource "azurerm_linux_web_app" "web" {
       client_id                  = azuread_application_registration.web.client_id
       tenant_auth_endpoint       = "https://login.microsoftonline.com/${data.azuread_client_config.current.tenant_id}/v2.0/"
       client_secret_setting_name = "OVERRIDE_USE_MI_FIC_ASSERTION_CLIENTID"
+      allowed_audiences          = ["api://${azuread_application_registration.web.client_id}"]
       login_parameters = {
         scope = "openid profile email offline_access"
       }
@@ -327,6 +328,12 @@ resource "azuread_application_redirect_uris" "web" {
   ]
 }
 
+# 與上方 allowed_audiences 對應的 Application ID URI
+resource "azuread_application_identifier_uri" "web" {
+  application_id = azuread_application_registration.web.id
+  identifier_uri = "api://${azuread_application_registration.web.client_id}"
+}
+
 resource "azuread_service_principal" "web" {
   client_id                    = azuread_application_registration.web.client_id
   app_role_assignment_required = true
@@ -337,7 +344,7 @@ resource "azuread_service_principal" "web" {
 
 - `azuread_application_redirect_uris` 配合 `azuread_application_registration` 使用，不能配合 `azuread_application`。
 - `client_secret_setting_name` 必須指向 `app_settings` 中存在的設定。
-- 在 azurerm 5.16 中，`active_directory_v2` 的 `allowed_audiences` 參數在文件中標示為唯讀。請在入口網站或以 `az webapp auth microsoft update --allowed-token-audiences` 設定額外的對象。
+- 在 azurerm 5.16 中，`active_directory_v2` 的 `allowed_audiences` 是選用參數。當用戶端以 Application ID URI 索取權杖時便應設定，並在 registration 上公開該 URI（此處使用 `azuread_application_identifier_uri`）。如果你在 Terraform 以外更改對象，例如使用 `az webapp auth microsoft update --allowed-token-audiences`，下一次 `terraform plan` 會顯示漂移。
 - 部署位置需要重複設定同盟憑證和 redirect URI；更好的做法是為該位置建立獨立的 registration。
 
 提供者設定的 CLI 對應做法（僅供說明，需要 `authV2` 延伸模組）：

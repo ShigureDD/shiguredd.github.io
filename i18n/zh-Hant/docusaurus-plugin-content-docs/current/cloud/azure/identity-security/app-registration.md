@@ -284,9 +284,10 @@ resource "time_rotating" "legacy" {
 }
 
 resource "azuread_application_password" "legacy" {
-  application_id    = azuread_application.api.id
-  display_name      = "legacy-client"
-  end_date_relative = "2880h" # 120 days, overlaps the 90-day rotation
+  application_id = azuread_application.api.id
+  display_name   = "legacy-client"
+  # end_date_relative is deprecated in azuread 3.x; derive end_date with timeadd()
+  end_date = timeadd(time_rotating.legacy.id, "2880h") # 120 days, overlaps the 90-day rotation
 
   rotate_when_changed = {
     rotation = time_rotating.legacy.id

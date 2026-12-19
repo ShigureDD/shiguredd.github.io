@@ -149,7 +149,7 @@ The default callback path is `/signin-oidc`. The tutorial registers `https://loc
 }
 ```
 
-On Linux App Service, TLS ends at the front end, so Kestrel sees `http`. Without forwarded headers, the app builds `http://contoso-web.azurewebsites.net/signin-oidc`, which does not match the registered `https` URI, and `UseHttpsRedirection` can loop. The ASP.NET Core proxy doc says to enable forwarded headers by setting `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` in non-IIS hosts. That switch does not restrict which proxies are trusted. If you configure `ForwardedHeadersOptions` yourself, note that App Service has no universal proxy IP range for `KnownProxies`; read the peer address from `HttpContext.Connection.RemoteIpAddress` instead of guessing.
+On Linux App Service, TLS ends at the front end, so Kestrel sees `http`. Without forwarded headers, the app builds `http://contoso-web.azurewebsites.net/signin-oidc`, which does not match the registered `https` URI, and `UseHttpsRedirection` can loop. The ASP.NET Core proxy doc says to enable forwarded headers by setting `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` in non-IIS hosts. That switch does not restrict which proxies are trusted. By default `ForwardedHeadersOptions` trusts only loopback addresses, so configuring it without a matching `KnownProxies` entry does not fix the scheme on App Service. If you configure `ForwardedHeadersOptions` yourself, note that App Service has no universal proxy IP range for `KnownProxies`; read the peer address from `HttpContext.Connection.RemoteIpAddress` instead of guessing.
 
 ```csharp title="Program.cs (illustrative)"
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -164,7 +164,14 @@ builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    // Add exact KnownProxies entries after you confirm the peer address.
+    // By default only loopback is trusted (KnownNetworks 127.0.0.0/8, KnownProxies ::1),
+    // so on App Service this block alone usually leaves the scheme as http.
+    // Option 1 (simplest): drop this block and set the app setting
+    //   ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    // Option 2: add the exact peer address you saw in HttpContext.Connection.RemoteIpAddress:
+    // options.KnownProxies.Add(System.Net.IPAddress.Parse("<peer-ip>"));
+    // Clearing KnownNetworks and KnownProxies trusts any caller's X-Forwarded-* headers;
+    // do that only when network access already restricts who can reach the app.
 });
 
 var app = builder.Build();

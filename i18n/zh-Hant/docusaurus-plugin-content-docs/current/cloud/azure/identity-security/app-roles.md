@@ -56,18 +56,23 @@ API 只需在已驗證的 token 中檢查一個字串：不用查資料庫，也
 
 ```mermaid
 sequenceDiagram
-    participant U as "使用者"
-    participant W as "Web 應用程式 (East Asia)"
-    participant E as "Microsoft Entra ID"
-    participant A as "contoso-api"
+    participant U as 使用者
+    participant W as 位於 East Asia 的 Web 應用程式
+    participant E as Microsoft Entra ID
+    participant A as contoso-api
     U->>W: 登入
-    W->>E: 授權碼請求 (scope api://contoso-api/Orders.Access)
+    W->>E: 授權碼請求，scope api://11111111-1111-1111-1111-111111111111/Orders.Access
     E->>E: 檢查指派與同意
     E-->>W: 含 scp 與 roles 的存取 token
     W->>A: GET /orders (Bearer token)
     A->>A: 驗證簽章、iss、aud，再檢查 roles
     A-->>W: 200 或 403
 ```
+
+本頁範例中，`11111111-1111-1111-1111-111111111111` 代表 API 的應用程式（用戶端）ID。Application ID URI
+採用建議的 `api://<client-id>` 格式，與 [應用程式註冊](/docs/cloud/azure/identity-security/app-registration)
+一頁一致；`Orders.Access` 則是 API 公開的委派 scope（在第 8 節的 Terraform 中定義）。Web 應用程式請求
+這個 scope；無論請求哪個 scope，`roles` claim 都來自使用者的 app role 指派。
 
 ## 1. 在應用程式註冊上定義角色
 
@@ -155,7 +160,7 @@ az rest --method POST \
   --uri "https://graph.microsoft.com/v1.0/servicePrincipals/00000000-0000-0000-0000-000000000000/appRoleAssignedTo" \
   --headers "Content-Type=application/json" \
   --body '{
-    "principalId": "11111111-1111-1111-1111-111111111111",
+    "principalId": "77777777-7777-7777-7777-777777777777",
     "resourceId": "00000000-0000-0000-0000-000000000000",
     "appRoleId": "33333333-3333-3333-3333-333333333333"
   }'
@@ -310,18 +315,23 @@ const cca = new ConfidentialClientApplication({
 });
 
 const result = await cca.acquireTokenByClientCredential({
-  scopes: ["api://contoso-api/.default"],
+  scopes: ["api://11111111-1111-1111-1111-111111111111/.default"],
 });
 // result.accessToken 帶有 roles: ["Orders.Sync.All"]
 ```
 
 使用 managed identity 與 `@azure/identity` 時，相同的呼叫是
-`new DefaultAzureCredential().getToken("api://contoso-api/.default")`。
+`new DefaultAzureCredential().getToken("api://11111111-1111-1111-1111-111111111111/.default")`。
 
 ## 8. 以 Terraform 逐步設定
 
-僅供示意，hashicorp/azuread `~> 3.10`。角色 ID 是預留值：真正的 ID 只產生一次
-（`[guid]::NewGuid()`），之後永不更改。
+僅供示意，hashicorp/azuread `~> 3.10`。角色與 scope 的 ID 是預留值：真正的 ID 只產生一次
+（`[guid]::NewGuid()`），之後永不更改。Application ID URI 以獨立的 `azuread_application_identifier_uri`
+資源設為 `api://<client-id>`，因為用戶端 ID 要在應用程式建立後才存在。
+
+像 `api://contoso-api` 這類易記的 URI 不含已驗證網域、租用戶 ID 或應用程式 ID，預設的 identifier URI
+原則通常會拒絕。它之所以被接受，只是因為設定了 `requested_access_token_version = 2` 的應用程式預設豁免
+這項檢查。建議使用 `api://<client-id>`（或已驗證網域），URI 就不必依賴這項豁免。
 
 ```hcl
 terraform {
@@ -336,10 +346,20 @@ terraform {
 resource "azuread_application" "api" {
   display_name     = "contoso-api"
   sign_in_audience = "AzureADMyOrg"
-  identifier_uris  = ["api://contoso-api"]
 
   api {
     requested_access_token_version = 2
+
+    oauth2_permission_scope {
+      id                         = "66666666-6666-6666-6666-666666666666"
+      value                      = "Orders.Access"
+      type                       = "User"
+      admin_consent_display_name = "Access orders"
+      admin_consent_description  = "Allows the app to call contoso-api on behalf of the signed-in user."
+      user_consent_display_name  = "Access your orders"
+      user_consent_description   = "Allows the app to call contoso-api for you."
+      enabled                    = true
+    }
   }
 
   app_role {
@@ -359,6 +379,16 @@ resource "azuread_application" "api" {
     id                   = "33333333-3333-3333-3333-333333333333"
     value                = "Orders.Sync.All"
   }
+
+  lifecycle {
+    ignore_changes = [identifier_uris]
+  }
+}
+
+# api://<client-id> 需要用戶端 ID，所以用獨立資源設定
+resource "azuread_application_identifier_uri" "api" {
+  application_id = azuread_application.api.id
+  identifier_uri = "api://${azuread_application.api.client_id}"
 }
 
 resource "azuread_service_principal" "api" {
@@ -391,7 +421,7 @@ resource "azuread_app_role_assignment" "backoffice_reader" {
 
 # 用戶端應用程式或 managed identity（這就是應用程式權限的管理員同意）
 data "azuread_service_principal" "sync_worker" {
-  object_id = "11111111-1111-1111-1111-111111111111"
+  object_id = "77777777-7777-7777-7777-777777777777"
 }
 
 resource "azuread_app_role_assignment" "sync_worker" {
@@ -482,4 +512,6 @@ App roles 本身免費。將角色指派給**群組**，受惠的使用者需要
 - [Microsoft Entra service limits and restrictions](https://learn.microsoft.com/en-us/entra/identity/users/directory-service-limits-restrictions)
 - [Terraform: azuread_app_role_assignment](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/app_role_assignment)
 - [Terraform: azuread_application](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application)
+- [Terraform: azuread_application_identifier_uri](https://registry.terraform.io/providers/hashicorp/azuread/latest/docs/resources/application_identifier_uri)
+- [Restrictions on identifier URIs of Microsoft Entra applications](https://learn.microsoft.com/en-us/entra/identity-platform/identifier-uri-restrictions)
 - [jose (GitHub)](https://github.com/panva/jose)
