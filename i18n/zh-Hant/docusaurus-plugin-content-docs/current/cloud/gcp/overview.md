@@ -85,3 +85,11 @@ flowchart TD
 | [GA4 資料模型](./ga4/ga4-data-model.md) | 帳戶／資源／資料串流階層、事件類型、參數、使用者屬性、重要事件、配額限制與資料保留期限 |
 | [gtag.js 與 GTM 設定](./ga4/ga4-gtag-gtm-setup.md) | `gtag.js` 程式碼片段、GTM Google 代碼、Consent Mode v2、`DebugView`、SPA 頁面瀏覽及 Docusaurus `plugin-google-gtag` |
 | [GA4 BigQuery 匯出](./ga4/ga4-bigquery-export.md) | 每日匯出與串流匯出、`events_YYYYMMDD` / `events_intraday_` 資料表、`UNNEST(event_params)` SQL 範例與匯出限制 |
+
+## 參考資料
+
+- [Resource hierarchy](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy)
+- [IAM overview](https://cloud.google.com/iam/docs/overview)
+- [Deny policies](https://cloud.google.com/iam/docs/deny-overview)
+- [Cloud locations](https://cloud.google.com/about/locations)
+- [Compare AWS and Azure services to Google Cloud](https://cloud.google.com/docs/get-started/aws-azure-gcp-service-comparison)

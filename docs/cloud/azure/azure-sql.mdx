@@ -126,11 +126,11 @@ EXEC sp_addrolemember N'db_owner', N'jobuser'
 /****** create login in agent_DB ******/
 EXEC jobs.sp_add_job @job_name ='job_name_1', @description ='description 1'
 
-EXEC jobs.sp_add_jobstep @job_name = 'jobstep 1', @command = 'Select 1', @step_name ='[Pre Processing]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
+EXEC jobs.sp_add_jobstep @job_name = 'job_name_1', @command = 'Select 1', @step_name ='[Pre Processing]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
 
-EXEC jobs.sp_add_jobstep @job_name = 'jobstep 2', @command = 'Select 1', @step_name ='[step_name_2]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
+EXEC jobs.sp_add_jobstep @job_name = 'job_name_1', @command = 'Select 1', @step_name ='[step_name_2]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
 
-EXEC jobs.sp_add_jobstep @job_name = 'jobstep 3', @command = 'Select 1', @step_name ='[last_step]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
+EXEC jobs.sp_add_jobstep @job_name = 'job_name_1', @command = 'Select 1', @step_name ='[last_step]', @credential_name = 'JobExecution', @target_group_name= 'target_group'
 
 
 --verify
@@ -411,3 +411,12 @@ PRINT @info;
 SET @info = JSON_MODIFY(@info, 'append $.skills', 'Azure');
 PRINT @info;
 ```
+
+## References
+
+- [What is Azure SQL Database?](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview)
+- [Serverless compute tier for Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview)
+- [Elastic jobs in Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview)
+- [Create and manage elastic jobs by using T-SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-tsql-create-manage)
+- [JSON data type](https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type)
+- [JSON_MODIFY (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/functions/json-modify-transact-sql)
