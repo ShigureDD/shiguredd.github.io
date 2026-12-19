@@ -686,7 +686,9 @@ mapping lives in `Ordering.Infrastructure`.
 recommended way to map value objects. The
 [complex types documentation](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types)
 says owned entity types are still entity types with hidden keys and reference semantics, and
-encourages moving value objects to complex types.
+encourages moving value objects to complex types. Struct examples appear in the EF Core 8 release
+notes, while the complex types guide lists struct support under EF Core 10, so check the behaviour on
+the EF Core version you use.
 
 | Need | Complex type (`ComplexProperty`) | Owned type (`OwnsOne` / `OwnsMany`) |
 | --- | --- | --- |

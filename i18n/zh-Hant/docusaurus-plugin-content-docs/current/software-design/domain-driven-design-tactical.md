@@ -684,7 +684,8 @@ EF Core 可以對應一個封裝良好的模型，而不需要在領域中加入
 [EF Core 8](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/whatsnew) 引入，現在是對應值物件的建議方式。
 [複雜型別官方說明](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types)
 指出，Owned type（擁有型別）仍然是實體型別，帶有隱藏的鍵和參照語義，並
-鼓勵把值物件改為複雜型別。
+鼓勵把值物件改為複雜型別。EF Core 8 的版本說明已有 struct 範例，但複雜型別指南把 struct
+支援列在 EF Core 10 之下，所以請在你使用的 EF Core 版本上確認實際行為。
 
 | 需要 | 複雜型別（`ComplexProperty`） | 擁有型別（`OwnsOne` / `OwnsMany`） |
 | --- | --- | --- |
