@@ -107,6 +107,14 @@
     "message": "Azure",
     "description": "The generated-index page title for category 'Azure' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Networking": {
+    "message": "網絡",
+    "description": "The label for category 'Networking' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Networking.link.generated-index.description": {
+    "message": "虛擬網絡、站對站 VPN、中樞輻射 (hub and spoke) 轉送與 Azure Bastion。",
+    "description": "The generated-index page description for category 'Networking' in sidebar 'docs'"
+  },
   "sidebar.docs.category.AWS": {
     "message": "AWS",
     "description": "The label for category 'AWS' in sidebar 'docs'"
