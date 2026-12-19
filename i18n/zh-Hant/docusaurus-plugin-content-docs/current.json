@@ -127,6 +127,22 @@
     "message": "EKS、ECS 與 EC2：選擇容器平台與實現零停機部署。",
     "description": "The generated-index page description for category 'Compute & Containers' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Containers (EKS)": {
+    "message": "容器 (EKS)",
+    "description": "The label for category 'Containers (EKS)' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Containers (EKS).link.generated-index.description": {
+    "message": "Amazon EKS 上的 Pod、Helm，以及以 Amazon ECR 作為容器映像與 Helm chart 的 OCI registry。",
+    "description": "The generated-index page description for category 'Containers (EKS)' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Containers (AKS)": {
+    "message": "容器 (AKS)",
+    "description": "The label for category 'Containers (AKS)' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Containers (AKS).link.generated-index.description": {
+    "message": "Azure Kubernetes Service 上的 Pod、Helm，以及以 Azure Container Registry 作為容器映像與 Helm chart 的 OCI registry。",
+    "description": "The generated-index page description for category 'Containers (AKS)' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Serverless": {
     "message": "無伺服器架構",
     "description": "The label for category 'Serverless' in sidebar 'docs'"

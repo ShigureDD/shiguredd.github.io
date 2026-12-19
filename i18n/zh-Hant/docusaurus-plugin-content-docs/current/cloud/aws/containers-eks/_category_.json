@@ -1,0 +1,8 @@
+{
+  "label": "Containers (EKS)",
+  "position": 10,
+  "link": {
+    "type": "generated-index",
+    "description": "Amazon EKS 上的 Pod、Helm，以及以 Amazon ECR 作為容器映像與 Helm chart 的 OCI registry。"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "label": "Containers (EKS)",
+  "position": 10,
+  "link": {
+    "type": "generated-index",
+    "description": "Pods, Helm and Amazon ECR as the OCI registry for images and Helm charts on Amazon EKS."
+  }
+}
