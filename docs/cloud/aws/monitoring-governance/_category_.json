@@ -1,0 +1,8 @@
+{
+  "label": "Monitoring & Governance",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "CloudWatch, CloudTrail, AWS Config and Audit Manager for observability, audit trails and compliance evidence."
+  }
+}
