@@ -171,6 +171,14 @@
     "message": "Google Cloud 筆記：平台概覽及 Google Analytics 4 (GA4) 與 BigQuery 匯出。",
     "description": "The generated-index page description for category 'GCP' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Identity & Security": {
+    "message": "身分與安全",
+    "description": "The label for category 'Identity & Security' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Identity & Security.link.generated-index.description": {
+    "message": "Azure 上的 App Service 驗證、app registration、app role、redirect URI、Microsoft Graph 與 Zero Trust。",
+    "description": "The generated-index page description for category 'Identity & Security' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Google Analytics 4 (GA4)": {
     "message": "Google Analytics 4 (GA4)",
     "description": "The label for category 'Google Analytics 4 (GA4)' in sidebar 'docs'"
