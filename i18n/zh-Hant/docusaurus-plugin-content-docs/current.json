@@ -151,6 +151,14 @@
     "message": "Azure Kubernetes Service 上的 Pod、Helm，以及以 Azure Container Registry 作為容器映像與 Helm chart 的 OCI registry。",
     "description": "The generated-index page description for category 'Containers (AKS)' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Foundations & Resilience": {
+    "message": "基礎與韌性",
+    "description": "The label for category 'Foundations & Resilience' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Foundations & Resilience.link.generated-index.description": {
+    "message": "資源群組與 Azure 資源階層，以及用來建立韌性工作負載的區域與可用性區域。",
+    "description": "The generated-index page description for category 'Foundations & Resilience' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Serverless": {
     "message": "無伺服器架構",
     "description": "The label for category 'Serverless' in sidebar 'docs'"
