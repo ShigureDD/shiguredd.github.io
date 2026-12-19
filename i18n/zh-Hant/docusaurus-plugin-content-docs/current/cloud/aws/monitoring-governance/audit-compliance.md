@@ -160,8 +160,8 @@ Cross-Region aggregation 會把 finding 彙總到 home Region。
 
 :::warning
 
-AWS Audit Manager 處於維護模式。由 2026 年 4 月 30 日起，它不再接受新客戶。現有客戶可以在目前的帳戶及區域繼續使用，但不能加入新的區域、帳戶或
-organization，而且 AWS 不打算推出新功能、框架或區域。
+AWS Audit Manager 處於維護模式。由 2026 年 4 月 30 日起，它不再接受新客戶。現有客戶可以在目前的帳戶及區域繼續使用，但不能加入新的區域或新的
+organization（如果是由 organization 的管理帳戶設定，仍可把該 organization 內的帳戶加入評估），而且 AWS 不打算推出新功能、框架或區域。
 
 :::
 

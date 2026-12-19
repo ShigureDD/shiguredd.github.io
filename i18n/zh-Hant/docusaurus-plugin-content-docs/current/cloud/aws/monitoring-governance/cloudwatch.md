@@ -186,7 +186,7 @@ Infrequent Access class 已改名為 **Essentials**。API 同時接受 `INFREQUE
 | 匯出到 S3、KMS 加密、data protection 遮蔽 | 支援 | 支援 |
 | 之後更改 class | 不可以，class 在建立時固定 | 不可以 |
 
-另外還有 **Delivery** class，用於轉送到 S3 或 Firehose 的 vended log，保留期固定且短。經驗法則：只偶爾查詢的審計及除錯日誌用
+另外還有 **Delivery** class，只適用於轉送到 S3 或 Firehose 的 AWS Lambda 日誌，保留期固定為 2 天。經驗法則：只偶爾查詢的審計及除錯日誌用
 Essentials；任何需要驅動 metric filter、subscription 或 alarm 的日誌用 Standard。
 
 ### Subscription filter
