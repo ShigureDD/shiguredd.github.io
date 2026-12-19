@@ -98,7 +98,8 @@ order.Status = 2;
 order.Total = order.Items.Sum(i => i.Price * i.Qty) * 0.9m;
 _orderRepository.Update(order);
 
-// After: the code reads like the glossary.
+// After: the code reads like the glossary. (Simplified sketch: the tactical page reaches
+// Order.Place through OrderPlacementService.)
 order.ApplyDiscount(discountCode);
 order.Place(placedAt: clock.GetUtcNow()); // the handler reads the clock; the domain does not
 await orders.SaveChangesAsync(ct);
