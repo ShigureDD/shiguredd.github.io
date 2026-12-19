@@ -1,5 +1,8 @@
 ---
 sidebar_position: 3
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 # Create a Blog Post
@@ -32,3 +35,8 @@ Feel free to play around and edit this post as much as you like.
 ```
 
 A new blog post is now available at [http://localhost:3000/blog/greetings](http://localhost:3000/blog/greetings).
+
+## References
+
+- [Docusaurus: Blog](https://docusaurus.io/docs/blog)
+- [Docusaurus: plugin-content-blog](https://docusaurus.io/docs/api/plugins/@docusaurus/plugin-content-blog)
