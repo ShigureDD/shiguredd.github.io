@@ -1,5 +1,8 @@
 ---
 sidebar_position: 1
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
 ---
 
 # Manage Docs Versions
@@ -53,3 +56,9 @@ It is possible to edit versioned docs in their respective folder:
 
 - `versioned_docs/version-1.0/hello.md` updates `http://localhost:3000/docs/hello`
 - `docs/hello.md` updates `http://localhost:3000/docs/next/hello`
+
+## References
+
+- [Docusaurus: Versioning](https://docusaurus.io/docs/versioning)
+- [Docusaurus: Theme configuration](https://docusaurus.io/docs/api/themes/configuration)
+- [Docusaurus: CLI](https://docusaurus.io/docs/cli)

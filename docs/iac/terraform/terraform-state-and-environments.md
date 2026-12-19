@@ -189,3 +189,15 @@ terraform plan -detailed-exitcode -refresh-only
 
 Run it on a schedule in CI and alert on exit code 2. Then either bring the change into code or
 apply to put things back.
+
+## References
+
+- [Backend type: s3](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [State: workspaces](https://developer.hashicorp.com/terraform/language/state/workspaces)
+- [The terraform_remote_state data source](https://developer.hashicorp.com/terraform/language/state/remote-state-data)
+- [Refactor modules (moved blocks)](https://developer.hashicorp.com/terraform/language/modules/develop/refactoring)
+- [import block reference](https://developer.hashicorp.com/terraform/language/block/import)
+- [Generating configuration for imported resources](https://developer.hashicorp.com/terraform/language/import/generating-configuration)
+- [removed block reference](https://developer.hashicorp.com/terraform/language/block/removed)
+- [lifecycle meta-argument reference](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle)
+- [terraform plan command reference](https://developer.hashicorp.com/terraform/cli/commands/plan)

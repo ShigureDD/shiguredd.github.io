@@ -1,0 +1,164 @@
+---
+sidebar_position: 4
+last_update:
+  date: 2026/12/17 GMT+8
+  author: ShigureDD
+---
+
+# Markdown 功能
+
+Docusaurus 支援 **[Markdown](https://daringfireball.net/projects/markdown/syntax)** 以及一些**額外功能**。
+
+## Front Matter
+
+Markdown 文件頂部的中繼資料稱為 [Front Matter](https://jekyllrb.com/docs/front-matter/)：
+
+```text title="my-doc.md"
+// highlight-start
+---
+id: my-doc-id
+title: My document title
+description: My document description
+slug: /my-custom-url
+---
+// highlight-end
+
+## Markdown heading
+
+Markdown text with [links](./hello.md)
+```
+
+## 連結
+
+支援一般的 Markdown 連結，可使用 URL 路徑或相對檔案路徑。
+
+```md
+Let's see how to [Create a page](/create-a-page).
+```
+
+```md
+Let's see how to [Create a page](./create-a-page.md).
+```
+
+**結果**：看看如何[建立頁面](./create-a-page.md)。
+
+## 圖片
+
+支援一般的 Markdown 圖片。
+
+你可以使用絕對路徑引用 static 目錄中的圖片（`static/img/docusaurus.png`）：
+
+```md
+![Docusaurus logo](/img/docusaurus.png)
+```
+
+![Docusaurus logo](/img/docusaurus.png)
+
+你亦可以使用相對於目前檔案的路徑引用圖片。這特別適合將圖片放在使用它們的 Markdown 檔案旁邊：
+
+```md
+![Docusaurus logo](./img/docusaurus.png)
+```
+
+## 程式碼區塊
+
+支援帶語法突顯的 Markdown 程式碼區塊。
+
+````md
+```jsx title="src/components/HelloDocusaurus.js"
+function HelloDocusaurus() {
+  return <h1>Hello, Docusaurus!</h1>;
+}
+```
+````
+
+```jsx title="src/components/HelloDocusaurus.js"
+function HelloDocusaurus() {
+  return <h1>Hello, Docusaurus!</h1>;
+}
+```
+
+## 提示框
+
+Docusaurus 有一種特殊語法用於建立提示框（admonition）和標註：
+
+```md
+:::tip My tip
+
+Use this awesome feature option
+
+:::
+
+:::danger Take care
+
+This action is dangerous
+
+:::
+```
+
+:::tip 我的提示
+
+使用這個很棒的功能選項
+
+:::
+
+:::danger 小心
+
+這個操作有危險
+
+:::
+
+## MDX 與 React 元件
+
+[MDX](https://mdxjs.com/) 可以令你的文件更具**互動性**，並允許**在 Markdown 中使用任何 React 元件**：
+
+```jsx
+export const Highlight = ({children, color}) => (
+  <span
+    style={{
+      backgroundColor: color,
+      borderRadius: '20px',
+      color: '#fff',
+      padding: '10px',
+      cursor: 'pointer',
+    }}
+    onClick={() => {
+      alert(`You clicked the color ${color} with label ${children}`)
+    }}>
+    {children}
+  </span>
+);
+
+This is <Highlight color="#25c2a0">Docusaurus green</Highlight> !
+
+This is <Highlight color="#1877F2">Facebook blue</Highlight> !
+```
+
+export const Highlight = ({children, color}) => (
+  <span
+    style={{
+      backgroundColor: color,
+      borderRadius: '20px',
+      color: '#fff',
+      padding: '10px',
+      cursor: 'pointer',
+    }}
+    onClick={() => {
+      alert(`You clicked the color ${color} with label ${children}`);
+    }}>
+    {children}
+  </span>
+);
+
+這是 <Highlight color="#25c2a0">Docusaurus 綠</Highlight>！
+
+這是 <Highlight color="#1877F2">Facebook 藍</Highlight>！
+
+## 參考資料
+
+- [Docusaurus: Markdown Features](https://docusaurus.io/docs/markdown-features)
+- [Docusaurus: Markdown links](https://docusaurus.io/docs/markdown-features/links)
+- [Docusaurus: Assets](https://docusaurus.io/docs/markdown-features/assets)
+- [Docusaurus: Code blocks](https://docusaurus.io/docs/markdown-features/code-blocks)
+- [Docusaurus: Admonitions](https://docusaurus.io/docs/markdown-features/admonitions)
+- [Docusaurus: MDX and React](https://docusaurus.io/docs/markdown-features/react)

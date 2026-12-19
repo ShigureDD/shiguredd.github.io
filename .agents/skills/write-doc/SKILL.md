@@ -74,6 +74,26 @@ Save it as UTF-8 **without a BOM**. In Windows PowerShell 5.1, `Set-Content -Enc
 - Plain, direct English. Short sentences. Code blocks need a language (`bash`, `ts`, `hcl`, `yaml`, `json`, `powershell`, `docker`, `toml`).
 - Link related notes with relative paths, for example `[EKS vs ECS](../compute/eks-vs-ecs.md)`.
 
-## 7. Finish
+## 7. References
+
+- End every doc with `## References`: a bullet list of `[Title](https://official-url)` links that back
+  the facts on the page (official docs, release notes, changelogs, RFCs).
+- At least 2 links. No search-engine redirect URLs; resolve them to the real page.
+- If a fact could not be verified, say so in the text instead of citing a weak source.
+
+## 8. zh-Hant mirror
+
+- Copy the English file to the same relative path under `i18n/zh-Hant/docusaurus-plugin-content-docs/current/`
+  (blog: `i18n/zh-Hant/docusaurus-plugin-content-blog/`).
+- Translate prose, headings, `description` and table text into Traditional Chinese (Hong Kong usage).
+  Keep code blocks, commands, identifiers, URLs, numbers and front matter keys unchanged.
+- Keep the same heading structure so anchors and cross-links still resolve; if a translated heading
+  is linked to, add an explicit `{#english-anchor}` heading ID to keep the English anchor.
+- Rename `## References` to `## 參考資料` but keep the same links.
+- New sidebar category: add `sidebar.docs.category.<Label>`, `.link.generated-index.title` and
+  `.link.generated-index.description` keys to `current.json`.
+- The zh-Hant build (`build/zh-Hant`) must succeed with no new broken links or anchors.
+
+## 9. Finish
 
 Run the `verify-site` skill: build, then check the page in Chrome.

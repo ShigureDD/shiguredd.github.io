@@ -203,3 +203,18 @@ pipeline then pauses after the plan until someone approves.
 - [ ] No secrets in `.tf` or `.tfvars` files. Read them from Secrets Manager or SSM at runtime.
 - [ ] Renames use `moved` blocks (see [State and environments](./terraform-state-and-environments.md)).
 - [ ] Provider and module versions are pinned, and `.terraform.lock.hcl` is committed.
+
+## References
+
+- [Tests (configuration language)](https://developer.hashicorp.com/terraform/language/tests)
+- [Tests: provider mocking](https://developer.hashicorp.com/terraform/language/tests/mocking)
+- [terraform test command reference](https://developer.hashicorp.com/terraform/cli/commands/test)
+- [TFLint](https://github.com/terraform-linters/tflint)
+- [tflint-ruleset-aws releases](https://github.com/terraform-linters/tflint-ruleset-aws/releases)
+- [Checkov](https://www.checkov.io/)
+- [Trivy](https://trivy.dev/)
+- [hashicorp/setup-terraform](https://github.com/hashicorp/setup-terraform)
+- [aws-actions/configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials)
+- [Configuring OpenID Connect in Amazon Web Services (GitHub Docs)](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+- [Control the concurrency of workflows and jobs (GitHub Docs)](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+- [Managing environments for deployment (GitHub Docs)](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
