@@ -160,7 +160,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0"
     }
   }
 }
@@ -275,7 +275,13 @@ resource "aws_ec2_instance_connect_endpoint" "this" {
 
 An IAM policy for engineers (illustrative, placeholder account and endpoint IDs). It allows Session
 Manager only on instances tagged `Environment = prod`, database port forwarding, ending only their
-own sessions, and SSH through the EICE to the app subnets for at most one hour:
+own sessions, and SSH through the EICE to the app subnets for at most one hour.
+
+`OpenTunnel` alone is enough when engineers bring their own key (the `ssh -i ... open-tunnel` example
+below). Running `aws ec2-instance-connect ssh` without `--private-key-file` instead pushes a temporary
+public key, which also needs `ec2-instance-connect:SendSSHPublicKey` (scoped with `ec2:osuser`) and
+`ec2:DescribeInstances`. The `EiceSendSshPublicKey` statement covers that; drop it if engineers always
+use their own keys.
 
 ```json
 {
@@ -317,6 +323,15 @@ own sessions, and SSH through the EICE to the app subnets for at most one hour:
       }
     },
     {
+      "Sid": "EiceSendSshPublicKey",
+      "Effect": "Allow",
+      "Action": "ec2-instance-connect:SendSSHPublicKey",
+      "Resource": "arn:aws:ec2:ap-east-1:111122223333:instance/*",
+      "Condition": {
+        "StringEquals": { "ec2:osuser": "ec2-user" }
+      }
+    },
+    {
       "Sid": "Describe",
       "Effect": "Allow",
       "Action": ["ec2:DescribeInstances", "ec2:DescribeInstanceConnectEndpoints"],
@@ -342,7 +357,8 @@ aws ssm start-session --region ap-east-1 \
   --parameters '{"host":["mydb.example.ap-east-1.rds.amazonaws.com"],"portNumber":["5432"],"localPortNumber":["5432"]}'
 # then: psql -h localhost -p 5432 -U app_user appdb
 
-# SSH through the EC2 Instance Connect Endpoint (CLI pushes a temporary key if EC2 Instance Connect is installed)
+# SSH through the EC2 Instance Connect Endpoint. Without --private-key-file the CLI pushes a temporary
+# key (needs SendSSHPublicKey and EC2 Instance Connect on the instance)
 aws ec2-instance-connect ssh --region ap-east-1 \
   --instance-id i-0123456789abcdef0 --os-user ec2-user --connection-type eice
 
@@ -459,6 +475,7 @@ Troubleshooting `start-session`:
 - [Security groups for EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/eice-security-groups.html)
 - [Grant permissions to use EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/permissions-for-ec2-instance-connect-endpoint.html)
 - [Connect to an instance using EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html)
+- [AWS CLI reference: ec2-instance-connect ssh](https://docs.aws.amazon.com/cli/latest/reference/ec2-instance-connect/ssh.html)
 - [AWS Systems Manager endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ssm.html)
 - [EC2 Instance Connect endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ec2-instance-connect.html)
 - [AWS Systems Manager pricing](https://aws.amazon.com/systems-manager/pricing/)

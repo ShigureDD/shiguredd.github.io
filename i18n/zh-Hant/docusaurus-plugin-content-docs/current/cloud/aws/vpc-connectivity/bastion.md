@@ -122,7 +122,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0"
     }
   }
 }
@@ -235,7 +235,9 @@ resource "aws_ec2_instance_connect_endpoint" "this" {
 }
 ```
 
-給工程師的 IAM policy（僅供說明，帳戶和 endpoint ID 為佔位符）。它只允許在標記了 `Environment = prod` 的執行個體上使用 Session Manager、允許數據庫 port forwarding、只能結束自己的 session，以及經 EICE SSH 到應用子網，每次最多一小時：
+給工程師的 IAM policy（僅供說明，帳戶和 endpoint ID 為佔位符）。它只允許在標記了 `Environment = prod` 的執行個體上使用 Session Manager、允許數據庫 port forwarding、只能結束自己的 session，以及經 EICE SSH 到應用子網，每次最多一小時。
+
+如果工程師自備 key（即下面 `ssh -i ... open-tunnel` 的例子），只需要 `OpenTunnel`。若執行 `aws ec2-instance-connect ssh` 時不加 `--private-key-file`，CLI 會推送一個臨時 public key，這樣還需要 `ec2-instance-connect:SendSSHPublicKey`（以 `ec2:osuser` 限制範圍）及 `ec2:DescribeInstances`。`EiceSendSshPublicKey` 這個 statement 就是為此而設；如果工程師一律用自己的 key，可以刪去。
 
 ```json
 {
@@ -277,6 +279,15 @@ resource "aws_ec2_instance_connect_endpoint" "this" {
       }
     },
     {
+      "Sid": "EiceSendSshPublicKey",
+      "Effect": "Allow",
+      "Action": "ec2-instance-connect:SendSSHPublicKey",
+      "Resource": "arn:aws:ec2:ap-east-1:111122223333:instance/*",
+      "Condition": {
+        "StringEquals": { "ec2:osuser": "ec2-user" }
+      }
+    },
+    {
       "Sid": "Describe",
       "Effect": "Allow",
       "Action": ["ec2:DescribeInstances", "ec2:DescribeInstanceConnectEndpoints"],
@@ -301,7 +312,8 @@ aws ssm start-session --region ap-east-1 \
   --parameters '{"host":["mydb.example.ap-east-1.rds.amazonaws.com"],"portNumber":["5432"],"localPortNumber":["5432"]}'
 # then: psql -h localhost -p 5432 -U app_user appdb
 
-# SSH through the EC2 Instance Connect Endpoint (CLI pushes a temporary key if EC2 Instance Connect is installed)
+# SSH through the EC2 Instance Connect Endpoint. Without --private-key-file the CLI pushes a temporary
+# key (needs SendSSHPublicKey and EC2 Instance Connect on the instance)
 aws ec2-instance-connect ssh --region ap-east-1 \
   --instance-id i-0123456789abcdef0 --os-user ec2-user --connection-type eice
 
@@ -403,6 +415,7 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 - [Security groups for EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/eice-security-groups.html)
 - [Grant permissions to use EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/permissions-for-ec2-instance-connect-endpoint.html)
 - [Connect to an instance using EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html)
+- [AWS CLI reference: ec2-instance-connect ssh](https://docs.aws.amazon.com/cli/latest/reference/ec2-instance-connect/ssh.html)
 - [AWS Systems Manager endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ssm.html)
 - [EC2 Instance Connect endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ec2-instance-connect.html)
 - [AWS Systems Manager pricing](https://aws.amazon.com/systems-manager/pricing/)

@@ -102,7 +102,7 @@ flowchart TB
 | 私有應用 | `10.20.16.0/20` | `10.20.32.0/20` | `10.20.48.0/20` |
 | 隔離數據 | `10.20.64.0/24` | `10.20.65.0/24` | `10.20.66.0/24` |
 
-這樣 `10.20.80.0` 至 `10.20.255.255` 仍然空出來留待日後新增的層使用。
+`/16` 之內仍有未使用的空間：兩個小空隙（公有層之後的 `10.20.3.0` 至 `10.20.15.255`，以及數據層之後的 `10.20.67.0` 至 `10.20.79.255`），以及一大段 `10.20.80.0` 至 `10.20.255.255`，留待日後新增的層使用。
 
 ## 互聯網存取：IGW、NAT gateway 及 egress-only IGW
 
@@ -146,7 +146,8 @@ flowchart TB
 
 - `enableDnsSupport`（預設開啟）讓執行個體使用位於 VPC 基址加二的 Amazon Route 53 Resolver。
 - `enableDnsHostnames`（你自行建立的 VPC 預設關閉）為執行個體提供 DNS hostname，private hosted zone 和 interface endpoint private DNS 都需要它。兩者都要開啟。
-- 混合 DNS 請使用 **Route 53 Resolver endpoints**：**inbound** endpoint 讓內部部署 DNS 伺服器解析 VPC 和 private hosted zone 的名稱，**outbound** endpoint 加上 forwarding rule 則讓 VPC 解析內部部署網域。每個 Resolver endpoint ENI 每秒最多處理 1,024 個封包（不可調整），所以要把負載分散到多個 AZ 的 ENI。
+- 混合 DNS 請使用 **Route 53 Resolver endpoints**：**inbound** endpoint 讓內部部署 DNS 伺服器解析 VPC 和 private hosted zone 的名稱，**outbound** endpoint 加上 forwarding rule 則讓 VPC 解析內部部署網域。Resolver endpoint 的每個 IP 位址（ENI）每秒最多處理約 10,000 個 UDP 查詢。如果目標名稱伺服器回應慢或回應內容大，實際數字會較低；啟用 connection tracking 時（security group 規則較嚴格，或前面放了 Network Load Balancer），更可能跌至約 1,500。請把 IP 位址放在至少兩個 AZ，留意每個 IP 的 CloudWatch 指標，任何一個 ENI 超過約 50% 容量時就加入更多 IP 位址。
+- 另外，送往 link-local 服務（位於 VPC 基址加二的 VPC Resolver、Instance Metadata Service、Amazon Time Sync NTP 及 Windows 授權服務）的流量合計限制為每秒 1,024 個封包，而且這個配額不能提高。繁忙的主機應在本機快取 DNS 回應。
 
 混合連線的網絡部分請參閱 [Site-to-Site VPN](/docs/cloud/aws/vpc-connectivity/site-to-site-vpn)。
 
@@ -185,7 +186,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0" # 6.24.0 added Regional NAT gateway support
     }
   }
 }
@@ -361,7 +362,7 @@ resource "aws_flow_log" "vpc" {
 }
 ```
 
-如果要用 **Regional NAT gateway** 取代三個 zonal NAT gateway，把 `aws_eip.nat` 和 `aws_nat_gateway.zonal` 資源換成單一 gateway（auto mode），並讓三個 app route table 都指向它：
+如果要用 **Regional NAT gateway** 取代三個 zonal NAT gateway，把 `aws_eip.nat` 和 `aws_nat_gateway.zonal` 資源換成單一 gateway（auto mode），並讓三個 app route table 都指向它。`availability_mode` 參數需要 hashicorp/aws 6.24.0 或以上版本（上面的版本限制已經要求這一點），而 provider 亦會因此呼叫 `ec2:DescribeAvailabilityZones`，所以執行 Terraform 的角色需要這個權限。
 
 ```hcl
 resource "aws_nat_gateway" "regional" {
@@ -414,7 +415,10 @@ aws ec2 modify-vpc-block-public-access-options --region ap-east-1 \
 | 每個 VPC 的 interface VPC endpoint | 50 | 可以 |
 | 每個 VPC 的有效 VPC peering 連線 | 50 | 可以，最多 125 |
 | 每個帳戶每個 Region 的 VPC BPA 例外 | 50 | 見配額頁面 |
-| 每個 ENI 的 Route 53 Resolver 每秒封包數 | 1,024 | 不可以 |
+| 每個 Region 的 Route 53 Resolver endpoint | 4 | 可以 |
+| 每個 Resolver endpoint 的 IP 位址（ENI） | 6 | 可以 |
+| Resolver endpoint 每個 IP 位址每秒的 UDP 查詢 | 最多 10,000（視情況而定） | 加入 IP 位址以擴展 |
+| 送往 link-local 服務（VPC Resolver、IMDS、NTP）的每秒封包數 | 1,024 | 不可以 |
 
 留意 Elastic IP 配額：兩個環境、每個 VPC 三個 zonal NAT gateway，已經需要六個 EIP，超過預設的 5 個。
 
@@ -488,6 +492,9 @@ aws ec2 modify-vpc-block-public-access-options --region ap-east-1 \
 - [Block public access to VPCs and subnets](https://docs.aws.amazon.com/vpc/latest/userguide/security-vpc-bpa.html)
 - [DNS attributes for your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)
 - [What is Route 53 Resolver?](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html)
+- [Route 53 quotas (Resolver endpoint quotas)](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/DNSLimitations.html)
+- [Resolver endpoint scaling](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/best-practices-resolver-endpoint-scaling.html)
+- [Amazon DNS server and DNS quotas](https://docs.aws.amazon.com/vpc/latest/userguide/AmazonDNS-concepts.html)
 - [VPC peering basics](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html)
 - [What is IPAM?](https://docs.aws.amazon.com/vpc/latest/ipam/what-it-is-ipam.html)
 - [What is Reachability Analyzer?](https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html)
@@ -497,3 +504,4 @@ aws ec2 modify-vpc-block-public-access-options --region ap-east-1 \
 - [What's New：AWS NAT Gateway now supports regional availability（2025 年 11 月）](https://aws.amazon.com/about-aws/whats-new/2025/11/aws-nat-gateway-regional-availability/)
 - [What's New：VPC Block Public Access（2024 年 11 月）](https://aws.amazon.com/about-aws/whats-new/2024/11/block-public-access-amazon-virtual-private-cloud/)
 - [Terraform: aws_nat_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway)
+- [Terraform AWS provider 6.24.0 changelog (Regional NAT gateway support)](https://github.com/hashicorp/terraform-provider-aws/blob/v6.24.0/CHANGELOG.md)

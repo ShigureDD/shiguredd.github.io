@@ -43,7 +43,7 @@ Checked against the official docs in December 2026.
 - You need consistent latency and predictable throughput for large, steady traffic volumes. Use Direct Connect, optionally with a VPN as backup.
 - You need remote access for individual users and laptops. Use AWS Client VPN instead.
 - You only need to connect VPCs to each other inside AWS. Use VPC peering, Transit Gateway, or AWS PrivateLink rather than VPN tunnels between VPCs.
-- Your on-premises device only supports policy-based VPNs. AWS Site-to-Site VPN is route-based; policy-based VPNs are not supported.
+- Your on-premises device only supports policy-based VPNs and you need many traffic selector pairs. AWS Site-to-Site VPN is route-based; a policy-based device can connect, but each tunnel supports only one security association (SA) pair, so you must use a single 0.0.0.0/0 (or summarized) traffic selector.
 
 ## Components
 
@@ -184,7 +184,7 @@ The Azure equivalent of Site-to-Site VPN is a VPN gateway connection; the concep
 | ap-east-1 (Hong Kong) | Available | Listed in the VPN FAQ | Available |
 | ap-southeast-1 (Singapore) | Available | Listed in the VPN FAQ | Available |
 
-Site-to-Site VPN is available in all commercial Regions except China (Beijing and Ningxia). ap-east-1 is an opt-in Region: enable it for the account before you create resources there. Other Regions are not verified on this page; check the official Region tables before you rely on a feature.
+According to the VPN FAQ, Site-to-Site VPN and Private IP VPN are available in all commercial Regions of the standard AWS partition. The China Regions (Beijing and Ningxia) belong to the separate aws-cn partition, which is operated separately; check the Amazon Web Services China documentation for availability there. The feature on this page with Region exclusions is large bandwidth tunnels: at the time of writing they are unavailable in ap-southeast-4, ca-west-1, eu-central-2, il-central-1, and me-central-1. ap-east-1 is an opt-in Region: enable it for the account before you create resources there. Other Regions are not verified on this page; check the official Region tables before you rely on a feature.
 
 ## Step-by-step setup with Terraform
 
@@ -206,7 +206,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0"
     }
   }
 }
@@ -483,7 +483,7 @@ AWS periodically replaces tunnel endpoints as part of managed maintenance, which
 | Symptom | Likely cause | What to check |
 | --- | --- | --- |
 | Phase 1 (IKE) does not come up | IKE version, encryption, integrity, or DH group mismatch; wrong pre-shared key; wrong peer IP | Tunnel logs for the rejected proposal; device proposals versus tunnel options; UDP 500 and 4500 allowed through on-premises firewalls |
-| Phase 1 up, phase 2 (IPsec) fails | Phase 2 proposal or PFS group mismatch; policy-based traffic selectors | Use route-based configuration with 0.0.0.0/0 selectors as in the sample; match phase 2 DH groups |
+| Phase 1 up, phase 2 (IPsec) fails | Phase 2 proposal or PFS group mismatch; policy-based device negotiating more than one SA pair | Use one traffic selector pair per tunnel (0.0.0.0/0 or a summarized range) as in the sample; match phase 2 DH groups |
 | Tunnel flaps every few minutes | DPD timeout too aggressive, unstable internet, or NAT changing the source port | DPD settings on both sides; device logs; consider accelerated VPN |
 | Tunnel up but BGP down | Wrong inside /30 addresses, ASN mismatch, firewall blocking TCP 179 inside the tunnel | BGP neighbor config from the sample; inside CIDRs |
 | BGP up but no traffic | Missing VPC route or transit gateway route, route not propagated, security group or network ACL blocking | Subnet route tables; transit gateway route table association and propagation; security groups |

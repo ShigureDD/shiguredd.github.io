@@ -115,7 +115,7 @@ flowchart LR
 
 ## 分段設計
 
-常見模式使用四個路由表：
+常見模式使用五個路由表：
 
 | 路由表 | 關聯的連接 | 傳播及靜態路由 |
 | --- | --- | --- |
@@ -123,8 +123,9 @@ flowchart LR
 | non-prod | Non-prod VPC | 共用服務；0.0.0.0/0 指向檢查或出口；blackhole 10.10.0.0/16（prod） |
 | shared | 共用服務 VPC | Prod、non-prod、內部部署 VPN |
 | on-prem | VPN 及 Direct Connect gateway 連接 | Prod、共用服務 |
+| egress-inspection | 檢查或出口 VPC 連接 | Prod、non-prod、共用服務（令流量可以返回每個 spoke） |
 
-Prod 與 non-prod 無法互相連通，因為兩者都沒有傳播到對方的路由表。blackhole 路由是第二道防線：如果日後有人加入涵蓋另一環境的匯總路由或預設路由，較具體的 blackhole 路由仍然會把流量丟棄。
+單靠不把 prod 與 non-prod 傳播到對方的路由表並不足夠。兩者都把 0.0.0.0/0 送到檢查或出口連接，而 egress-inspection 路由表知道每個 spoke CIDR，所以 prod 到 non-prod 的流量會經出口或檢查 VPC 繞回另一個 spoke。blackhole 路由才是主要的隔離控制：較具體的 blackhole 前綴優先於 0.0.0.0/0，transit gateway 會把流量丟棄。如果你改為檢查東西向流量，亦要在檢查 VPC 以防火牆規則執行隔離。
 
 ## 集中出口
 
@@ -207,7 +208,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0"
     }
   }
 }
@@ -488,7 +489,7 @@ Transit Gateway 按兩個維度收費，另加標準數據傳輸費：
 | 來自某個 VPC 的流量被丟棄 | 連接未與路由表關聯，或目的地未傳播 | 兩個連接的關聯及傳播 |
 | 部分執行個體無法連到 | 連接在該可用區域沒有子網絡 | 連接子網絡涵蓋每個工作負載區域 |
 | 經防火牆的回程流量被丟棄 | 未啟用 appliance mode，流程不對稱 | 在檢查 VPC 連接上啟用 appliance mode |
-| Prod 可以連到 non-prod | 仍在使用預設路由表，或匯總路由太廣 | 已停用預設關聯及傳播；blackhole 路由 |
+| Prod 可以連到 non-prod | 仍在使用預設路由表、缺少 blackhole 路由令流量經出口或檢查 VPC 繞回，或匯總路由太廣 | 已停用預設關聯及傳播；每個隔離路由表都有 blackhole 路由 |
 | 跨區域流量失敗 | 一方缺少靜態路由、對等互連未接受、peering 連接未關聯 | 兩個 transit gateway 上的靜態路由；對等互連狀態 |
 | 大封包被丟棄 | MTU 不匹配，例如 VPN 為 1,500 位元組或 peering 遷移 | MTU 設定及 MSS clamping |
 

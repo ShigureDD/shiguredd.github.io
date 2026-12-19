@@ -43,7 +43,7 @@ AWS Site-to-Site VPN 在你的內部部署網絡（或另一個雲端）與 AWS 
 - 你需要穩定的延遲及可預測的吞吐量，以承載大量而持續的流量。請使用 Direct Connect，並可選擇以 VPN 作後備。
 - 你需要為個別使用者及手提電腦提供遠端存取。請改用 AWS Client VPN。
 - 你只需要在 AWS 內把 VPC 互相連接。請使用 VPC peering、Transit Gateway 或 AWS PrivateLink，而不是在 VPC 之間建立 VPN 通道。
-- 你的內部部署裝置只支援 policy-based VPN。AWS Site-to-Site VPN 是 route-based，不支援 policy-based VPN。
+- 你的內部部署裝置只支援 policy-based VPN，而且你需要多組 traffic selector。AWS Site-to-Site VPN 是 route-based；policy-based 裝置可以連接，但每條通道只支援一組 security association（SA），所以必須使用單一 0.0.0.0/0（或匯總）traffic selector。
 
 ## 組件
 
@@ -184,7 +184,7 @@ Site-to-Site VPN 在 Azure 的對應服務是 VPN gateway 連線；概念（兩�
 | ap-east-1（香港） | 可用 | 列於 VPN FAQ | 可用 |
 | ap-southeast-1（新加坡） | 可用 | 列於 VPN FAQ | 可用 |
 
-除中國（北京及寧夏）外，Site-to-Site VPN 在所有商業區域都可用。ap-east-1 是需要選擇加入（opt-in）的區域：在那裏建立資源前，請先為帳戶啟用該區域。本頁未核實其他區域；依賴某項功能前，請查閱官方區域列表。
+根據 VPN FAQ，Site-to-Site VPN 及 Private IP VPN 在標準 AWS 分區的所有商業區域都可用。中國區域（北京及寧夏）屬於獨立營運的 aws-cn 分區；當地的可用性請查閱 Amazon Web Services China 文件。本頁中有區域限制的功能是大頻寬通道：撰寫本文時，ap-southeast-4、ca-west-1、eu-central-2、il-central-1 及 me-central-1 不提供。ap-east-1 是需要選擇加入（opt-in）的區域：在那裏建立資源前，請先為帳戶啟用該區域。本頁未核實其他區域；依賴某項功能前，請查閱官方區域列表。
 
 ## 使用 Terraform 逐步設定
 
@@ -206,7 +206,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0"
     }
   }
 }
@@ -245,7 +245,7 @@ resource "aws_customer_gateway" "dc1" {
   }
 }
 
-# 以 /aws/vendedlogs/ 作前綴，避免超出日誌群組資源政策的大小上限
+# Prefix with /aws/vendedlogs/ to avoid the log group resource policy size limit
 resource "aws_cloudwatch_log_group" "vpn" {
   name              = "/aws/vendedlogs/vpn/dc1"
   retention_in_days = 30
@@ -256,7 +256,7 @@ resource "aws_vpn_connection" "dc1" {
   transit_gateway_id    = var.transit_gateway_id
   type                  = "ipsec.1"
   static_routes_only    = false        # BGP
-  tunnel_bandwidth      = "standard"   # "large" 每條通道最高 5 Gbps
+  tunnel_bandwidth      = "standard"   # "large" for up to 5 Gbps per tunnel
   preshared_key_storage = "SecretsManager"
 
   tunnel1_ike_versions                 = ["ikev2"]
@@ -311,7 +311,7 @@ resource "aws_ec2_transit_gateway_route_table_association" "dc1" {
   transit_gateway_route_table_id = var.onprem_route_table_id
 }
 
-# Prod VPC 學習 dc1 經 BGP 宣告的內部部署前綴
+# Prod VPCs learn the on-premises prefixes that dc1 advertises over BGP
 resource "aws_ec2_transit_gateway_route_table_propagation" "dc1_to_prod" {
   transit_gateway_attachment_id  = aws_vpn_connection.dc1.transit_gateway_attachment_id
   transit_gateway_route_table_id = var.prod_route_table_id
@@ -365,10 +365,10 @@ resource "aws_vpn_gateway_route_propagation" "private" {
 AWS 為多個廠商提供範例設定。可以從主控台下載（VPN connection，Download configuration），或使用 CLI：
 
 ```bash
-# 列出支援的裝置類型，記下 VpnConnectionDeviceTypeId
+# List supported device types and note the VpnConnectionDeviceTypeId
 aws ec2 get-vpn-connection-device-types --region ap-east-1
 
-# 下載你的連線的範例設定
+# Download the sample configuration for your connection
 aws ec2 get-vpn-connection-device-sample-configuration \
   --vpn-connection-id vpn-0123456789abcdef0 \
   --vpn-connection-device-type-id 1a2b3c4d \
@@ -483,7 +483,7 @@ AWS 會在受管維護中定期替換通道端點，所以必須設定兩條通�
 | 症狀 | 可能原因 | 檢查項目 |
 | --- | --- | --- |
 | Phase 1（IKE）無法建立 | IKE 版本、加密、完整性或 DH group 不符；pre-shared key 錯誤；對端 IP 錯誤 | 通道日誌中被拒絕的提案；裝置提案與通道選項是否一致；內部部署防火牆是否允許 UDP 500 及 4500 |
-| Phase 1 已建立，phase 2（IPsec）失敗 | Phase 2 提案或 PFS group 不符；使用 policy-based traffic selector | 按範例使用 route-based 設定及 0.0.0.0/0 selector；令 phase 2 DH group 相符 |
+| Phase 1 已建立，phase 2（IPsec）失敗 | Phase 2 提案或 PFS group 不符；policy-based 裝置協商多於一組 SA | 按範例每條通道只用一組 traffic selector（0.0.0.0/0 或匯總範圍）；令 phase 2 DH group 相符 |
 | 通道每隔數分鐘斷線 | DPD timeout 過於進取、互聯網不穩定，或 NAT 改變來源連接埠 | 兩端的 DPD 設定；裝置日誌；考慮 accelerated VPN |
 | 通道已建立但 BGP 中斷 | 內部 /30 位址錯誤、ASN 不符、防火牆在通道內封鎖 TCP 179 | 範例中的 BGP 鄰居設定；內部 CIDR |
 | BGP 已建立但沒有流量 | 缺少 VPC 路由或 transit gateway 路由、路由未傳播、security group 或 network ACL 封鎖 | 子網路由表；transit gateway 路由表的關聯及傳播；security group |
