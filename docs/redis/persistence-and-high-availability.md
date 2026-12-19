@@ -13,7 +13,7 @@ keywords:
   - redis hash tags
   - redis acl
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -89,8 +89,9 @@ SET {user:42}:cart "..."
 MGET {user:42}:profile {user:42}:cart     # same slot, so this works
 ```
 
-Do not put the same tag on everything, or one shard gets all the traffic. Also note that Cluster
-only supports database 0, so `SELECT` is not available.
+Do not put the same tag on everything, or one shard gets all the traffic. Also note that Redis
+Cluster only supports database 0, so `SELECT` is not available. (Valkey 9.0 and later support
+numbered databases in cluster mode.)
 
 ## Security basics
 
@@ -129,3 +130,16 @@ Habits that prevent most incidents:
 - Test failover before you need it. Most managed services have a "test failover" action; check that
   the app reconnects on its own.
 - Back up with RDB snapshots on a schedule, and actually restore one to check that it works.
+
+## References
+
+- [Redis persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)
+- [Redis replication](https://redis.io/docs/latest/operate/oss_and_stack/management/replication/)
+- [WAIT](https://redis.io/docs/latest/commands/wait/)
+- [High availability with Redis Sentinel](https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/)
+- [Scale with Redis Cluster](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/)
+- [Redis cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/)
+- [Numbered databases in Valkey 9.0](https://valkey.io/blog/numbered-databases/)
+- [Redis ACL](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/)
+- [redis-cli](https://redis.io/docs/latest/develop/tools/cli/)
+- [Diagnosing latency issues](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/)

@@ -12,7 +12,7 @@ keywords:
   - redlock
   - fencing token
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -143,3 +143,13 @@ row lock.
 | High-volume, smooth limits | Token bucket or sliding window counter in Lua |
 | Avoid duplicate cron or background work | `SET NX PX` + token check on release |
 | Exactly-once side effects | Fencing tokens or database constraints, not just a Redis lock |
+
+## References
+
+- [EXPIRE](https://redis.io/docs/latest/commands/expire/)
+- [SET](https://redis.io/docs/latest/commands/set/)
+- [Scripting with Lua](https://redis.io/docs/latest/develop/programmability/eval-intro/)
+- [Distributed locks with Redis](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/)
+- [How to do distributed locking (Martin Kleppmann)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)
+- [RFC 6585: Additional HTTP Status Codes (429 Too Many Requests)](https://www.rfc-editor.org/rfc/rfc6585.html)
+- [RFC 9110: HTTP Semantics (Retry-After)](https://www.rfc-editor.org/rfc/rfc9110.html)

@@ -13,7 +13,7 @@ keywords:
   - memorystore
   - azure managed redis
 last_update:
-  date: 2026/12/16 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -71,7 +71,7 @@ What this means in practice:
 | --- | --- | --- |
 | AWS | Amazon ElastiCache | Valkey, Redis OSS, Memcached |
 | AWS | Amazon MemoryDB | Valkey, Redis OSS, with a durable multi-AZ transaction log |
-| Azure | Azure Managed Redis, Azure Cache for Redis | Redis |
+| Azure | Azure Managed Redis (Azure Cache for Redis is being retired: Enterprise tiers on 31 March 2027, Basic, Standard and Premium on 30 September 2028) | Redis |
 | Google Cloud | Memorystore | Valkey, Redis, Redis Cluster |
 
 A managed service handles patching, failover and backups. You still own key design, TTLs, memory
@@ -102,3 +102,18 @@ For Valkey, use the `valkey/valkey` image and `valkey-cli`. The commands are the
 - [Rate limiting and locks](./rate-limiting-and-locks.md): fixed and sliding windows, and safe locks.
 - [Persistence and high availability](./persistence-and-high-availability.md): RDB, AOF, replicas,
   Sentinel, Cluster and an operations checklist.
+
+## References
+
+- [Redis licenses](https://redis.io/legal/licenses/)
+- [Redis is now available under the AGPLv3 open source license](https://redis.io/blog/agplv3/)
+- [What's new in Redis 8.0](https://redis.io/docs/latest/develop/whats-new/8-0/)
+- [Linux Foundation launches open source Valkey community](https://www.linuxfoundation.org/press/linux-foundation-launches-open-source-valkey-community)
+- [Redis HyperLogLog](https://redis.io/docs/latest/develop/data-types/probabilistic/hyperloglogs/)
+- [What is Amazon ElastiCache?](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html)
+- [What is Amazon MemoryDB?](https://docs.aws.amazon.com/memorydb/latest/devguide/what-is-memorydb.html)
+- [What is Azure Managed Redis?](https://learn.microsoft.com/en-us/azure/redis/overview)
+- [Azure Cache for Redis retirement FAQ](https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/retirement-faq)
+- [Memorystore for Valkey overview](https://docs.cloud.google.com/memorystore/docs/valkey/product-overview)
+- [Memorystore for Redis Cluster overview](https://docs.cloud.google.com/memorystore/docs/cluster/memorystore-for-redis-cluster-overview)
+- [Memorystore for Redis overview](https://docs.cloud.google.com/memorystore/docs/redis/memorystore-for-redis-overview)
