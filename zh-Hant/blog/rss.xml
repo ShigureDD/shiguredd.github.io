@@ -10,209 +10,209 @@
         <language>zh-Hant</language>
         <copyright>Copyright © 2026 ShigureDD</copyright>
         <item>
-            <title><![CDATA[Critical Security Vulnerability in Next.js]]></title>
+            <title><![CDATA[Next.js 嚴重安全漏洞]]></title>
             <link>https://ShigureDD.github.io/zh-Hant/blog/nextjs-rsc-cve</link>
             <guid>https://ShigureDD.github.io/zh-Hant/blog/nextjs-rsc-cve</guid>
             <pubDate>Tue, 09 Dec 2025 00:00:00 GMT</pubDate>
-            <description><![CDATA[ritical vulnerability has been identified in the React Server Components in Next.js]]></description>
-            <content:encoded><![CDATA[<p><strong>Published:</strong> December 3rd, 2025<br>
-<strong>CVSS Score:</strong> 10.0 (Critical)<br>
-<strong>Source:</strong> <a href="https://nextjs.org/blog/CVE-2025-66478" target="_blank" rel="noopener noreferrer" class="">Next.js Security Advisory</a></p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="overview">Overview<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#overview" class="hash-link" aria-label="Overview的直接連結" title="Overview的直接連結" translate="no">​</a></h2>
-<p>A critical vulnerability has been identified in the React Server Components (RSC) protocol that can allow remote code execution (RCE) when processing attacker-controlled requests in unpatched environments. This vulnerability originates from the upstream React implementation (<a href="https://www.cve.org/CVERecord?id=CVE-2025-55182" target="_blank" rel="noopener noreferrer" class="">CVE-2025-55182</a>).</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="impact">Impact<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#impact" class="hash-link" aria-label="Impact的直接連結" title="Impact的直接連結" translate="no">​</a></h2>
-<p>The vulnerable RSC protocol allowed untrusted inputs to influence server-side execution behavior. Under specific conditions, an attacker could craft requests that trigger unintended server execution paths, resulting in remote code execution.</p>
-<p><strong>All users should upgrade to a patched version immediately.</strong></p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="affected-versions">Affected Versions<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#affected-versions" class="hash-link" aria-label="Affected Versions的直接連結" title="Affected Versions的直接連結" translate="no">​</a></h2>
-<p>Applications using React Server Components with the App Router are affected when running:</p>
+            <description><![CDATA[Next.js 的 React Server Components 被發現存在嚴重漏洞]]></description>
+            <content:encoded><![CDATA[<p><strong>發佈日期：</strong> 2025 年 12 月 3 日<br>
+<strong>CVSS 評分：</strong> 10.0（嚴重）<br>
+<strong>來源：</strong> <a href="https://nextjs.org/blog/CVE-2025-66478" target="_blank" rel="noopener noreferrer" class="">Next.js Security Advisory</a></p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="概覽">概覽<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%A6%82%E8%A6%BD" class="hash-link" aria-label="概覽的直接連結" title="概覽的直接連結" translate="no">​</a></h2>
+<p>React Server Components（RSC）協定被發現存在一個嚴重漏洞，在未修補的環境中處理由攻擊者控制的請求時，可能導致遠端程式碼執行（RCE）。此漏洞源自上游的 React 實作（<a href="https://www.cve.org/CVERecord?id=CVE-2025-55182" target="_blank" rel="noopener noreferrer" class="">CVE-2025-55182</a>）。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="影響">影響<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E5%BD%B1%E9%9F%BF" class="hash-link" aria-label="影響的直接連結" title="影響的直接連結" translate="no">​</a></h2>
+<p>有漏洞的 RSC 協定容許不受信任的輸入影響伺服器端的執行行為。在特定條件下，攻擊者可以構造請求，觸發非預期的伺服器執行路徑，從而導致遠端程式碼執行。</p>
+<p><strong>所有用戶應立即升級至已修補的版本。</strong></p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="受影響版本">受影響版本<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E5%8F%97%E5%BD%B1%E9%9F%BF%E7%89%88%E6%9C%AC" class="hash-link" aria-label="受影響版本的直接連結" title="受影響版本的直接連結" translate="no">​</a></h2>
+<p>在 App Router 中使用 React Server Components 的應用程式，如運行以下版本即受影響：</p>
 <ul>
 <li class="">Next.js 15.x</li>
 <li class="">Next.js 16.x</li>
-<li class="">Next.js 14.3.0-canary.77 and later canary releases</li>
+<li class="">Next.js 14.3.0-canary.77 及之後的 canary 版本</li>
 </ul>
-<p><strong>Not affected:</strong></p>
+<p><strong>不受影響：</strong></p>
 <ul>
 <li class="">Next.js 13.x</li>
-<li class="">Next.js 14.x stable</li>
-<li class="">Pages Router applications</li>
+<li class="">Next.js 14.x 穩定版</li>
+<li class="">Pages Router 應用程式</li>
 <li class="">Edge Runtime</li>
 </ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="fixed-versions">Fixed Versions<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#fixed-versions" class="hash-link" aria-label="Fixed Versions的直接連結" title="Fixed Versions的直接連結" translate="no">​</a></h2>
-<p>The vulnerability is fully resolved in:</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="已修正版本">已修正版本<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E5%B7%B2%E4%BF%AE%E6%AD%A3%E7%89%88%E6%9C%AC" class="hash-link" aria-label="已修正版本的直接連結" title="已修正版本的直接連結" translate="no">​</a></h2>
+<p>此漏洞已在以下版本完全解決：</p>
 <ul>
-<li class=""><strong>15.0.5</strong> (for 15.0.x)</li>
-<li class=""><strong>15.1.9</strong> (for 15.1.x)</li>
-<li class=""><strong>15.2.6</strong> (for 15.2.x)</li>
-<li class=""><strong>15.3.6</strong> (for 15.3.x)</li>
-<li class=""><strong>15.4.8</strong> (for 15.4.x)</li>
-<li class=""><strong>15.5.7</strong> (for 15.5.x)</li>
-<li class=""><strong>16.0.7</strong> (for 16.0.x)</li>
-<li class=""><strong>15.6.0-canary.58</strong> (for 15.x canary releases)</li>
-<li class=""><strong>16.1.0-canary.12</strong> (for 16.x canary releases)</li>
+<li class=""><strong>15.0.5</strong>（適用於 15.0.x）</li>
+<li class=""><strong>15.1.9</strong>（適用於 15.1.x）</li>
+<li class=""><strong>15.2.6</strong>（適用於 15.2.x）</li>
+<li class=""><strong>15.3.6</strong>（適用於 15.3.x）</li>
+<li class=""><strong>15.4.8</strong>（適用於 15.4.x）</li>
+<li class=""><strong>15.5.7</strong>（適用於 15.5.x）</li>
+<li class=""><strong>16.0.7</strong>（適用於 16.0.x）</li>
+<li class=""><strong>15.6.0-canary.58</strong>（適用於 15.x canary 版本）</li>
+<li class=""><strong>16.1.0-canary.12</strong>（適用於 16.x canary 版本）</li>
 </ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="solution-how-to-fix-the-vulnerability">Solution: How to Fix the Vulnerability<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#solution-how-to-fix-the-vulnerability" class="hash-link" aria-label="Solution: How to Fix the Vulnerability的直接連結" title="Solution: How to Fix the Vulnerability的直接連結" translate="no">​</a></h2>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-1-check-your-current-version">Step 1: Check Your Current Version<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-1-check-your-current-version" class="hash-link" aria-label="Step 1: Check Your Current Version的直接連結" title="Step 1: Check Your Current Version的直接連結" translate="no">​</a></h3>
-<p>First, verify which version of Next.js you're currently using:</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="解決方案如何修正漏洞">解決方案：如何修正漏洞<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88%E5%A6%82%E4%BD%95%E4%BF%AE%E6%AD%A3%E6%BC%8F%E6%B4%9E" class="hash-link" aria-label="解決方案：如何修正漏洞的直接連結" title="解決方案：如何修正漏洞的直接連結" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-1檢查目前版本">步驟 1：檢查目前版本<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-1%E6%AA%A2%E6%9F%A5%E7%9B%AE%E5%89%8D%E7%89%88%E6%9C%AC" class="hash-link" aria-label="步驟 1：檢查目前版本的直接連結" title="步驟 1：檢查目前版本的直接連結" translate="no">​</a></h3>
+<p>首先，確認你目前使用的 Next.js 版本：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> list next</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># or</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">cat</span><span class="token plain"> package.json </span><span class="token operator" style="color:rgb(212, 212, 212)">|</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">grep</span><span class="token plain"> next</span><br></div></code></pre></div></div>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-2-choose-your-upgrade-path">Step 2: Choose Your Upgrade Path<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-2-choose-your-upgrade-path" class="hash-link" aria-label="Step 2: Choose Your Upgrade Path的直接連結" title="Step 2: Choose Your Upgrade Path的直接連結" translate="no">​</a></h3>
-<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="option-a-automated-fix-tool-recommended">Option A: Automated Fix Tool (Recommended)<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#option-a-automated-fix-tool-recommended" class="hash-link" aria-label="Option A: Automated Fix Tool (Recommended)的直接連結" title="Option A: Automated Fix Tool (Recommended)的直接連結" translate="no">​</a></h4>
-<p>The easiest way to fix the vulnerability is using the official automated tool:</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-2選擇升級方式">步驟 2：選擇升級方式<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-2%E9%81%B8%E6%93%87%E5%8D%87%E7%B4%9A%E6%96%B9%E5%BC%8F" class="hash-link" aria-label="步驟 2：選擇升級方式的直接連結" title="步驟 2：選擇升級方式的直接連結" translate="no">​</a></h3>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="選項-a自動修正工具建議">選項 A：自動修正工具（建議）<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E9%81%B8%E9%A0%85-a%E8%87%AA%E5%8B%95%E4%BF%AE%E6%AD%A3%E5%B7%A5%E5%85%B7%E5%BB%BA%E8%AD%B0" class="hash-link" aria-label="選項 A：自動修正工具（建議）的直接連結" title="選項 A：自動修正工具（建議）的直接連結" translate="no">​</a></h4>
+<p>修正漏洞最簡單的方法是使用官方的自動化工具：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token plain">npx fix-react2shell-next</span><br></div></code></pre></div></div>
-<p>This interactive tool will:</p>
+<p>這個互動式工具會：</p>
 <ul>
-<li class="">Check your current Next.js version</li>
-<li class="">Determine the correct patched version for your release line</li>
-<li class="">Automatically update your <code>package.json</code> and <code>package-lock.json</code></li>
-<li class="">Provide clear instructions for next steps</li>
+<li class="">檢查你目前的 Next.js 版本</li>
+<li class="">判斷你的版本線應使用哪個已修補版本</li>
+<li class="">自動更新你的 <code>package.json</code> 和 <code>package-lock.json</code></li>
+<li class="">提供清晰的後續步驟指示</li>
 </ul>
-<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="option-b-manual-upgrade">Option B: Manual Upgrade<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#option-b-manual-upgrade" class="hash-link" aria-label="Option B: Manual Upgrade的直接連結" title="Option B: Manual Upgrade的直接連結" translate="no">​</a></h4>
-<p>If you prefer to upgrade manually, install the appropriate patched version based on your current release:</p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="選項-b手動升級">選項 B：手動升級<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E9%81%B8%E9%A0%85-b%E6%89%8B%E5%8B%95%E5%8D%87%E7%B4%9A" class="hash-link" aria-label="選項 B：手動升級的直接連結" title="選項 B：手動升級的直接連結" translate="no">​</a></h4>
+<p>如果你偏好手動升級，請按你目前的版本安裝相應的已修補版本：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token comment" style="color:rgb(106, 153, 85)"># For Next.js 15.0.x</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@15.0.5</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># For Next.js 15.1.x</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@15.1.9</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># For Next.js 15.2.x</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@15.2.6</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># For Next.js 15.3.x</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@15.3.6</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># For Next.js 15.4.x</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@15.4.8</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># For Next.js 15.5.x</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@15.5.7</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># For Next.js 16.0.x</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@16.0.7</span><br></div></code></pre></div></div>
-<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="option-c-upgrade-to-latest-stable-recommended-for-new-projects">Option C: Upgrade to Latest Stable (Recommended for New Projects)<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#option-c-upgrade-to-latest-stable-recommended-for-new-projects" class="hash-link" aria-label="Option C: Upgrade to Latest Stable (Recommended for New Projects)的直接連結" title="Option C: Upgrade to Latest Stable (Recommended for New Projects)的直接連結" translate="no">​</a></h4>
-<p>If you're starting fresh or can upgrade to the latest version:</p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="選項-c升級至最新穩定版建議新項目使用">選項 C：升級至最新穩定版（建議新項目使用）<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E9%81%B8%E9%A0%85-c%E5%8D%87%E7%B4%9A%E8%87%B3%E6%9C%80%E6%96%B0%E7%A9%A9%E5%AE%9A%E7%89%88%E5%BB%BA%E8%AD%B0%E6%96%B0%E9%A0%85%E7%9B%AE%E4%BD%BF%E7%94%A8" class="hash-link" aria-label="選項 C：升級至最新穩定版（建議新項目使用）的直接連結" title="選項 C：升級至最新穩定版（建議新項目使用）的直接連結" translate="no">​</a></h4>
+<p>如果你是從頭開始，或者可以升級至最新版本：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@latest</span><br></div></code></pre></div></div>
-<p>This will install the latest patched version (16.0.7 or newer).</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-3-handle-canary-releases">Step 3: Handle Canary Releases<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-3-handle-canary-releases" class="hash-link" aria-label="Step 3: Handle Canary Releases的直接連結" title="Step 3: Handle Canary Releases的直接連結" translate="no">​</a></h3>
-<p>If you're using canary releases:</p>
+<p>這會安裝最新的已修補版本（16.0.7 或更新）。</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-3處理-canary-版本">步驟 3：處理 canary 版本<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-3%E8%99%95%E7%90%86-canary-%E7%89%88%E6%9C%AC" class="hash-link" aria-label="步驟 3：處理 canary 版本的直接連結" title="步驟 3：處理 canary 版本的直接連結" translate="no">​</a></h3>
+<p>如果你正在使用 canary 版本：</p>
 <ul>
 <li class="">
-<p><strong>Next.js 14.3.0-canary.77 or later:</strong> Downgrade to stable 14.x</p>
+<p><strong>Next.js 14.3.0-canary.77 或之後：</strong> 降級至 14.x 穩定版</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@14</span><br></div></code></pre></div></div>
 </li>
 <li class="">
-<p><strong>Using canary for PPR (Partial Prerendering):</strong> Update to a patched canary</p>
+<p><strong>為 PPR（Partial Prerendering）使用 canary：</strong> 更新至已修補的 canary 版本</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@15.6.0-canary.58   </span><span class="token comment" style="color:rgb(106, 153, 85)"># for 15.x canary</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"> next@16.1.0-canary.12   </span><span class="token comment" style="color:rgb(106, 153, 85)"># for 16.x canary</span><br></div></code></pre></div></div>
 </li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-4-update-dependencies">Step 4: Update Dependencies<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-4-update-dependencies" class="hash-link" aria-label="Step 4: Update Dependencies的直接連結" title="Step 4: Update Dependencies的直接連結" translate="no">​</a></h3>
-<p>After installing the patched version, update your lock file:</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-4更新依賴">步驟 4：更新依賴<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-4%E6%9B%B4%E6%96%B0%E4%BE%9D%E8%B3%B4" class="hash-link" aria-label="步驟 4：更新依賴的直接連結" title="步驟 4：更新依賴的直接連結" translate="no">​</a></h3>
+<p>安裝已修補版本後，更新你的 lock 檔案：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># or</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> update</span><br></div></code></pre></div></div>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-5-verify-the-fix">Step 5: Verify the Fix<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-5-verify-the-fix" class="hash-link" aria-label="Step 5: Verify the Fix的直接連結" title="Step 5: Verify the Fix的直接連結" translate="no">​</a></h3>
-<p>Confirm that the patched version is installed:</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-5驗證修正">步驟 5：驗證修正<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-5%E9%A9%97%E8%AD%89%E4%BF%AE%E6%AD%A3" class="hash-link" aria-label="步驟 5：驗證修正的直接連結" title="步驟 5：驗證修正的直接連結" translate="no">​</a></h3>
+<p>確認已安裝已修補的版本：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> list next</span><br></div></code></pre></div></div>
-<p>You should see one of the patched versions listed in the "Fixed Versions" section above.</p>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-6-test-your-application">Step 6: Test Your Application<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-6-test-your-application" class="hash-link" aria-label="Step 6: Test Your Application的直接連結" title="Step 6: Test Your Application的直接連結" translate="no">​</a></h3>
-<p>Before deploying, thoroughly test your application:</p>
+<p>你應該會看到上面「已修正版本」一節所列的其中一個已修補版本。</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-6測試你的應用程式">步驟 6：測試你的應用程式<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-6%E6%B8%AC%E8%A9%A6%E4%BD%A0%E7%9A%84%E6%87%89%E7%94%A8%E7%A8%8B%E5%BC%8F" class="hash-link" aria-label="步驟 6：測試你的應用程式的直接連結" title="步驟 6：測試你的應用程式的直接連結" translate="no">​</a></h3>
+<p>部署之前，請全面測試你的應用程式：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> run build</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> run start</span><br></div></code></pre></div></div>
-<p>Test critical functionality, especially:</p>
+<p>測試關鍵功能，特別是：</p>
 <ul>
 <li class="">Server Components</li>
 <li class="">API routes</li>
 <li class="">Server Actions</li>
-<li class="">Data fetching</li>
+<li class="">資料擷取</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-7-deploy-the-patched-version">Step 7: Deploy the Patched Version<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-7-deploy-the-patched-version" class="hash-link" aria-label="Step 7: Deploy the Patched Version的直接連結" title="Step 7: Deploy the Patched Version的直接連結" translate="no">​</a></h3>
-<p>Deploy your updated application to production immediately:</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-7部署已修補的版本">步驟 7：部署已修補的版本<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-7%E9%83%A8%E7%BD%B2%E5%B7%B2%E4%BF%AE%E8%A3%9C%E7%9A%84%E7%89%88%E6%9C%AC" class="hash-link" aria-label="步驟 7：部署已修補的版本的直接連結" title="步驟 7：部署已修補的版本的直接連結" translate="no">​</a></h3>
+<p>立即把更新後的應用程式部署至生產環境：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token comment" style="color:rgb(106, 153, 85)"># Example for Vercel</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain">vercel </span><span class="token parameter variable" style="color:rgb(156, 220, 254)">--prod</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token comment" style="color:rgb(106, 153, 85)"># Example for other platforms</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">git</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">add</span><span class="token plain"> package.json package-lock.json</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">git</span><span class="token plain"> commit </span><span class="token parameter variable" style="color:rgb(156, 220, 254)">-m</span><span class="token plain"> </span><span class="token string" style="color:rgb(206, 145, 120)">"security: upgrade Next.js to patch CVE-2025-66478"</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">git</span><span class="token plain"> push</span><br></div></code></pre></div></div>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-8-rotate-secrets-critical">Step 8: Rotate Secrets (Critical)<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-8-rotate-secrets-critical" class="hash-link" aria-label="Step 8: Rotate Secrets (Critical)的直接連結" title="Step 8: Rotate Secrets (Critical)的直接連結" translate="no">​</a></h3>
-<p><strong>If your application was online and unpatched as of December 4th, 2025 at 1:00 PM PT</strong>, you must rotate all secrets:</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-8輪換密鑰關鍵">步驟 8：輪換密鑰（關鍵）<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-8%E8%BC%AA%E6%8F%9B%E5%AF%86%E9%91%B0%E9%97%9C%E9%8D%B5" class="hash-link" aria-label="步驟 8：輪換密鑰（關鍵）的直接連結" title="步驟 8：輪換密鑰（關鍵）的直接連結" translate="no">​</a></h3>
+<p><strong>如果你的應用程式在 2025 年 12 月 4 日下午 1:00（太平洋時間）時仍在線上且未修補</strong>，你必須輪換所有密鑰：</p>
 <ol>
 <li class="">
-<p><strong>Environment Variables:</strong></p>
+<p><strong>環境變數：</strong></p>
 <ul>
-<li class="">Database credentials</li>
-<li class="">API keys</li>
-<li class="">OAuth secrets</li>
-<li class="">JWT secrets</li>
-<li class="">Encryption keys</li>
-<li class="">Any other sensitive credentials</li>
+<li class="">資料庫憑證</li>
+<li class="">API 金鑰</li>
+<li class="">OAuth 密鑰</li>
+<li class="">JWT 密鑰</li>
+<li class="">加密金鑰</li>
+<li class="">任何其他敏感憑證</li>
 </ul>
 </li>
 <li class="">
-<p><strong>How to Rotate:</strong></p>
+<p><strong>如何輪換：</strong></p>
 <ul>
-<li class="">Update values in your hosting platform (Vercel, AWS, etc.)</li>
-<li class="">Update <code>.env</code> files (never commit these!)</li>
-<li class="">Update CI/CD pipeline secrets</li>
-<li class="">Update third-party service API keys</li>
+<li class="">在你的託管平台（Vercel、AWS 等）更新相關值</li>
+<li class="">更新 <code>.env</code> 檔案（切勿提交這些檔案！）</li>
+<li class="">更新 CI/CD 管線中的密鑰</li>
+<li class="">更新第三方服務的 API 金鑰</li>
 </ul>
 </li>
 <li class="">
-<p><strong>Priority Order:</strong></p>
+<p><strong>優先次序：</strong></p>
 <ul>
-<li class="">Start with most critical secrets (database, payment processors)</li>
-<li class="">Then rotate API keys and OAuth credentials</li>
-<li class="">Finally, rotate less critical keys</li>
+<li class="">先處理最關鍵的密鑰（資料庫、支付處理商）</li>
+<li class="">然後輪換 API 金鑰和 OAuth 憑證</li>
+<li class="">最後輪換較次要的金鑰</li>
 </ul>
 </li>
 </ol>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-9-monitor-for-issues">Step 9: Monitor for Issues<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#step-9-monitor-for-issues" class="hash-link" aria-label="Step 9: Monitor for Issues的直接連結" title="Step 9: Monitor for Issues的直接連結" translate="no">​</a></h3>
-<p>After deployment:</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="步驟-9監察問題">步驟 9：監察問題<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E6%AD%A5%E9%A9%9F-9%E7%9B%A3%E5%AF%9F%E5%95%8F%E9%A1%8C" class="hash-link" aria-label="步驟 9：監察問題的直接連結" title="步驟 9：監察問題的直接連結" translate="no">​</a></h3>
+<p>部署之後：</p>
 <ul>
-<li class="">Monitor application logs for errors</li>
-<li class="">Check error tracking (Sentry, etc.)</li>
-<li class="">Verify all features work correctly</li>
-<li class="">Monitor for any suspicious activity</li>
+<li class="">監察應用程式日誌中的錯誤</li>
+<li class="">檢查錯誤追蹤工具（Sentry 等）</li>
+<li class="">確認所有功能正常運作</li>
+<li class="">監察任何可疑活動</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="important-notes">Important Notes<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#important-notes" class="hash-link" aria-label="Important Notes的直接連結" title="Important Notes的直接連結" translate="no">​</a></h3>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="重要事項">重要事項<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E9%87%8D%E8%A6%81%E4%BA%8B%E9%A0%85" class="hash-link" aria-label="重要事項的直接連結" title="重要事項的直接連結" translate="no">​</a></h3>
 <ul>
-<li class=""><strong>No Workaround Available:</strong> There is no workaround for this vulnerability. Upgrading is the only solution.</li>
-<li class=""><strong>Immediate Action Required:</strong> This is a critical RCE vulnerability. Upgrade as soon as possible.</li>
-<li class=""><strong>Backward Compatibility:</strong> Patched versions maintain backward compatibility with your existing code.</li>
-<li class=""><strong>Breaking Changes:</strong> The security patches do not introduce breaking changes to the Next.js API.</li>
+<li class=""><strong>沒有臨時解決方法：</strong> 此漏洞沒有任何臨時解決方法，升級是唯一的解決方案。</li>
+<li class=""><strong>須立即行動：</strong> 這是一個嚴重的 RCE 漏洞，請盡快升級。</li>
+<li class=""><strong>向後相容：</strong> 已修補的版本與你現有的程式碼保持向後相容。</li>
+<li class=""><strong>破壞性變更：</strong> 這些安全修補不會為 Next.js API 帶來破壞性變更。</li>
 </ul>
-<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="troubleshooting">Troubleshooting<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#troubleshooting" class="hash-link" aria-label="Troubleshooting的直接連結" title="Troubleshooting的直接連結" translate="no">​</a></h3>
-<p>If you encounter issues during upgrade:</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="疑難排解">疑難排解<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E7%96%91%E9%9B%A3%E6%8E%92%E8%A7%A3" class="hash-link" aria-label="疑難排解的直接連結" title="疑難排解的直接連結" translate="no">​</a></h3>
+<p>如果你在升級期間遇到問題：</p>
 <ol>
 <li class="">
-<p><strong>Clear cache:</strong></p>
+<p><strong>清除快取：</strong></p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">rm</span><span class="token plain"> </span><span class="token parameter variable" style="color:rgb(156, 220, 254)">-rf</span><span class="token plain"> .next</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">rm</span><span class="token plain"> </span><span class="token parameter variable" style="color:rgb(156, 220, 254)">-rf</span><span class="token plain"> node_modules</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">install</span><br></div></code></pre></div></div>
 </li>
 <li class="">
-<p><strong>Check for conflicting dependencies:</strong></p>
+<p><strong>檢查有衝突的依賴：</strong></p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token function" style="color:rgb(220, 220, 170)">npm</span><span class="token plain"> </span><span class="token function" style="color:rgb(220, 220, 170)">ls</span><span class="token plain"> react react-dom</span><br></div></code></pre></div></div>
 </li>
 <li class="">
-<p><strong>Review Next.js migration guide:</strong></p>
+<p><strong>查閱 Next.js 遷移指南：</strong></p>
 <ul>
 <li class=""><a href="https://nextjs.org/docs/app/building-your-application/upgrading/version-15" target="_blank" rel="noopener noreferrer" class="">Next.js 15 Upgrade Guide</a></li>
 <li class=""><a href="https://nextjs.org/docs/app/building-your-application/upgrading/version-16" target="_blank" rel="noopener noreferrer" class="">Next.js 16 Upgrade Guide</a></li>
 </ul>
 </li>
 </ol>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="resources">Resources<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#resources" class="hash-link" aria-label="Resources的直接連結" title="Resources的直接連結" translate="no">​</a></h2>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="參考資料">參考資料<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99" class="hash-link" aria-label="參考資料的直接連結" title="參考資料的直接連結" translate="no">​</a></h2>
 <ul>
 <li class=""><a href="https://github.com/vercel/next.js/security/advisories/GHSA-9qr9-h5gf-34mp" target="_blank" rel="noopener noreferrer" class="">Next.js Security Advisory (CVE-2025-66478)</a></li>
 <li class=""><a href="https://www.cve.org/CVERecord?id=CVE-2025-55182" target="_blank" rel="noopener noreferrer" class="">React Security Advisory (CVE-2025-55182)</a></li>
 <li class=""><a href="https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components" target="_blank" rel="noopener noreferrer" class="">React Blog: Critical Security Vulnerability</a></li>
 <li class=""><a href="https://github.com/vercel-labs/fix-react2shell-next" target="_blank" rel="noopener noreferrer" class="">Fix Tool Repository</a></li>
 </ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="discovery">Discovery<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#discovery" class="hash-link" aria-label="Discovery的直接連結" title="Discovery的直接連結" translate="no">​</a></h2>
-<p>Discovered and responsibly disclosed by <a href="https://github.com/lachlan2k" target="_blank" rel="noopener noreferrer" class="">Lachlan Davidson</a>.</p>]]></content:encoded>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="發現者">發現者<a href="https://shiguredd.github.io/zh-Hant/blog/nextjs-rsc-cve#%E7%99%BC%E7%8F%BE%E8%80%85" class="hash-link" aria-label="發現者的直接連結" title="發現者的直接連結" translate="no">​</a></h2>
+<p>由 <a href="https://github.com/lachlan2k" target="_blank" rel="noopener noreferrer" class="">Lachlan Davidson</a> 發現並以負責任的方式披露。</p>]]></content:encoded>
             <category>next.js</category>
             <category>cve</category>
             <category>rsc</category>
         </item>
         <item>
-            <title><![CDATA[Covid in 2025]]></title>
+            <title><![CDATA[2025 年的新冠]]></title>
             <link>https://ShigureDD.github.io/zh-Hant/blog/covid-in-2025</link>
             <guid>https://ShigureDD.github.io/zh-Hant/blog/covid-in-2025</guid>
             <pubDate>Fri, 24 Oct 2025 00:00:00 GMT</pubDate>
-            <description><![CDATA[Covid-19 in 2025.]]></description>
-            <content:encoded><![CDATA[<p>I got covid last week and I'm not fine yet. I got same painful symptoms as I got from covid in my first time on 2023.
-Muscle pain, sore throat, fever, chills and can't get out of bed.</p>
-<p>This is my third time getting covid, the symptoms are getting worse than second time, but all the covid support by government have been removed. All the things in last few years like scamming, vaccines and humans isolation.</p>
-<p>Hope world will be better in 2025.</p>]]></content:encoded>
+            <description><![CDATA[2025 年的新冠肺炎（Covid-19）。]]></description>
+            <content:encoded><![CDATA[<p>我上星期確診新冠，到現在仍未康復。這次的痛苦症狀和我 2023 年第一次確診時一樣。
+肌肉痛、喉嚨痛、發燒、發冷，而且無法起床。</p>
+<p>這是我第三次確診，症狀比第二次更嚴重，但政府所有的新冠支援都已經取消了。過去幾年的種種，例如詐騙、疫苗和人與人之間的隔離。</p>
+<p>希望 2025 年世界會變得更好。</p>]]></content:encoded>
             <category>covid</category>
         </item>
         <item>
-            <title><![CDATA[How to fix lag on HEVC/H.265 Files with PotPlayer]]></title>
+            <title><![CDATA[如何修正 PotPlayer 播放 HEVC/H.265 檔案時卡頓]]></title>
             <link>https://ShigureDD.github.io/zh-Hant/blog/potplayer-lag-on-hevc</link>
             <guid>https://ShigureDD.github.io/zh-Hant/blog/potplayer-lag-on-hevc</guid>
             <pubDate>Tue, 09 Sep 2025 00:00:00 GMT</pubDate>
-            <description><![CDATA[See how to fix lag onHEVC/H.265 files with PotPlayer.]]></description>
-            <content:encoded><![CDATA[<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-download-opencodec">1. Download <a href="https://potplayer.org/en/opencodec.html" target="_blank" rel="noopener noreferrer" class="">OpenCodec</a><a href="https://shiguredd.github.io/zh-Hant/blog/potplayer-lag-on-hevc#1-download-opencodec" class="hash-link" aria-label="1-download-opencodec的直接連結" title="1-download-opencodec的直接連結" translate="no">​</a></h2>
+            <description><![CDATA[看看如何修正 PotPlayer 播放 HEVC/H.265 檔案時卡頓。]]></description>
+            <content:encoded><![CDATA[<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="1-下載-opencodec">1. 下載 <a href="https://potplayer.org/en/opencodec.html" target="_blank" rel="noopener noreferrer" class="">OpenCodec</a><a href="https://shiguredd.github.io/zh-Hant/blog/potplayer-lag-on-hevc#1-%E4%B8%8B%E8%BC%89-opencodec" class="hash-link" aria-label="1-下載-opencodec的直接連結" title="1-下載-opencodec的直接連結" translate="no">​</a></h2>
 <p><img decoding="async" loading="lazy" alt="2025-09-09-fix-potplayer-lag-on-hevc" src="https://shiguredd.github.io/zh-Hant/assets/images/2025-09-09-fix-potplayer-lag-on-hevc-857ce8bc44c5b0477c140911d076dda6.png" width="453" height="166" class="img_ev3q"></p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-install-opencodec">2. Install OpenCodec<a href="https://shiguredd.github.io/zh-Hant/blog/potplayer-lag-on-hevc#2-install-opencodec" class="hash-link" aria-label="2. Install OpenCodec的直接連結" title="2. Install OpenCodec的直接連結" translate="no">​</a></h2>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="2-安裝-opencodec">2. 安裝 OpenCodec<a href="https://shiguredd.github.io/zh-Hant/blog/potplayer-lag-on-hevc#2-%E5%AE%89%E8%A3%9D-opencodec" class="hash-link" aria-label="2. 安裝 OpenCodec的直接連結" title="2. 安裝 OpenCodec的直接連結" translate="no">​</a></h2>
 <p><img decoding="async" loading="lazy" alt="2025-09-09-open-codec-for-potplayer" src="https://shiguredd.github.io/zh-Hant/assets/images/2025-09-09-open-codec-for-potplayer-e459709dfc0fadce2845b0a92ff99ee8.png" width="499" height="388" class="img_ev3q"></p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="21-lavfilters">2.1 LavFilters<a href="https://shiguredd.github.io/zh-Hant/blog/potplayer-lag-on-hevc#21-lavfilters" class="hash-link" aria-label="2.1 LavFilters的直接連結" title="2.1 LavFilters的直接連結" translate="no">​</a></h2>
-<p>Download <a href="https://github.com/nevcairiel/lavfilters/releases" target="_blank" rel="noopener noreferrer" class="">LavFilters</a></p>
-<p>Add LavFilters in PotPlayer
+<p>下載 <a href="https://github.com/nevcairiel/lavfilters/releases" target="_blank" rel="noopener noreferrer" class="">LavFilters</a></p>
+<p>在 PotPlayer 中加入 LavFilters
 <img decoding="async" loading="lazy" alt="2025-09-09-add-lavfilters" src="https://shiguredd.github.io/zh-Hant/assets/images/2025-09-09-potplayer-add-lavfilters-befc7d3b8573325b39b43a3239476c00.png" width="1504" height="561" class="img_ev3q"></p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-change-potplayer-decoder">3. Change PotPlayer Decoder<a href="https://shiguredd.github.io/zh-Hant/blog/potplayer-lag-on-hevc#3-change-potplayer-decoder" class="hash-link" aria-label="3. Change PotPlayer Decoder的直接連結" title="3. Change PotPlayer Decoder的直接連結" translate="no">​</a></h2>
-<p>Open PotPlayer &gt; Settings &gt; Performance &gt; Filters control &gt; Video Decoder
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="3-更改-potplayer-解碼器">3. 更改 PotPlayer 解碼器<a href="https://shiguredd.github.io/zh-Hant/blog/potplayer-lag-on-hevc#3-%E6%9B%B4%E6%94%B9-potplayer-%E8%A7%A3%E7%A2%BC%E5%99%A8" class="hash-link" aria-label="3. 更改 PotPlayer 解碼器的直接連結" title="3. 更改 PotPlayer 解碼器的直接連結" translate="no">​</a></h2>
+<p>開啟 PotPlayer &gt; 設定（Settings）&gt; 效能（Performance）&gt; 濾鏡控制（Filters control）&gt; 影像解碼器（Video Decoder）
 <img decoding="async" loading="lazy" alt="2025-09-09-change-decoder" src="https://shiguredd.github.io/zh-Hant/assets/images/2025-09-09-change-decoder-611b62330bdce79b3b005cfa234fbef4.png" width="493" height="462" class="img_ev3q">
-Reference:<br>
+參考資料：<br>
 <a href="https://potplayer.org/en/opencodec.html" target="_blank" rel="noopener noreferrer" class="">OpenCodec for PotPlayer</a><br>
 <a href="https://github.com/nevcairiel/lavfilters/releases" target="_blank" rel="noopener noreferrer" class="">Lavfilters</a><br>
 <a href="https://www.free-codecs.com/guides/how-to-play-hevc-h265-files-with-potplayer.htm" target="_blank" rel="noopener noreferrer" class="">how-to-play-hevc-h265-files-with-potplayer</a></p>]]></content:encoded>
@@ -223,76 +223,76 @@ Reference:<br>
             <category>lavfilters</category>
         </item>
         <item>
-            <title><![CDATA[Snowflake cost optimization strategies]]></title>
+            <title><![CDATA[Snowflake 成本優化策略]]></title>
             <link>https://ShigureDD.github.io/zh-Hant/blog/snowflake-cost-optimization-strategies</link>
             <guid>https://ShigureDD.github.io/zh-Hant/blog/snowflake-cost-optimization-strategies</guid>
             <pubDate>Wed, 27 Aug 2025 00:00:00 GMT</pubDate>
-            <description><![CDATA[Learn how Capital One reduced query time by 43% and projected Snowflake compute costs by 27%.]]></description>
-            <content:encoded><![CDATA[<p>Reference:<br>
+            <description><![CDATA[了解 Capital One 如何把查詢時間減少 43%，並把預計的 Snowflake 運算成本降低 27%。]]></description>
+            <content:encoded><![CDATA[<p>參考資料：<br>
 <a href="https://www.capitalone.com/software/blog/snowflake-cost-optimization/" target="_blank" rel="noopener noreferrer" class="">capital one Snowflake cost optimization strategies</a></p>]]></content:encoded>
             <category>snowflake</category>
             <category>database</category>
             <category>serverless</category>
         </item>
         <item>
-            <title><![CDATA[Fix mermaid in docusaurus]]></title>
+            <title><![CDATA[修正 Docusaurus 中的 Mermaid]]></title>
             <link>https://ShigureDD.github.io/zh-Hant/blog/fix-mermaid-in-docusaurus</link>
             <guid>https://ShigureDD.github.io/zh-Hant/blog/fix-mermaid-in-docusaurus</guid>
             <pubDate>Tue, 26 Aug 2025 00:00:00 GMT</pubDate>
-            <description><![CDATA[Fix mermaid in docusaurus]]></description>
-            <content:encoded><![CDATA[<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-to-fix">How to fix<a href="https://shiguredd.github.io/zh-Hant/blog/fix-mermaid-in-docusaurus#how-to-fix" class="hash-link" aria-label="How to fix的直接連結" title="How to fix的直接連結" translate="no">​</a></h2>
-<p>In .yarnrc.yml file change <strong>nodeLinker</strong> from <strong>pnpm</strong> to <strong>node-modules</strong></p>
+            <description><![CDATA[修正 Docusaurus 中的 Mermaid]]></description>
+            <content:encoded><![CDATA[<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="修正方法">修正方法<a href="https://shiguredd.github.io/zh-Hant/blog/fix-mermaid-in-docusaurus#%E4%BF%AE%E6%AD%A3%E6%96%B9%E6%B3%95" class="hash-link" aria-label="修正方法的直接連結" title="修正方法的直接連結" translate="no">​</a></h2>
+<p>在 .yarnrc.yml 檔案中，把 <strong>nodeLinker</strong> 由 <strong>pnpm</strong> 改為 <strong>node-modules</strong></p>
 <div class="language-yml codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-yml codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token key atrule">nodeLinker</span><span class="token punctuation" style="color:rgb(212, 212, 212)">:</span><span class="token plain"> node</span><span class="token punctuation" style="color:rgb(212, 212, 212)">-</span><span class="token plain">modules</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token key atrule">pnpMode</span><span class="token punctuation" style="color:rgb(212, 212, 212)">:</span><span class="token plain"> strict</span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain"></span><span class="token key atrule">yarnPath</span><span class="token punctuation" style="color:rgb(212, 212, 212)">:</span><span class="token plain"> .yarn/releases/yarn</span><span class="token punctuation" style="color:rgb(212, 212, 212)">-</span><span class="token plain">4.9.2.cjs</span><br></div></code></pre></div></div>
-<p>Reference:<br>
+<p>參考資料：<br>
 <a href="https://github.com/facebook/docusaurus/issues/10645" target="_blank" rel="noopener noreferrer" class="">Mermaid plugin breaks the document project when Yarn v4 is used and PnP is enabled</a></p>]]></content:encoded>
             <category>mermaid</category>
             <category>Docusaurus</category>
             <category>Blog</category>
         </item>
         <item>
-            <title><![CDATA[Welcome to My Blog]]></title>
+            <title><![CDATA[歡迎來到我的網誌]]></title>
             <link>https://ShigureDD.github.io/zh-Hant/blog/welcome-to-my-blog</link>
             <guid>https://ShigureDD.github.io/zh-Hant/blog/welcome-to-my-blog</guid>
             <pubDate>Fri, 18 Jul 2025 00:00:00 GMT</pubDate>
-            <description><![CDATA[Introduction to my personal blog where I share my thoughts and experiences in software development and technology.]]></description>
-            <content:encoded><![CDATA[<p>Hello and welcome to my personal blog! I'm excited to share my journey, experiences, and knowledge with you through this platform.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="about-me">About Me<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#about-me" class="hash-link" aria-label="About Me的直接連結" title="About Me的直接連結" translate="no">​</a></h2>
-<p>I'm Tom Lam, a passionate software developer with a love for creating elegant solutions to complex problems. With several years of experience in the tech industry, I've worked on a variety of projects spanning web development, cloud computing, and system architecture.</p>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-to-expect">What to Expect<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#what-to-expect" class="hash-link" aria-label="What to Expect的直接連結" title="What to Expect的直接連結" translate="no">​</a></h2>
-<p>In this blog, I'll be sharing:</p>
+            <description><![CDATA[介紹我的個人網誌，我會在這裏分享在軟件開發和技術方面的想法與經驗。]]></description>
+            <content:encoded><![CDATA[<p>你好，歡迎來到我的個人網誌！我很期待透過這個平台與你分享我的歷程、經驗和知識。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="關於我">關於我<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#%E9%97%9C%E6%96%BC%E6%88%91" class="hash-link" aria-label="關於我的直接連結" title="關於我的直接連結" translate="no">​</a></h2>
+<p>我是 Tom Lam，一名熱愛為複雜問題設計簡潔方案的軟件開發者。我在科技業有數年經驗，參與過的項目涵蓋網頁開發、雲端運算和系統架構。</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="內容預告">內容預告<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#%E5%85%A7%E5%AE%B9%E9%A0%90%E5%91%8A" class="hash-link" aria-label="內容預告的直接連結" title="內容預告的直接連結" translate="no">​</a></h2>
+<p>在這個網誌，我會分享：</p>
 <ul>
-<li class=""><strong>Tutorials and How-Tos</strong>: Step-by-step guides on various technologies and frameworks.</li>
-<li class=""><strong>Project Showcases</strong>: Deep dives into my personal and professional projects.</li>
-<li class=""><strong>Tech Insights</strong>: Thoughts on the latest trends and technologies in software development.</li>
-<li class=""><strong>Career Advice</strong>: Tips and lessons learned from my journey in tech.</li>
+<li class=""><strong>教學與操作指南</strong>：各種技術和框架的逐步指南。</li>
+<li class=""><strong>項目展示</strong>：深入介紹我的個人及工作項目。</li>
+<li class=""><strong>技術見解</strong>：對軟件開發最新趨勢和技術的看法。</li>
+<li class=""><strong>職涯建議</strong>：我在科技業路上學到的心得和教訓。</li>
 </ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="why-i-started-this-blog">Why I Started This Blog<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#why-i-started-this-blog" class="hash-link" aria-label="Why I Started This Blog的直接連結" title="Why I Started This Blog的直接連結" translate="no">​</a></h2>
-<p>I believe in the power of sharing knowledge and learning from others. This blog serves as a platform for me to:</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="我為何開始寫網誌">我為何開始寫網誌<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#%E6%88%91%E7%82%BA%E4%BD%95%E9%96%8B%E5%A7%8B%E5%AF%AB%E7%B6%B2%E8%AA%8C" class="hash-link" aria-label="我為何開始寫網誌的直接連結" title="我為何開始寫網誌的直接連結" translate="no">​</a></h2>
+<p>我相信分享知識和向他人學習的力量。這個網誌是我的平台，讓我可以：</p>
 <ol>
-<li class="">Document my learning journey</li>
-<li class="">Share solutions to problems I've encountered</li>
-<li class="">Contribute back to the developer community</li>
-<li class="">Improve my technical writing skills</li>
+<li class="">記錄我的學習歷程</li>
+<li class="">分享我遇過的問題的解決方法</li>
+<li class="">回饋開發者社群</li>
+<li class="">提升我的技術寫作能力</li>
 </ol>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="getting-started-with-docusaurus">Getting Started with Docusaurus<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#getting-started-with-docusaurus" class="hash-link" aria-label="Getting Started with Docusaurus的直接連結" title="Getting Started with Docusaurus的直接連結" translate="no">​</a></h2>
-<p>This blog is built using <a href="https://docusaurus.io/" target="_blank" rel="noopener noreferrer" class="">Docusaurus</a>, a modern static website generator. Here's a quick example of how to create a new blog post:</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="docusaurus-入門">Docusaurus 入門<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#docusaurus-%E5%85%A5%E9%96%80" class="hash-link" aria-label="Docusaurus 入門的直接連結" title="Docusaurus 入門的直接連結" translate="no">​</a></h2>
+<p>這個網誌使用 <a href="https://docusaurus.io/" target="_blank" rel="noopener noreferrer" class="">Docusaurus</a> 建立，它是一個現代的靜態網站產生器。以下是建立新網誌文章的簡單示例：</p>
 <div class="language-bash codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#e6edf3;--prism-background-color:#161b22"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-bash codeBlock_bY9V thin-scrollbar" style="color:#e6edf3;background-color:#161b22"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#e6edf3"><span class="token comment" style="color:rgb(106, 153, 85)"># Create a new blog post</span><span class="token plain"></span><br></div><div class="token-line" style="color:#e6edf3"><span class="token plain">npx docusaurus write-translations</span><br></div></code></pre></div></div>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="stay-connected">Stay Connected<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#stay-connected" class="hash-link" aria-label="Stay Connected的直接連結" title="Stay Connected的直接連結" translate="no">​</a></h2>
-<p>I'd love to hear from you! Feel free to connect with me on:</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="保持聯繫">保持聯繫<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#%E4%BF%9D%E6%8C%81%E8%81%AF%E7%B9%AB" class="hash-link" aria-label="保持聯繫的直接連結" title="保持聯繫的直接連結" translate="no">​</a></h2>
+<p>我很樂意聽到你的意見！歡迎透過以下平台與我聯繫：</p>
 <ul>
 <li class=""><a href="https://github.com/ShigureDD" target="_blank" rel="noopener noreferrer" class="">GitHub</a></li>
 <li class=""><a href="https://linkedin.com/in/tom-l-8a8b641a5" target="_blank" rel="noopener noreferrer" class="">LinkedIn</a></li>
 </ul>
-<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="whats-next">What's Next?<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#whats-next" class="hash-link" aria-label="What's Next?的直接連結" title="What's Next?的直接連結" translate="no">​</a></h2>
-<p>In the coming weeks, I'll be posting about:</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="接下來">接下來<a href="https://shiguredd.github.io/zh-Hant/blog/welcome-to-my-blog#%E6%8E%A5%E4%B8%8B%E4%BE%86" class="hash-link" aria-label="接下來的直接連結" title="接下來的直接連結" translate="no">​</a></h2>
+<p>在未來數星期，我會發表以下主題的文章：</p>
 <ul>
-<li class="">Setting up a modern development environment</li>
-<li class="">Deep dive into React 19 features</li>
-<li class="">My experience with cloud technologies</li>
-<li class="">And much more!</li>
+<li class="">建立現代的開發環境</li>
+<li class="">深入了解 React 19 的功能</li>
+<li class="">我使用雲端技術的經驗</li>
+<li class="">還有更多！</li>
 </ul>
-<p>Thank you for visiting my blog. I hope you find the content valuable and engaging. Don't forget to subscribe to the RSS feed to stay updated with new posts!</p>
-<p>Happy coding! 🚀</p>]]></content:encoded>
+<p>多謝你瀏覽我的網誌。希望你覺得這些內容有價值又有趣。記得訂閱 RSS feed，緊貼最新文章！</p>
+<p>祝你編程愉快！</p>]]></content:encoded>
             <category>Welcome</category>
             <category>Introduction</category>
             <category>Blog</category>
