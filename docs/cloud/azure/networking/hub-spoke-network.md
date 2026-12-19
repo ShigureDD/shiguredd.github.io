@@ -48,9 +48,8 @@ to maintain by hand. Examples use **East Asia (Hong Kong)** for the hub and **So
 :::note[Checked against the official docs]
 
 Limits, SKUs and feature status on this page were checked against Microsoft Learn on 2026/12/19.
-Several pieces (disable peering route propagation, Virtual WAN hubs in AVNM, high-scale connected
-groups) are in preview, and Azure networking limits change often, so check the linked pages before
-you design around a number.
+Some pieces (disable peering route propagation, Virtual WAN hubs in AVNM) are in preview, and Azure
+networking limits change often, so check the linked pages before you design around a number.
 
 :::
 
@@ -176,8 +175,16 @@ subnet, not in the subnet whose traffic it inspects.
   zones 1, 2 and 3.
 - Manage rules in a **Firewall Policy** (not classic rules). Network rules for IP and port, application
   rules for FQDNs, DNAT rules for inbound.
-- Azure Firewall must have direct internet connectivity; forced tunnelling all its traffic to
-  on-premises is only supported case by case through Microsoft Support.
+- By default Azure Firewall sends internet-bound traffic straight out to the internet. To route it
+  through an on-premises edge firewall or NVA instead (**forced tunnelling**), enable the **Firewall
+  Management NIC**: management traffic then uses a separate `AzureFirewallManagementSubnet` (at least
+  /26) with its own public IP, and you add a `0.0.0.0/0` route on `AzureFirewallSubnet` pointing to the
+  VPN gateway or NVA (or learn it over BGP with gateway route propagation enabled). In Terraform that is
+  the `management_ip_configuration` block on `azurerm_firewall`; adding it later forces the firewall to
+  be recreated, so decide on day one. With forced tunnelling, DNAT (inbound from the internet) doesn't
+  work because of asymmetric routing, and internet-bound traffic is SNATed to a firewall private IP
+  unless you change the SNAT private IP ranges. Secured Virtual WAN hubs support forced tunnelling
+  through routing intent.
 - The number of firewall public IPs sets the SNAT port budget for everything that egresses through
   it. If spokes open many outbound connections, add public IPs (up to 250) or attach a NAT gateway.
 
@@ -240,7 +247,8 @@ AVNM manages connectivity and security for VNets across management groups and su
     one.
 - **Security admin rules**: Allow, Always Allow and Deny rules evaluated **before NSGs**. Always Allow
   and Deny end evaluation, so a platform team can block (for example) inbound RDP from the internet
-  estate-wide and workload teams can't override it with an NSG.
+  estate-wide and workload teams can't override it with an NSG. A plain **Allow** rule doesn't end
+  evaluation: the NSG is still evaluated next and can deny the traffic.
 - **Routing configurations** and **IPAM** (IP address pools) for UDR management and address planning
   at scale.
 
@@ -547,7 +555,7 @@ Effective routes on a spoke VM should show `0.0.0.0/0` and `10.0.0.0/8` with nex
 | Virtual WAN S2S VPN per hub | 1,000 branch connections, 20 Gbps aggregate | 2 Gbps per connection, 1 Gbps per tunnel |
 | Virtual WAN VNet connections per hub | 500 minus the total number of hubs (without routing intent) | |
 | Routes a Virtual WAN hub accepts | 10,000 | |
-| AVNM connected group size | 250 VNets default | 3,000 with the high-scale connected group preview feature, 5,000 by request |
+| AVNM connected group size | 250 VNets default | 3,000 by registering the high-scale connected group feature (supported regions only), 5,000 by request |
 | AVNM connected groups per VNet | 2 | Up to 1,000 by request |
 | AVNM security admin rules | 100 admin rules per AVNM instance | Plus 20,000 IP prefixes combined per instance |
 
@@ -667,7 +675,7 @@ dashboards) rather than NSG flow logs.
 | Cloud WAN | Virtual WAN plus AVNM | Virtual WAN meshes hubs; AVNM handles policy-driven membership |
 | Inspection VPC with Network Firewall | Azure Firewall in the hub, or a secured virtual hub | Firewall sits in the hub itself, no separate inspection VNet needed |
 | Sharing a Transit Gateway with RAM | AVNM scope over management groups and subscriptions | Peering across subscriptions needs permissions on both VNets |
-| Security groups at scale via Firewall Manager | AVNM security admin rules | Evaluated before NSGs and can't be overridden by them |
+| Security groups at scale via Firewall Manager | AVNM security admin rules | Evaluated before NSGs; Deny and Always Allow rules can't be overridden by an NSG, plain Allow rules can still be denied by one |
 
 ## References
 
@@ -676,6 +684,8 @@ dashboards) rather than NSG flow logs.
 - [Hub-spoke network topology in Azure](https://learn.microsoft.com/en-us/azure/architecture/networking/architecture/hub-spoke)
 - [Virtual network traffic routing](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-udr-overview)
 - [Choose the right Azure Firewall SKU](https://learn.microsoft.com/en-us/azure/firewall/choose-firewall-sku)
+- [Azure Firewall forced tunneling](https://learn.microsoft.com/en-us/azure/firewall/forced-tunneling)
+- [Azure Firewall Management NIC](https://learn.microsoft.com/en-us/azure/firewall/management-nic)
 - [Azure Firewall monitoring data reference](https://learn.microsoft.com/en-us/azure/firewall/monitor-firewall-reference)
 - [What is Azure Virtual WAN?](https://learn.microsoft.com/en-us/azure/virtual-wan/virtual-wan-about)
 - [Virtual WAN FAQ](https://learn.microsoft.com/en-us/azure/virtual-wan/virtual-wan-faq)

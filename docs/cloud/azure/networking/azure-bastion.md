@@ -57,7 +57,7 @@ Consider something else when:
 | Scale | Basic is fixed at 2 instances; Standard and Premium scale from 2 to 50 instances |
 | Peered VNets | Basic, Standard and Premium reach VMs in peered VNets; Developer does not |
 | Deployment time | About 10 minutes for dedicated SKUs; Developer is available in seconds |
-| Availability zones | Zone support is in preview for Basic, Standard and Premium; the supported region list includes East Asia but not Southeast Asia at the time of writing |
+| Availability zones | Zone support (zonal or zone-redundant) is still in preview for Basic, Standard and Premium; the supported region list includes East Asia but not Southeast Asia at the time of writing, and the zone choice cannot be changed after deployment |
 | Billing | Paid SKUs are billed per hour from the moment of deployment, plus outbound data transfer; Developer is free |
 
 Checked against the official docs in December 2026.
