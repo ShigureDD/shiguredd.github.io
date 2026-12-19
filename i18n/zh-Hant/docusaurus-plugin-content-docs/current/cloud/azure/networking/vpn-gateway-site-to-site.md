@@ -176,7 +176,7 @@ P2S 在同一個 gateway 上運行（OpenVPN、IKEv2 或 SSTP；Microsoft Entra 
 上限見 SKU 表。我會把用戶 VPN 放在獨立的位址池，並把它當作另一個設計決定；如果只是管理員存取 VM，
 Azure Bastion 通常更簡單，也更容易審計。
 
-## 用 Terraform 逐步建立
+## 以 Terraform 逐步設定
 
 以下代碼是**示意用途**：它展示目前 `azurerm` v5 的語法（`~> 5.16`，已於 2026 年 12 月對照 provider
 文件核實，`enable_bgp` 已改名為 `bgp_enabled`）。請在你自己的 pipeline 中審視並執行 plan，不要盲目 apply。
@@ -373,7 +373,7 @@ az network vnet-gateway list-advertised-routes -g rg-net-hub-eastasia -n vgw-hub
 | IPsec Quick Mode SA lifetime | 預設 27,000 秒（最少 300 秒）、102,400,000 KB | 自訂 policy 可更改 |
 | 建議 TCP MSS clamp | 1,360 bytes（IPv4）、1,340 bytes（IPv6） | 路徑同時經過 ExpressRoute gateway 時用 1,250 |
 
-## 成本備註
+## 費用注意事項
 
 - 只要 gateway 存在，不論有沒有流量，都要按 **gateway SKU 每小時收費**，另加**出站數據傳輸**費用。見
   [VPN Gateway 價格頁面](https://azure.microsoft.com/en-us/pricing/details/vpn-gateway/)。
@@ -469,7 +469,7 @@ Gateway 亦會在 `https://<gateway-public-ip>:8081/healthprobe` 回應 health p
 | 把吞吐量基準當成每條隧道的數字 | 單一流量撞到每隧道上限 | 分散流量、用更大 SKU，或用 ExpressRoute |
 | 為每個測試環境建立 gateway | 按小時收費，部署要 45 分鐘以上 | 用 gateway transit 共用一個 hub gateway |
 
-## Production 檢查清單
+## 生產環境檢查清單
 
 - [ ] AZ SKU（`VpnGw2AZ` 或更大）的 route-based gateway，`Generation2`
 - [ ] Zone-redundant Standard public IP，已啟用 active-active

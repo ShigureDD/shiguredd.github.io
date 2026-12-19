@@ -57,7 +57,7 @@ Azure Bastion 是一個託管的跳板主機 (jump host)。你把它部署到 VN
 | 擴展 | Basic 固定 2 個執行個體；Standard 和 Premium 可由 2 個擴展至 50 個執行個體 |
 | 已 peering 的 VNet | Basic、Standard 和 Premium 可連接已 peering VNet 中的 VM；Developer 不可以 |
 | 部署時間 | 專用 SKU 約 10 分鐘；Developer 數秒內即可使用 |
-| 可用區 | Basic、Standard 和 Premium 的可用區支援仍屬預覽；撰寫時支援區域清單包括 East Asia，但不包括 Southeast Asia |
+| 可用區 | Basic、Standard 和 Premium 的可用區支援（zonal 或 zone-redundant）仍屬預覽；撰寫時支援區域清單包括 East Asia，但不包括 Southeast Asia，而且部署後不能更改可用區設定 |
 | 計費 | 付費 SKU 由部署一刻起按小時計費，另加出站資料傳輸；Developer 免費 |
 
 已於 2026 年 12 月對照官方文件核實。

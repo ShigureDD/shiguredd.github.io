@@ -45,9 +45,9 @@ last_update:
 
 :::note[已對照官方文件核實]
 
-本頁的限制、SKU 及功能狀態已於 2026/12/19 對照 Microsoft Learn 核實。有幾項功能（disable peering route
-propagation、AVNM 中的 Virtual WAN hub、high-scale connected group）仍在預覽，而 Azure 網絡限制經常變動，
-在根據某個數字做設計之前，請先查看連結頁面。
+本頁的限制、SKU 及功能狀態已於 2026/12/19 對照 Microsoft Learn 核實。有些功能（disable peering route
+propagation、AVNM 中的 Virtual WAN hub）仍在預覽，而 Azure 網絡限制經常變動，在根據某個數字做設計之前，
+請先查看連結頁面。
 
 :::
 
@@ -163,8 +163,14 @@ spoke 內逐個網段的路由。把它當作值得留意的功能，而不是�
   100 Gbps，加入 TLS inspection、IDPS 及 URL filtering）。跨 zone 1、2、3 部署。
 - 用 **Firewall Policy**（而不是 classic rules）管理規則。Network rules 用於 IP 及 port，application rules
   用於 FQDN，DNAT rules 用於入站。
-- Azure Firewall 必須能直接連接互聯網；把它所有流量 forced tunnelling 到地端，只會經 Microsoft Support 逐個
-  個案支援。
+- Azure Firewall 預設會把前往互聯網的流量直接送出互聯網。如果要改為先經地端邊界 firewall 或 NVA 處理
+  （**forced tunnelling**），就要啟用 **Firewall Management NIC**：管理流量改用獨立的
+  `AzureFirewallManagementSubnet`（最少 /26）及它自己的 public IP，然後在 `AzureFirewallSubnet` 加一條
+  `0.0.0.0/0` route，next hop 指向 VPN gateway 或 NVA（或者啟用 gateway route propagation，經 BGP 學到）。
+  在 Terraform 中這是 `azurerm_firewall` 的 `management_ip_configuration` block；之後才加會令 firewall
+  要重新建立，所以第一天就要決定。啟用 forced tunnelling 後，DNAT（來自互聯網的入站）因為非對稱路由而
+  不能使用，而前往互聯網的流量會被 SNAT 成 firewall 的 private IP，除非你修改 SNAT private IP ranges。
+  Secured Virtual WAN hub 可以透過 routing intent 支援 forced tunnelling。
 - Firewall public IP 的數量決定所有經它出站流量的 SNAT port 額度。如果 spoke 建立大量出站連線，就加 public IP
   （最多 250 個）或掛上 NAT gateway。
 
@@ -220,6 +226,7 @@ AVNM 跨 management group 及 subscription（它的 **scope**）管理 VNet 的�
     drift 很好用，但在第一天使用就很危險。
 - **Security admin rules**：Allow、Always Allow 及 Deny 規則，在 **NSG 之前**評估。Always Allow 及 Deny 會
   結束評估，所以平台團隊可以（例如）在整個環境封鎖來自互聯網的入站 RDP，而 workload 團隊不能用 NSG 推翻。
+  普通的 **Allow** 規則不會結束評估：之後仍會評估 NSG，NSG 仍然可以拒絕該流量。
 - **Routing configurations** 及 **IPAM**（IP address pools），用於大規模管理 UDR 及規劃位址。
 
 設定要在你把它們**部署**到目標 region 後才會生效。請把每次部署當作一次 production 路由變更。AVNM 亦不會
@@ -250,7 +257,7 @@ multi-region 設計中，我會**每個 region 放一個 hub**，hub 之間 peer
 我的預設：一兩個 region 加少量站點用**自行管理的 hub**，當分支、region 或 branch-to-branch 需求增長時改用
 **Virtual WAN**。兩者都可以配合 AVNM 使用。
 
-## 用 Terraform 逐步建立
+## 以 Terraform 逐步設定
 
 以下代碼是**示意用途**：目前 `azurerm` v5 的語法（`~> 5.16`，已於 2026 年 12 月對照 provider 文件核實）。它
 假設 [VPN Gateway：site-to-site](/docs/cloud/azure/networking/vpn-gateway-site-to-site) 中的 hub VNet、
@@ -523,11 +530,11 @@ Spoke VM 的 effective routes 應顯示 `0.0.0.0/0` 及 `10.0.0.0/8` 的 next ho
 | 每個 hub 的 Virtual WAN S2S VPN | 1,000 個分支連線，總共 20 Gbps | 每條連線 2 Gbps，每條隧道 1 Gbps |
 | 每個 hub 的 Virtual WAN VNet 連線 | 500 減去 hub 總數（沒有 routing intent 時） | |
 | Virtual WAN hub 可接受的路由 | 10,000 | |
-| AVNM connected group 大小 | 預設 250 個 VNet | 用 high-scale connected group 預覽功能可達 3,000，申請可達 5,000 |
+| AVNM connected group 大小 | 預設 250 個 VNet | 註冊 high-scale connected group 功能可達 3,000（只限支援的區域），申請可達 5,000 |
 | 每個 VNet 的 AVNM connected group | 2 | 申請可達 1,000 |
 | AVNM security admin rules | 每個 AVNM 執行個體 100 條 admin rule | 另每個執行個體合共 20,000 個 IP prefix |
 
-## 成本備註
+## 費用注意事項
 
 這裏不列價格，因為價格會變；請使用連結的價格頁面及 Azure pricing calculator。
 
@@ -611,7 +618,7 @@ AZFWNetworkRule
 | 所有 region 共用一個 region 的 firewall | 延遲及區域性單點故障 | 每個 region 一個 hub |
 | Spoke 子網仍有 default outbound access | Workload 繞過 firewall 直接上互聯網 | `default_outbound_access_enabled = false` 加 `0.0.0.0/0` UDR |
 
-## Production 檢查清單
+## 生產環境檢查清單
 
 - [ ] 已記錄所有 region、spoke 及地端的位址規劃，沒有重疊
 - [ ] 每個 region 一個 hub；hub 之間已 peering（或 Virtual WAN hub 在同一個 Standard Virtual WAN 內）
@@ -636,7 +643,7 @@ AZFWNetworkRule
 | Cloud WAN | Virtual WAN 加 AVNM | Virtual WAN 把 hub 連成 mesh；AVNM 處理由 policy 驅動的成員 |
 | 配 Network Firewall 的 inspection VPC | Hub 內的 Azure Firewall，或 secured virtual hub | Firewall 就在 hub 內，不需要另一個 inspection VNet |
 | 用 RAM 共用 Transit Gateway | AVNM scope 涵蓋 management group 及 subscription | 跨 subscription 的 peering 需要兩個 VNet 的權限 |
-| 經 Firewall Manager 大規模管理 security groups | AVNM security admin rules | 在 NSG 之前評估，NSG 不能推翻 |
+| 經 Firewall Manager 大規模管理 security groups | AVNM security admin rules | 在 NSG 之前評估；Deny 及 Always Allow 規則 NSG 不能推翻，普通 Allow 規則仍可被 NSG 拒絕 |
 
 ## 參考資料
 
@@ -645,6 +652,8 @@ AZFWNetworkRule
 - [Hub-spoke network topology in Azure](https://learn.microsoft.com/en-us/azure/architecture/networking/architecture/hub-spoke)
 - [Virtual network traffic routing](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-udr-overview)
 - [Choose the right Azure Firewall SKU](https://learn.microsoft.com/en-us/azure/firewall/choose-firewall-sku)
+- [Azure Firewall forced tunneling](https://learn.microsoft.com/en-us/azure/firewall/forced-tunneling)
+- [Azure Firewall Management NIC](https://learn.microsoft.com/en-us/azure/firewall/management-nic)
 - [Azure Firewall monitoring data reference](https://learn.microsoft.com/en-us/azure/firewall/monitor-firewall-reference)
 - [What is Azure Virtual WAN?](https://learn.microsoft.com/en-us/azure/virtual-wan/virtual-wan-about)
 - [Virtual WAN FAQ](https://learn.microsoft.com/en-us/azure/virtual-wan/virtual-wan-faq)
