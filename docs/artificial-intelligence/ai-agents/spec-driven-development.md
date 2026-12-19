@@ -14,7 +14,7 @@ keywords:
   - Codex
   - prompt engineering
 last_update:
-  date: 2026/12/14 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -115,3 +115,8 @@ concurrency and anything irreversible (migrations, deletes).
   as a spec with inputs, outputs and side effects, then list anything that looks like a bug."
 - **Parallel work:** split independent tasks (e.g. backend API vs admin UI) across subagents,
   then integrate and run the full test suite.
+
+## References
+
+- [GitHub Spec Kit: open-source toolkit for spec-driven development](https://github.com/github/spec-kit)
+- [GitHub Blog: Spec-driven development with AI: Get started with a new open source toolkit](https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/)

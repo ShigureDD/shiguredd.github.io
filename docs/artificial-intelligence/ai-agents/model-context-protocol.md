@@ -68,8 +68,8 @@ the [specification](https://modelcontextprotocol.io/specification/latest).
 
 ## Configuring a server
 
-Most hosts use a JSON config with an `mcpServers` map (Antigravity keeps it in
-`~/.gemini/antigravity/mcp_config.json`):
+Most hosts use a JSON config with an `mcpServers` map (Antigravity keeps the global config in
+`~/.gemini/config/mcp_config.json` and a per-workspace one in `<workspace>/.agents/mcp_config.json`):
 
 ```json
 {
@@ -120,3 +120,12 @@ They work well together:
 - **MCP** gives the agent **capabilities** (tools it can call).
 - **[Agent Skills](./agent-skills.md)** give the agent **know-how** (when and how to use those
   tools for a specific workflow).
+
+## References
+
+- [MCP specification (revision 2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28)
+- [MCP specification: Transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports)
+- [MCP architecture overview](https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture)
+- [Linux Foundation: formation of the Agentic AI Foundation (AAIF)](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation)
+- [Google Antigravity documentation: MCP](https://antigravity.google/docs/mcp/)
+- [OpenAI Codex documentation: MCP](https://developers.openai.com/codex/mcp)

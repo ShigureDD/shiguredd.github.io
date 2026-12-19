@@ -153,3 +153,11 @@ BPE provides a practical compromise between character- and word-level tokenizati
 4. [Hugging Face Byte-Pair Encoding tokenization](https://huggingface.co/learn/llm-course/chapter6/5?fw=pt)
 5. [GPT Tokenizer](https://github.com/niieani/gpt-tokenizer)
 6. [How LLMs See the World](https://blog.bytebytego.com/p/how-llms-see-the-world)
+
+## References
+
+- [Sennrich, Haddow and Birch (2016): Neural Machine Translation of Rare Words with Subword Units](https://arxiv.org/abs/1508.07909)
+- [Hugging Face Transformers: Summary of the tokenizers](https://huggingface.co/docs/transformers/tokenizer_summary)
+- [tiktoken: model-to-encoding mapping (`model.py`)](https://github.com/openai/tiktoken/blob/main/tiktoken/model.py)
+- [SentencePiece on GitHub](https://github.com/google/sentencepiece)
+- [subword-nmt on GitHub](https://github.com/rsennrich/subword-nmt)

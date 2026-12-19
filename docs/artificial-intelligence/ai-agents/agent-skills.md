@@ -97,3 +97,8 @@ I keep a backup of every skill I have installed in this blog's repository:
 
 The folder is named `skills-backup` on purpose. A workspace `.agent/skills/` folder would be
 auto-discovered and load every skill twice when the repo is open in Antigravity.
+
+## References
+
+- [Agent Skills specification](https://agentskills.io/specification)
+- [Google Antigravity documentation: Skills](https://antigravity.google/docs/skills/)
