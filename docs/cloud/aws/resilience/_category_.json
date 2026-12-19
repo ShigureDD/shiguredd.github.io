@@ -1,0 +1,8 @@
+{
+  "label": "Resilience",
+  "position": 7,
+  "link": {
+    "type": "generated-index",
+    "description": "Designing for high availability on AWS: Multi-AZ, multi-Region, failover and resilience testing."
+  }
+}
