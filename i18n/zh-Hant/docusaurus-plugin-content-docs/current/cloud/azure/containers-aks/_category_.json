@@ -1,0 +1,8 @@
+{
+  "label": "Containers (AKS)",
+  "position": 12,
+  "link": {
+    "type": "generated-index",
+    "description": "Azure Kubernetes Service 上的 Pod、Helm，以及以 Azure Container Registry 作為容器映像與 Helm chart 的 OCI registry。"
+  }
+}
