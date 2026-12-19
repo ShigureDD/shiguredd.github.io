@@ -156,7 +156,7 @@ public sealed record Money
         }
 
         // Simplified: real systems round per currency and per business rule.
-        Amount = decimal.Round(amount, 2, MidpointRounding.ToEven);
+        Amount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
         Currency = currency.ToUpperInvariant();
     }
 
@@ -318,7 +318,8 @@ public sealed class Order : AggregateRoot
     }
 
     // Called by OrderPlacementService after the credit check passes.
-    internal void Place(TimeProvider clock)
+    // The caller passes the time in, so the domain model has no clock dependency.
+    internal void Place(DateTimeOffset placedAt)
     {
         EnsureDraft();
         if (_lines.Count == 0)
@@ -327,8 +328,8 @@ public sealed class Order : AggregateRoot
         }
 
         Status = OrderStatus.Placed;
-        PlacedAt = clock.GetUtcNow();
-        Raise(new OrderPlaced(Id, CustomerId, Total, PlacedAt.Value));
+        PlacedAt = placedAt;
+        Raise(new OrderPlaced(Id, CustomerId, Total, placedAt));
     }
 
     private void EnsureDraft()
@@ -375,7 +376,8 @@ public sealed class DomainException(string message) : Exception(message);
   `AddLine`，因此「只限草稿」和「相同貨幣」的規則無法被跳過。
 - `OrderLine` 的建構函式和變更方法都是 `internal`。只有聚合才能變更它的子物件。
 - `Subtotal` 和 `Total` 是計算出來的，不是儲存的，因此永遠不會與訂單項目脫節。
-- 時間來自 `TimeProvider`，令 `Place` 在測試中具確定性。
+- `Place` 以 `DateTimeOffset` 接收時間。由應用層讀取
+  `TimeProvider.GetUtcNow()` 再傳入，因此領域不依賴時鐘，測試亦具確定性。
 
 ## 工廠
 
@@ -393,7 +395,7 @@ public sealed class DomainException(string message) : Exception(message);
 需要載入 `Customer`；放在 `Customer` 上則會令 `Customer` 知道訂單的存在。領域服務
 讓規則留在領域中，又不會產生這種耦合。
 
-這個服務是純粹的：由應用層載入資料並傳入。
+這個服務是純粹的：由應用層載入資料、讀取目前時間，再一併傳入。
 
 ```csharp
 namespace Ordering.Domain;
@@ -420,9 +422,9 @@ public abstract record PlacementResult
     public sealed record CreditLimitExceeded(Money Available) : PlacementResult;
 }
 
-public sealed class OrderPlacementService(TimeProvider clock)
+public sealed class OrderPlacementService
 {
-    public PlacementResult Place(Order order, Customer customer, Money outstandingBalance)
+    public PlacementResult Place(Order order, Customer customer, Money outstandingBalance, DateTimeOffset placedAt)
     {
         var exposure = outstandingBalance.Add(order.Total);
         if (exposure.IsGreaterThan(customer.CreditLimit))
@@ -433,7 +435,7 @@ public sealed class OrderPlacementService(TimeProvider clock)
             return new PlacementResult.CreditLimitExceeded(available);
         }
 
-        order.Place(clock);
+        order.Place(placedAt);
         return new PlacementResult.Placed(order.Id);
     }
 }
@@ -634,7 +636,8 @@ public sealed class PlaceOrderHandler(
     IOutstandingBalanceQuery balances,
     IDiscountCatalog discounts,
     OrderPlacementService placement,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    TimeProvider clock)
 {
     public async Task<PlacementResult> HandleAsync(PlaceOrderCommand command, CancellationToken ct)
     {
@@ -654,7 +657,7 @@ public sealed class PlaceOrderHandler(
         }
 
         var outstanding = await balances.ForCustomerAsync(customerId, command.Currency, ct);
-        var result = placement.Place(order, customer, outstanding);
+        var result = placement.Place(order, customer, outstanding, clock.GetUtcNow());
 
         if (result is PlacementResult.Placed)
         {
@@ -677,7 +680,8 @@ EF Core 可以對應一個封裝良好的模型，而不需要在領域中加入
 
 ### 以複雜型別或擁有型別對應值物件
 
-**Complex type（複雜型別）** 在 EF Core 8 引入，現在是對應值物件的建議方式。
+**Complex type（複雜型別）** 在
+[EF Core 8](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/whatsnew) 引入，現在是對應值物件的建議方式。
 [複雜型別官方說明](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types)
 指出，Owned type（擁有型別）仍然是實體型別，帶有隱藏的鍵和參照語義，並
 鼓勵把值物件改為複雜型別。
@@ -685,7 +689,7 @@ EF Core 可以對應一個封裝良好的模型，而不需要在領域中加入
 | 需要 | 複雜型別（`ComplexProperty`） | 擁有型別（`OwnsOne` / `OwnsMany`） |
 | --- | --- | --- |
 | 語義 | 值，沒有身分 | 帶有隱藏鍵的實體 |
-| Record 與 struct | 類別及 record；EF Core 10 起支援 struct | 類別及 record |
+| Record 與 struct | 類別、record 及 struct（EF Core 8 起支援 struct；不支援 struct 集合） | 類別及 record |
 | 獨立資料表或指向實體的導覽 | 不支援 | 支援（`ToTable`、參照一般實體） |
 | 可選的值 | EF Core 10 起（至少需要一個必填屬性） | 支援 |
 | 集合 | EF Core 10 起；在關聯式資料庫上對應為 JSON | 支援，獨立資料表或 JSON |
@@ -787,6 +791,9 @@ internal sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLin
 - **影子資料列版本（shadow row version）。** 在 SQL Server 上，`IsRowVersion()` 令 EF Core 在兩個使用者變更同一張訂單時拋出
   `DbUpdateConcurrencyException`。請參閱
   [處理並行衝突](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)。
+  在 PostgreSQL 上使用 Npgsql 時，可以把一個 `uint` 屬性對應到 `xmin` 系統欄作為並行權杖，
+  而不必另加資料列版本欄；請參閱
+  [Npgsql 並行權杖](https://www.npgsql.org/efcore/modeling/concurrency.html)。
 - **忽略事件。** `_domainEvents` 欄位符合 EF Core 的支援欄位命名慣例，
   因此每個聚合的設定都明確忽略 `DomainEvents`，而不是靠運氣。
 
@@ -846,8 +853,10 @@ internal sealed class ProductIdConverter()
 
 EF Core 的
 [SaveChanges interceptor（攔截器）](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors)
-在資料庫寫入之前（`SavingChangesAsync`）和之後（`SavedChangesAsync`）都有掛鈎。要讓
-程序內處理器只在成功提交後才執行：
+在資料庫寫入之前（`SavingChangesAsync`）和之後（`SavedChangesAsync`）都有掛鈎。
+`SavedChangesAsync` 在 `SaveChanges` 完成後執行。只有在沒有明確或環境外層交易
+（`BeginTransaction` 或 `TransactionScope`）時，這才代表已經提交；在外層交易之內，
+該交易仍可能回滾。要讓程序內處理器在 `SaveChanges` 成功後才執行：
 
 ```csharp
 namespace Ordering.Infrastructure;
@@ -910,6 +919,7 @@ flowchart LR
 ```csharp
 namespace Ordering.Infrastructure;
 
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -922,6 +932,10 @@ public sealed class OutboxMessage
     public required string Payload { get; init; }
     public DateTimeOffset OccurredAt { get; init; }
     public DateTimeOffset? ProcessedAt { get; set; }
+
+    // Not stored; lets the interceptor recognise events it has already converted.
+    [NotMapped]
+    public IDomainEvent? SourceEvent { get; init; }
 }
 
 public sealed class OutboxInterceptor : SaveChangesInterceptor
@@ -931,8 +945,15 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor
     {
         if (eventData.Context is DbContext context)
         {
+            // Events that already have a pending outbox row from an earlier attempt.
+            var converted = context.ChangeTracker.Entries<OutboxMessage>()
+                .Where(e => e.State == EntityState.Added && e.Entity.SourceEvent is not null)
+                .Select(e => e.Entity.SourceEvent!)
+                .ToHashSet(ReferenceEqualityComparer.Instance);
+
             var messages = context.ChangeTracker.Entries<AggregateRoot>()
                 .SelectMany(e => e.Entity.DomainEvents)
+                .Where(domainEvent => !converted.Contains(domainEvent))
                 .Select(ToOutboxMessage)
                 .OfType<OutboxMessage>()
                 .ToList();
@@ -950,6 +971,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor
         {
             Type = "ordering.order-placed.v1",
             OccurredAt = e.OccurredAt,
+            SourceEvent = e,
             Payload = JsonSerializer.Serialize(new
             {
                 OrderId = e.OrderId.Value,
@@ -965,7 +987,9 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor
 
 在設定上下文時註冊攔截器，例如在 `AddDbContext` 中使用 `AddInterceptors(...)`。
 outbox 攔截器在寫入之前執行，而分派攔截器在寫入之後
-執行，因此 outbox 總能在事件被清除之前看到它們。
+執行，因此 outbox 總能在事件被清除之前看到它們。如果 `SaveChanges` 失敗而呼叫端重試，
+事件仍然留在聚合上，而先前的 outbox 資料列仍在變更追蹤器中等待寫入，所以攔截器會略過
+已經轉換過的事件，同一則訊息永遠不會寫入兩次。
 
 發佈者是一個 `BackgroundService`，它分批讀取未處理的資料列、發佈它們，然後
 設定 `ProcessedAt`。Outbox 的傳遞是**至少一次**：如果在發佈之後、標記資料列之前
@@ -1051,6 +1075,7 @@ public sealed class OrderTests
 {
     private static readonly CustomerId BuyerId = new(Guid.CreateVersion7());
     private static readonly Money Ten = new(10m, "HKD");
+    private static readonly DateTimeOffset PlacedAt = new(2026, 12, 19, 2, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public void Placing_an_order_raises_OrderPlaced_with_the_discounted_total()
@@ -1059,15 +1084,16 @@ public sealed class OrderTests
         var order = Order.Create(BuyerId, "HKD");
         order.AddLine(new ProductId(Guid.CreateVersion7()), 3, Ten);
         order.ApplyDiscount(new Discount("WELCOME10", 10m));
-        var service = new OrderPlacementService(new FixedClock(new(2026, 12, 19, 2, 0, 0, TimeSpan.Zero)));
+        var service = new OrderPlacementService();
 
         // When
-        var result = service.Place(order, new Customer(BuyerId, new Money(1_000m, "HKD")), Money.Zero("HKD"));
+        var result = service.Place(order, new Customer(BuyerId, new Money(1_000m, "HKD")), Money.Zero("HKD"), PlacedAt);
 
         // Then
         Assert.IsType<PlacementResult.Placed>(result);
         var placed = Assert.IsType<OrderPlaced>(Assert.Single(order.DomainEvents));
         Assert.Equal(new Money(27m, "HKD"), placed.Total);
+        Assert.Equal(PlacedAt, placed.OccurredAt);
     }
 
     [Fact]
@@ -1075,9 +1101,9 @@ public sealed class OrderTests
     {
         var order = Order.Create(BuyerId, "HKD");
         order.AddLine(new ProductId(Guid.CreateVersion7()), 10, Ten);
-        var service = new OrderPlacementService(TimeProvider.System);
+        var service = new OrderPlacementService();
 
-        var result = service.Place(order, new Customer(BuyerId, new Money(150m, "HKD")), new Money(100m, "HKD"));
+        var result = service.Place(order, new Customer(BuyerId, new Money(150m, "HKD")), new Money(100m, "HKD"), PlacedAt);
 
         var exceeded = Assert.IsType<PlacementResult.CreditLimitExceeded>(result);
         Assert.Equal(new Money(50m, "HKD"), exceeded.Available);
@@ -1094,15 +1120,11 @@ public sealed class OrderTests
         Assert.Throws<DomainException>(() => order.ApplyDiscount(new Discount("VIP", 20m)));
     }
 }
-
-internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
-{
-    public override DateTimeOffset GetUtcNow() => now;
-}
 ```
 
-`FixedClock` 只有幾行。`Microsoft.Extensions.TimeProvider.Testing` 套件亦提供
-可以推進時間並觸發計時器的 `FakeTimeProvider`；請參閱
+領域測試傳入固定的 `DateTimeOffset`，因此不需要假時鐘。只有應用層會接觸
+`TimeProvider`。測試 `PlaceOrderHandler` 時，`Microsoft.Extensions.TimeProvider.Testing`
+套件提供可以設定及推進時間的 `FakeTimeProvider`；請參閱
 [TimeProvider 概覽](https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview)。
 請注意 `Order.Place` 是 `internal`，因此測試要經過 `OrderPlacementService`，與
 正式環境程式碼的做法相同。
@@ -1161,7 +1183,9 @@ internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
 - Microsoft Learn, [Handling concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency), EF Core.
 - Microsoft Learn, [Interceptors](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/interceptors), EF Core.
 - Microsoft Learn, [Eager loading of related data](https://learn.microsoft.com/en-us/ef/core/querying/related-data/eager), EF Core.
+- Microsoft Learn, [What's new in EF Core 8](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-8.0/whatsnew).
 - Microsoft Learn, [What's new in EF Core 11](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/whatsnew).
+- Npgsql, [Concurrency tokens](https://www.npgsql.org/efcore/modeling/concurrency.html), Npgsql Entity Framework Core provider.
 - Chris Richardson, [Pattern: Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html), microservices.io.
 - Microsoft Learn, [Records](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record), C# 參考.
 - Microsoft Learn, [What's new in C# 14](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14) and [What's new in C# 15](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15).

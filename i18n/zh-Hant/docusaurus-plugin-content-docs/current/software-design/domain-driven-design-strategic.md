@@ -82,7 +82,7 @@ Ordering 上下文的詞彙表：
 | Order line（訂單項目） | 訂單上的一件產品，連同數量及加入時的單價 | 目錄中的產品（其價格之後可能改變） |
 | Place an order（下單） | 客戶作出承諾的一刻；價格和折扣被凍結 | 「Submit」、「save」或「checkout」（介面用語，不是業務用語） |
 | Subtotal（小計） | 折扣前所有項目金額的總和 | Total（折扣後的總額） |
-| Discount（折扣） | 由折扣碼對小計作出的減免；每張訂單最多一個 | Pricing 上下文中的價格規則 |
+| Discount（折扣） | 套用於訂單的價格減免，來自折扣碼或顧客等級規則 | Pricing 上下文中的目錄價格調整 |
 | Credit limit（信貸上限） | 商業客戶可以拖欠的最高未付金額 | 支付服務供應商那邊的信用卡上限 |
 | Order placed（訂單已下） | 訂單下單時引發的領域事件 | 「Order created」（草稿較早已被建立） |
 
@@ -96,7 +96,7 @@ _orderRepository.Update(order);
 
 // After: the code reads like the glossary.
 order.ApplyDiscount(discountCode);
-order.Place(clock);
+order.Place(placedAt: clock.GetUtcNow()); // the handler reads the clock; the domain does not
 await orders.SaveChangesAsync(ct);
 ```
 
@@ -112,8 +112,10 @@ await orders.SaveChangesAsync(ct);
 
 ## Subdomain（子領域）：核心、支援、通用
 
-**領域**是你所工作的業務範疇。它會拆分成多個**子領域**。Evans 按它們對業務的重要程度
-把它們分組：
+**領域**是你所工作的業務範疇。它會拆分成多個**子領域**。這個概念源自
+Eric Evans 的 *Domain-Driven Design*（2003），書中的提煉（distillation）章節把 Core Domain
+與 Generic Subdomain 區分開來；Vaughn Vernon 的 *Implementing Domain-Driven Design*（2013）
+則令本頁所用的核心、支援、通用三分法更為普及。三類子領域對業務的重要程度各有不同：
 
 | 類型 | 是甚麼 | 應在哪裏投放精力 |
 | --- | --- | --- |

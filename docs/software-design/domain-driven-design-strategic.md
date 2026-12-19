@@ -86,7 +86,7 @@ A glossary for the Ordering context:
 | Order line | One product on an order, with quantity and the unit price at the time it was added | A catalog product (its price can change later) |
 | Place an order | The moment the customer commits; prices and discounts are frozen | "Submit", "save" or "checkout" (UI words, not business words) |
 | Subtotal | Sum of line totals before discounts | Total (after discounts) |
-| Discount | A reduction on the subtotal from a discount code; at most one per order | A price rule in the Pricing context |
+| Discount | A price reduction applied to an order, from a discount code or a customer tier rule | A catalogue price change in the Pricing context |
 | Credit limit | The maximum unpaid amount a business customer may owe | A card's limit at the payment provider |
 | Order placed | The domain event raised when an order is placed | "Order created" (a draft is created earlier) |
 
@@ -100,7 +100,7 @@ _orderRepository.Update(order);
 
 // After: the code reads like the glossary.
 order.ApplyDiscount(discountCode);
-order.Place(clock);
+order.Place(placedAt: clock.GetUtcNow()); // the handler reads the clock; the domain does not
 await orders.SaveChangesAsync(ct);
 ```
 
@@ -116,8 +116,11 @@ Rules of thumb that keep the language honest:
 
 ## Subdomains: core, supporting, generic
 
-A **domain** is the business area you work in. It splits into **subdomains**. Evans groups them by
-how much they matter to the business:
+A **domain** is the business area you work in. It splits into **subdomains**. The idea comes from
+Eric Evans' *Domain-Driven Design* (2003), whose distillation chapters separate the Core Domain from
+Generic Subdomains; Vaughn Vernon's *Implementing Domain-Driven Design* (2013) popularised the
+three-way core, supporting and generic split used here. The types differ in how much they matter
+to the business:
 
 | Type | What it is | Where to spend effort |
 | --- | --- | --- |
