@@ -12,7 +12,7 @@ keywords:
   - terraform vs cdk
   - opentofu
 last_update:
-  date: 2026/12/15 GMT+8
+  date: 2026/12/17 GMT+8
   author: ShigureDD
 ---
 
@@ -79,3 +79,14 @@ flowchart TD
 Real AWS examples live in the AWS section:
 [Lambda + API Gateway with Terraform](/docs/cloud/aws/serverless/lambda-go-api-gateway-terraform)
 and [Terraform + GitHub Actions to EC2](/docs/cloud/aws/devops/terraform-github-actions-ec2).
+
+## References
+
+- [What is Terraform](https://developer.hashicorp.com/terraform/intro)
+- [Overview of the core Terraform workflow](https://developer.hashicorp.com/terraform/intro/core-workflow)
+- [terraform plan command reference](https://developer.hashicorp.com/terraform/cli/commands/plan)
+- [OpenTofu: Getting started](https://opentofu.org/docs/intro/)
+- [OpenTofu repository (MPL-2.0 license)](https://github.com/opentofu/opentofu)
+- [What is CloudFormation?](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html)
+- [What is the AWS CDK?](https://docs.aws.amazon.com/cdk/v2/guide/home.html)
+- [Supported programming languages for the AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/languages.html)
