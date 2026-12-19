@@ -214,7 +214,7 @@ automountServiceAccountToken: false
 ```
 
 The `required` function makes a release fail fast when CI forgets the image tag, instead of
-deploying `latest`. Keep the rest of the pod spec (probes, security context, topology spread) in the
+rendering an empty, invalid image reference such as `contoso.azurecr.io/orders-api:`. Keep the rest of the pod spec (probes, security context, topology spread) in the
 template exactly as shown on [Pods on AKS](/docs/cloud/azure/containers-aks/aks-pods#sample-manifests).
 
 Validate before you package: `helm lint`, `helm template` piped into a schema validator, and a
