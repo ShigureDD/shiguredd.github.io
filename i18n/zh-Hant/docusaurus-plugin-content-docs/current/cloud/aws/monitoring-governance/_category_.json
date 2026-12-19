@@ -1,0 +1,8 @@
+{
+  "label": "監控與治理",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "以 CloudWatch、CloudTrail、AWS Config 與 Audit Manager 實現可觀測性、稽核軌跡與合規證據。"
+  }
+}

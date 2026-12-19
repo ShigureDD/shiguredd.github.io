@@ -183,6 +183,14 @@
     "message": "Terraform、GitHub Actions 與 AWS 上的 k6 負載測試。",
     "description": "The generated-index page description for category 'DevOps & Testing' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Monitoring & Governance": {
+    "message": "監控與治理",
+    "description": "The label for category 'Monitoring & Governance' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Monitoring & Governance.link.generated-index.description": {
+    "message": "以 CloudWatch、CloudTrail、AWS Config 與 Audit Manager 實現可觀測性、稽核軌跡與合規證據。",
+    "description": "The generated-index page description for category 'Monitoring & Governance' in sidebar 'docs'"
+  },
   "sidebar.docs.category.GCP": {
     "message": "GCP",
     "description": "The label for category 'GCP' in sidebar 'docs'"
