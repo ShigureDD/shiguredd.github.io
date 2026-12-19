@@ -115,7 +115,7 @@ flowchart LR
 
 ## Segmentation design
 
-A common pattern uses four route tables:
+A common pattern uses five route tables:
 
 | Route table | Associated attachments | Propagations and static routes |
 | --- | --- | --- |
@@ -123,8 +123,9 @@ A common pattern uses four route tables:
 | non-prod | Non-prod VPCs | Shared services; 0.0.0.0/0 to inspection or egress; blackhole 10.10.0.0/16 (prod) |
 | shared | Shared services VPC | Prod, non-prod, on-premises VPN |
 | on-prem | VPN and Direct Connect gateway attachments | Prod, shared services |
+| egress-inspection | Inspection or egress VPC attachment | Prod, non-prod, shared services (so traffic returns to each spoke) |
 
-Prod and non-prod cannot reach each other because neither propagates into the other's route table. The blackhole routes are a second line of defense: if someone later adds a summary route or a default route that would cover the other environment, the more specific blackhole still drops it.
+Not propagating prod and non-prod into each other's route table is not enough on its own. Both send 0.0.0.0/0 to the inspection or egress attachment, and the egress-inspection route table knows every spoke CIDR, so prod to non-prod traffic would hairpin through the egress or inspection VPC and come back to the other spoke. The blackhole routes are the primary isolation control: the more specific blackhole prefix wins over 0.0.0.0/0 and the transit gateway drops the traffic. If you inspect east-west traffic instead, enforce the isolation with firewall rules in the inspection VPC as well.
 
 ## Centralized egress
 
@@ -207,7 +208,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0"
     }
   }
 }
@@ -488,7 +489,7 @@ See the Transit Gateway pricing page for the current rates in ap-east-1 and ap-s
 | Traffic from one VPC dropped | Attachment not associated with a route table, or destination not propagated | Association and propagation of both attachments |
 | Some instances unreachable | Attachment has no subnet in that Availability Zone | Attachment subnets cover every workload zone |
 | Return traffic dropped through firewall | Appliance mode not enabled, asymmetric flow | Enable appliance mode on the inspection VPC attachment |
-| Prod can reach non-prod | Default route table still in use, or summary route too broad | Default association and propagation disabled; blackhole routes |
+| Prod can reach non-prod | Default route table still in use, missing blackhole route so traffic hairpins through the egress or inspection VPC, or summary route too broad | Default association and propagation disabled; blackhole routes in each isolated route table |
 | Cross-Region traffic fails | Missing static route on one side, peering not accepted, peering attachment not associated | Static routes on both transit gateways; peering state |
 | Large packets dropped | MTU mismatch, for example VPN at 1,500 bytes or peering migration | MTU settings and MSS clamping |
 

@@ -120,7 +120,9 @@ A layout that fits in `10.20.0.0/16`:
 | Private app | `10.20.16.0/20` | `10.20.32.0/20` | `10.20.48.0/20` |
 | Isolated data | `10.20.64.0/24` | `10.20.65.0/24` | `10.20.66.0/24` |
 
-That leaves `10.20.80.0` to `10.20.255.255` free for later tiers.
+Unused space stays inside the `/16`: two small gaps (`10.20.3.0` to `10.20.15.255` after the public
+tier and `10.20.67.0` to `10.20.79.255` after the data tier) and one large block, `10.20.80.0` to
+`10.20.255.255`, for later tiers.
 
 ## Internet access: IGW, NAT gateway and egress-only IGW
 
@@ -192,8 +194,15 @@ in the VPC.
   needed for private hosted zones and interface endpoint private DNS. Turn both on.
 - For hybrid DNS, use **Route 53 Resolver endpoints**: an **inbound** endpoint lets on-premises
   DNS servers resolve VPC and private hosted zone names, and an **outbound** endpoint plus
-  forwarding rules lets the VPC resolve on-premises domains. Each Resolver endpoint ENI handles up to
-  1,024 packets per second (not adjustable), so spread load across ENIs in multiple AZs.
+  forwarding rules lets the VPC resolve on-premises domains. Each IP address (ENI) in a Resolver
+  endpoint handles up to about 10,000 UDP queries per second. The real figure is lower for slow
+  target name servers or large responses, and can drop to about 1,500 when connection tracking applies
+  (restrictive security group rules, or a Network Load Balancer in front). Place the IP addresses in
+  at least two AZs, watch the per-IP CloudWatch metrics, and add IP addresses when any ENI passes about
+  50% of its capacity.
+- Separately, traffic to link-local services (the VPC Resolver at base plus two, the Instance Metadata
+  Service, Amazon Time Sync NTP and the Windows licensing service) is limited to 1,024 packets per
+  second in aggregate, and this quota cannot be increased. Busy hosts should cache DNS answers locally.
 
 See [Site-to-Site VPN](/docs/cloud/aws/vpc-connectivity/site-to-site-vpn) for the network side of
 hybrid connectivity.
@@ -247,7 +256,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = ">= 6.24, < 7.0" # 6.24.0 added Regional NAT gateway support
     }
   }
 }
@@ -425,7 +434,9 @@ resource "aws_flow_log" "vpc" {
 
 To use a **Regional NAT gateway** instead of three zonal ones, replace the `aws_eip.nat` and
 `aws_nat_gateway.zonal` resources with a single gateway (auto mode) and point all three app route
-tables at it:
+tables at it. The `availability_mode` argument needs hashicorp/aws 6.24.0 or later (the constraint
+above already requires it), and the provider then also calls `ec2:DescribeAvailabilityZones`, so the
+role that runs Terraform needs that permission.
 
 ```hcl
 resource "aws_nat_gateway" "regional" {
@@ -479,7 +490,10 @@ can be raised.
 | Interface VPC endpoints per VPC | 50 | Yes |
 | Active VPC peering connections per VPC | 50 | Yes, up to 125 |
 | VPC BPA exclusions per account per Region | 50 | See quotas page |
-| Route 53 Resolver packets per second per ENI | 1,024 | No |
+| Route 53 Resolver endpoints per Region | 4 | Yes |
+| IP addresses (ENIs) per Resolver endpoint | 6 | Yes |
+| UDP queries per second per Resolver endpoint IP address | Up to 10,000 (varies) | Add IP addresses to scale |
+| Packets per second to link-local services (VPC Resolver, IMDS, NTP) | 1,024 | No |
 
 Note the Elastic IP quota: three zonal NAT gateways per VPC across two environments already needs
 six EIPs, more than the default 5.
@@ -564,6 +578,9 @@ ap-southeast-1.
 - [Block public access to VPCs and subnets](https://docs.aws.amazon.com/vpc/latest/userguide/security-vpc-bpa.html)
 - [DNS attributes for your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-dns.html)
 - [What is Route 53 Resolver?](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html)
+- [Route 53 quotas (Resolver endpoint quotas)](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/DNSLimitations.html)
+- [Resolver endpoint scaling](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/best-practices-resolver-endpoint-scaling.html)
+- [Amazon DNS server and DNS quotas](https://docs.aws.amazon.com/vpc/latest/userguide/AmazonDNS-concepts.html)
 - [VPC peering basics](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html)
 - [What is IPAM?](https://docs.aws.amazon.com/vpc/latest/ipam/what-it-is-ipam.html)
 - [What is Reachability Analyzer?](https://docs.aws.amazon.com/vpc/latest/reachability/what-is-reachability-analyzer.html)
@@ -573,3 +590,4 @@ ap-southeast-1.
 - [What's New: AWS NAT Gateway now supports regional availability (November 2025)](https://aws.amazon.com/about-aws/whats-new/2025/11/aws-nat-gateway-regional-availability/)
 - [What's New: VPC Block Public Access (November 2024)](https://aws.amazon.com/about-aws/whats-new/2024/11/block-public-access-amazon-virtual-private-cloud/)
 - [Terraform: aws_nat_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway)
+- [Terraform AWS provider 6.24.0 changelog (Regional NAT gateway support)](https://github.com/hashicorp/terraform-provider-aws/blob/v6.24.0/CHANGELOG.md)
