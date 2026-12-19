@@ -211,7 +211,7 @@ automountServiceAccountToken: false
 ```
 
 當 CI 忘記傳入映像 tag 時，`required` 函數會令 release 立即失敗，而不是
-部署 `latest`。Pod spec 的其餘部分（probe、security context、topology spread）請按
+渲染出空白而無效的映像參照（例如 `contoso.azurecr.io/orders-api:`）。Pod spec 的其餘部分（probe、security context、topology spread）請按
 [AKS 上的 Pod](/docs/cloud/azure/containers-aks/aks-pods#sample-manifests) 所示原樣放入範本。
 
 打包前先驗證：`helm lint`、將 `helm template` 的輸出 pipe 到 schema validator，並在 chart 中加入
