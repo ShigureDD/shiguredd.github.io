@@ -1,0 +1,8 @@
+{
+  "label": "VPC & Connectivity",
+  "position": 5.5,
+  "link": {
+    "type": "generated-index",
+    "description": "VPC design, Site-to-Site VPN, Transit Gateway and secure admin access without public SSH."
+  }
+}

@@ -135,6 +135,14 @@
     "message": "使用 Terraform 佈建 AWS Lambda 與 API Gateway。",
     "description": "The generated-index page description for category 'Serverless' in sidebar 'docs'"
   },
+  "sidebar.docs.category.VPC & Connectivity": {
+    "message": "VPC 與連線",
+    "description": "The label for category 'VPC & Connectivity' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.VPC & Connectivity.link.generated-index.description": {
+    "message": "VPC 設計、Site-to-Site VPN、Transit Gateway，以及無需公開 SSH 的安全管理存取。",
+    "description": "The generated-index page description for category 'VPC & Connectivity' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Databases": {
     "message": "資料庫",
     "description": "The label for category 'Databases' in sidebar 'docs'"
