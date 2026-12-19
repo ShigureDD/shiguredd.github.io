@@ -1,0 +1,8 @@
+{
+  "label": "身分與安全",
+  "position": 11,
+  "link": {
+    "type": "generated-index",
+    "description": "Azure 上的 App Service 驗證、app registration、app role、redirect URI、Microsoft Graph 與 Zero Trust。"
+  }
+}
