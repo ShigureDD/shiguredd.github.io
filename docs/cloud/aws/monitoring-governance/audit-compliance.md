@@ -178,7 +178,9 @@ themselves. Cross-Region aggregation collects findings into the home Region.
 
 AWS Audit Manager is in maintenance mode. From April 30, 2026 it is no longer open to new
 customers. Existing customers can keep using it in their current accounts and Regions, but cannot
-add new Regions, accounts or organizations, and AWS plans no new features, frameworks or Regions.
+add new Regions or new organizations (if it was set up from an organization's management account,
+accounts from that organization can still be added to assessments), and AWS plans no new features,
+frameworks or Regions.
 
 :::
 

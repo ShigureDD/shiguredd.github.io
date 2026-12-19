@@ -199,8 +199,8 @@ Terraform provider docs still list `STANDARD`, `INFREQUENT_ACCESS` and `DELIVERY
 | Export to S3, KMS encryption, data protection masking | Yes | Yes |
 | Change class later | No, the class is fixed at creation | No |
 
-There is also a **Delivery** class for vended logs that are delivered on to S3 or Firehose, with
-a fixed short retention. Rule of thumb: Essentials for audit and debug logs that you only query
+There is also a **Delivery** class, only for AWS Lambda logs that are delivered on to S3 or
+Firehose, with retention fixed at 2 days. Rule of thumb: Essentials for audit and debug logs that you only query
 occasionally; Standard for anything that drives a metric filter, subscription or alarm.
 
 ### Subscription filters
