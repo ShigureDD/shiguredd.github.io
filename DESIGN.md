@@ -14,7 +14,7 @@ Recommended dials for new work on this site:
 
 ## 1. Visual Theme & Atmosphere
 
-A quiet engineering notebook. The default theme is dark, a cool graphite canvas with raised panels that read like terminal windows and code reviews. The light theme is "drafting paper": an off-white sheet with a faint 20px dot grid behind the home hero, crisp grey hairlines, and ink-dark text. Both themes share one restrained blue accent, used for links, focus rings, primary buttons and the reading path rail, and nothing else. Surfaces are separated by 1px borders rather than shadows. The mood is calm, technical and trustworthy: content first, decoration last.
+A quiet engineering notebook. The default theme is dark, a cool graphite canvas with raised panels that read like terminal windows and code reviews. The light theme is "drafting paper": an off-white sheet with crisp grey hairlines, ink-dark text and a pale blue reading path rail. Both themes share one restrained blue accent, used for links, focus rings and primary buttons, and little else. Surfaces are separated by 1px borders rather than shadows. The mood is calm, technical and trustworthy: content first, decoration last.
 
 Dark is the default (`defaultMode: 'dark'`) and the site does not follow the operating system preference, so every new design must be checked in dark mode first and light mode second.
 
@@ -22,61 +22,63 @@ Dark is the default (`defaultMode: 'dark'`) and the site does not follow the ope
 
 ### Dark theme (default, "graphite")
 
-- **Graphite Canvas** (#0e1116): page background.
-- **Slate Surface** (#161b22): cards, navbar, sidebar panels.
-- **Raised Console** (#1c2330): code blocks and raised panels.
+- **Graphite Canvas** (#0e1116): page background, navbar and docs sidebar.
+- **Slate Surface** (#161b22): cards, panels and fenced code blocks.
+- **Raised Console** (#1c2330): inline code and the sidebar hover/active background.
 - **Night Footer** (#0b0e13): footer background.
 - **Soft Ink** (#e6edf3): body text.
 - **Bright Heading** (#f0f6fc): headings.
 - **Muted Fog** (#9aa4b2): secondary text, metadata, captions.
 - **Hairline Rule** (#262d38): borders and dividers.
 - **Hover Rule** (#333c4a): border colour on hover.
-- **Signal Blue** (#4d9fff): the single accent. Links, focus rings, primary buttons, reading path rail.
+- **Signal Blue** (#4d9fff): the single accent. Links, focus rings, primary buttons. The dark reading path rail uses Hairline Rule with Muted Fog marker rings, not the accent.
 - **Signal Blue Hover** (#79b8ff): link hover.
 - **Accent Ink** (#0e1116): text placed on a Signal Blue fill.
 - Status only: success #3fb950, warning #d29922, danger #f85149.
 
 ### Light theme ("drafting paper")
 
-- **Drafting Paper** (#f6f7f9): page background.
-- **Clean Sheet** (#ffffff): cards and panels.
-- **Pale Panel** (#eef1f4): muted surfaces and code backgrounds.
+- **Drafting Paper** (#f6f7f9): page background and docs sidebar.
+- **Clean Sheet** (#ffffff): navbar, cards, panels and fenced code blocks.
+- **Pale Panel** (#eef1f4): inline code and the sidebar hover/active background.
 - **Carbon Ink** (#1f2328): body text.
 - **Deep Heading** (#0e1116): headings.
 - **Pencil Grey** (#57606a): secondary text.
-- **Grid Line** (#d8dee4): borders, dividers and the hero dot grid.
+- **Grid Line** (#d8dee4): borders and dividers.
 - **Hover Line** (#8c959f): border colour on hover.
 - **Drafting Blue** (#0969da): the single accent.
-- **Drafting Blue Hover** (#0550ae): link and button hover.
-- **Rail Tint** (#afccf0): the reading path rail.
+- **Drafting Blue Hover** (#0550ae): link hover.
+- **Drafting Blue Pressed** (#0860c4): primary button hover (Infima `--ifm-color-primary-dark`).
+- **Rail Tint** (#afccf0): the reading path rail (light theme only), with white markers ringed in Drafting Blue.
 - Status only: success #1a7f37, warning #9a6700, danger #cf222e.
 
 Rules:
 
 - One accent per theme. Do not add a second brand colour.
 - Status colours appear only in admonitions, badges and diagrams that mean success, warning or danger.
-- Never use pure black (#000000). The darkest value is Night Footer (#0b0e13).
+- Never use pure black (#000000). The darkest solid surface is Night Footer (#0b0e13); overlays such as the search modal scrim may be darker but stay translucent.
 - No purple, no neon gradients, no glow backgrounds.
 
 ## 3. Typography Rules
 
 - **Headings:** Space Grotesk, weights 500 to 700, letter-spacing -0.01em. The home page name uses -0.03em, line-height 1.02 and `clamp(2.5rem, 1.6rem + 3vw, 4rem)`.
-- **Body:** IBM Plex Sans, weights 400 to 700, line-height 1.7 on docs pages and 1.6 on the home page.
+- **Body:** IBM Plex Sans, weights 400 to 700, line-height 1.7 on docs and blog pages. The home page uses Space Grotesk for all text, at line-height 1.6.
 - **Mono:** JetBrains Mono for code, file paths, commands and small technical labels.
-- **Traditional Chinese fallbacks:** PingFang TC, Microsoft JhengHei, Noto Sans TC. Every heading and body stack must keep these so zh-Hant pages render with a native font.
+- **Traditional Chinese fallbacks:** PingFang TC, Microsoft JhengHei, Noto Sans TC. The docs and blog stacks include these so zh-Hant pages render with a native font; new stacks should keep them (the home page stack currently does not, see Known deviations).
 - **Scale:** 0.875rem, 1rem, 1.125rem, 1.375rem, 1.75rem. New headings should use `clamp()` rather than fixed sizes.
 - **Line length:** summaries are capped at 44ch; article text stays within the Docusaurus content column.
 - Banned: Inter, generic system serif headings, all-caps paragraphs.
 
 ## 4. Component Stylings
 
-- **Buttons:** minimum height 44px, 1px Signal Blue border, radius 6px. Primary is filled with the accent and uses Accent Ink text. Secondary is an outline in the muted colour with a light accent tint on hover. The primary button lifts by 2px on hover (disabled when the user prefers reduced motion); no bounce.
+- **Buttons (home page):** minimum height 44px, 1px Signal Blue border, radius 4px. Primary is filled with the accent and uses Accent Ink text. Secondary is an outline in the muted colour with a light accent tint on hover. No bounce.
+- **Buttons (Infima, docs and blog):** radius 6px. The primary button lifts by 2px on hover (disabled when the user prefers reduced motion).
 - **Text links:** accent colour with a 2px accent underline, offset 5px.
 - **Focus:** 2px accent outline with a 2px to 3px offset on every interactive element. Never remove focus styles.
-- **Cards:** radius 8px, 1px Hairline Rule (dark) or Grid Line (light) border, no shadow in dark mode. Light panels may use the very soft shadow `0 1px 3px rgba(31, 35, 40, 0.06)`. Hover lifts the card by 4px and darkens the border to the hover rule.
-- **Code blocks:** Raised Console (dark) or Pale Panel (light) background, JetBrains Mono, radius 8px for blocks and 4px for inline code, 1px border, no shadow.
-- **Reading path panel (home):** a vertical rail in the accent tint with numbered steps, styled like an agent run log.
-- **Radii:** 6px default, 4px small, 2px for tags and inline marks.
+- **Cards:** radius 8px, 1px Hairline Rule (dark) or Grid Line (light) border, no shadow in dark mode. Light panels may use the very soft shadow `0 1px 3px rgba(31, 35, 40, 0.06)`. Hover lifts `.card` by 4px and `.feature-card` by 5px and darkens the border to the hover rule.
+- **Code blocks:** fenced blocks use Slate Surface (dark) or Clean Sheet (light) as set in the Prism theme; inline code uses Raised Console (dark) or Pale Panel (light). JetBrains Mono, radius 8px for blocks and 4px for inline code, 1px border, no shadow.
+- **Reading path panel (home):** a vertical rail with numbered steps, styled like an agent run log. Dark: Hairline Rule rail with Muted Fog marker rings. Light: Rail Tint rail with white markers ringed in Drafting Blue.
+- **Radii:** 6px for panels, 4px for buttons, chips and inline code, 2px for thin bars and small marks.
 - **Loading:** use skeleton blocks that match the final layout, never a generic spinner.
 - **Icons and emoji:** no emoji in UI or content. Use simple line icons only when they add meaning.
 
@@ -118,4 +120,8 @@ The current site does not meet every rule above. These are recorded here so a fu
 
 - **Accent saturation:** the skill asks for an accent below 80% saturation. Drafting Blue (#0969da) is about 92% and Signal Blue (#4d9fff) is 100% in HSL. A calmer option would lower saturation while keeping contrast above WCAG AA.
 - **Primary button glow:** `.button--primary` adds an accent coloured `box-shadow` on hover. The taste rules prefer a border or fill change without glow.
-- **Broad transitions:** some base styles use `transition: all`. Listing the exact properties (for example `color`, `border-color`, `transform`) is cheaper and avoids accidental animation.
+- **Broad transitions:** `.button` and `.card` in `custom.css` use `transition: all 0.2s ease-in-out` instead of the site easing. Listing the exact properties (for example `color`, `border-color`, `transform`) is cheaper and avoids accidental animation.
+- **Unused motion:** `custom.css` still defines `fadeIn` and `.animate-fade-in`, which do not respect `prefers-reduced-motion`.
+- **Unused hero dot grid:** the light `.hero--primary` rule draws a 20px dot grid, but the home page does not use that Infima hero, so the grid never shows.
+- **Home font stack:** the home page `--sans` stack is Space Grotesk with system fallbacks only. It has no PingFang TC, Microsoft JhengHei or Noto Sans TC, so zh-Hant home text falls back to whatever the system picks.
+- **Two calls to action:** the home hero has a primary and a secondary button. This is kept on purpose, but the taste rules prefer a single primary action.

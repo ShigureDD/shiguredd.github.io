@@ -247,20 +247,20 @@ Use remotion to make a 30 second walkthrough of my Stitch project
 
 本網站走過了工作流程的前半部分。`stitch-design-taste` skill 獲提供現有的 Docusaurus 樣式，並被要求把它們描述成設計系統，刻度按文件網站設定（Variance 5、Motion 3 至 4、Density 5）。成果是本 repository 根目錄的 `DESIGN.md` 檔案。
 
-以下節錄自本 repository 的 `DESIGN.md`：
+以下節錄（經整理）自本 repository 的 `DESIGN.md`：
 
 ```markdown
 # Design System: ShigureDD's Blog
 
 ## 1. Visual Theme & Atmosphere
 
-A quiet engineering notebook. The default theme is dark, a cool graphite canvas with raised panels that read like terminal windows and code reviews. The light theme is "drafting paper": an off-white sheet with a faint 20px dot grid behind the home hero, crisp grey hairlines, and ink-dark text. Both themes share one restrained blue accent, used for links, focus rings, primary buttons and the reading path rail, and nothing else.
+A quiet engineering notebook. The default theme is dark, a cool graphite canvas with raised panels that read like terminal windows and code reviews. The light theme is "drafting paper": an off-white sheet with crisp grey hairlines, ink-dark text and a pale blue reading path rail. Both themes share one restrained blue accent, used for links, focus rings and primary buttons, and little else.
 
 ## 2. Color Palette & Roles (dark theme, default)
 
-- **Graphite Canvas** (#0e1116): page background.
-- **Slate Surface** (#161b22): cards, navbar, sidebar panels.
-- **Raised Console** (#1c2330): code blocks and raised panels.
+- **Graphite Canvas** (#0e1116): page background, navbar and docs sidebar.
+- **Slate Surface** (#161b22): cards, panels and fenced code blocks.
+- **Raised Console** (#1c2330): inline code and the sidebar hover/active background.
 - **Soft Ink** (#e6edf3): body text.
 - **Muted Fog** (#9aa4b2): secondary text, metadata, captions.
 - **Hairline Rule** (#262d38): borders and dividers.
@@ -288,13 +288,13 @@ ShigureDD's Blog, a personal engineering notebook. Desktop first, responsive.
 DESIGN SYSTEM (REQUIRED):
 - Platform: Web, desktop first
 - Theme: dark, quiet engineering notebook, 1px borders instead of shadows
-- Background: Graphite Canvas (#0e1116)
-- Surfaces: Slate Surface (#161b22) for cards and navbar
-- Code and raised panels: Raised Console (#1c2330)
+- Background: Graphite Canvas (#0e1116) for the page, navbar and docs sidebar
+- Surfaces: Slate Surface (#161b22) for cards, panels and fenced code blocks
+- Inline code: Raised Console (#1c2330)
 - Text: Soft Ink (#e6edf3) for body, Muted Fog (#9aa4b2) for metadata
 - Borders: Hairline Rule (#262d38)
 - Accent: Signal Blue (#4d9fff), only for links, focus rings and the one primary button
-- Type: Space Grotesk headings, IBM Plex Sans body, JetBrains Mono for labels
+- Type: Space Grotesk headings, IBM Plex Sans body (docs pages; the home page uses Space Grotesk for all text), JetBrains Mono for labels
 
 Page Structure:
 1. Navbar: site name on the left, Learn, Blog and a language switch on the right.
