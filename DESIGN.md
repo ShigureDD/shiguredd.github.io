@@ -1,0 +1,121 @@
+# Design System: ShigureDD's Blog
+
+This file describes the visual language of this Docusaurus site in the format used by the `stitch-design-taste` skill. Use it as context when prompting Google Stitch or an AI coding agent for new pages, components, or a future redesign.
+
+It is guidance only. The live styles in `src/css/custom.css` and the CSS modules under `src/components/` remain the source of truth. If this file and the CSS disagree, the CSS wins and this file should be updated.
+
+Recommended dials for new work on this site:
+
+| Dial | Value | Reason |
+| --- | --- | --- |
+| Density | 5 | A documentation site: readable line length first, no cramped dashboards. |
+| Variance | 5 | Asymmetric home hero, conventional docs layout everywhere else. |
+| Motion | 3 to 4 | Short entrance motion on the home page only, nothing on docs pages. |
+
+## 1. Visual Theme & Atmosphere
+
+A quiet engineering notebook. The default theme is dark, a cool graphite canvas with raised panels that read like terminal windows and code reviews. The light theme is "drafting paper": an off-white sheet with a faint 20px dot grid behind the home hero, crisp grey hairlines, and ink-dark text. Both themes share one restrained blue accent, used for links, focus rings, primary buttons and the reading path rail, and nothing else. Surfaces are separated by 1px borders rather than shadows. The mood is calm, technical and trustworthy: content first, decoration last.
+
+Dark is the default (`defaultMode: 'dark'`) and the site does not follow the operating system preference, so every new design must be checked in dark mode first and light mode second.
+
+## 2. Color Palette & Roles
+
+### Dark theme (default, "graphite")
+
+- **Graphite Canvas** (#0e1116): page background.
+- **Slate Surface** (#161b22): cards, navbar, sidebar panels.
+- **Raised Console** (#1c2330): code blocks and raised panels.
+- **Night Footer** (#0b0e13): footer background.
+- **Soft Ink** (#e6edf3): body text.
+- **Bright Heading** (#f0f6fc): headings.
+- **Muted Fog** (#9aa4b2): secondary text, metadata, captions.
+- **Hairline Rule** (#262d38): borders and dividers.
+- **Hover Rule** (#333c4a): border colour on hover.
+- **Signal Blue** (#4d9fff): the single accent. Links, focus rings, primary buttons, reading path rail.
+- **Signal Blue Hover** (#79b8ff): link hover.
+- **Accent Ink** (#0e1116): text placed on a Signal Blue fill.
+- Status only: success #3fb950, warning #d29922, danger #f85149.
+
+### Light theme ("drafting paper")
+
+- **Drafting Paper** (#f6f7f9): page background.
+- **Clean Sheet** (#ffffff): cards and panels.
+- **Pale Panel** (#eef1f4): muted surfaces and code backgrounds.
+- **Carbon Ink** (#1f2328): body text.
+- **Deep Heading** (#0e1116): headings.
+- **Pencil Grey** (#57606a): secondary text.
+- **Grid Line** (#d8dee4): borders, dividers and the hero dot grid.
+- **Hover Line** (#8c959f): border colour on hover.
+- **Drafting Blue** (#0969da): the single accent.
+- **Drafting Blue Hover** (#0550ae): link and button hover.
+- **Rail Tint** (#afccf0): the reading path rail.
+- Status only: success #1a7f37, warning #9a6700, danger #cf222e.
+
+Rules:
+
+- One accent per theme. Do not add a second brand colour.
+- Status colours appear only in admonitions, badges and diagrams that mean success, warning or danger.
+- Never use pure black (#000000). The darkest value is Night Footer (#0b0e13).
+- No purple, no neon gradients, no glow backgrounds.
+
+## 3. Typography Rules
+
+- **Headings:** Space Grotesk, weights 500 to 700, letter-spacing -0.01em. The home page name uses -0.03em, line-height 1.02 and `clamp(2.5rem, 1.6rem + 3vw, 4rem)`.
+- **Body:** IBM Plex Sans, weights 400 to 700, line-height 1.7 on docs pages and 1.6 on the home page.
+- **Mono:** JetBrains Mono for code, file paths, commands and small technical labels.
+- **Traditional Chinese fallbacks:** PingFang TC, Microsoft JhengHei, Noto Sans TC. Every heading and body stack must keep these so zh-Hant pages render with a native font.
+- **Scale:** 0.875rem, 1rem, 1.125rem, 1.375rem, 1.75rem. New headings should use `clamp()` rather than fixed sizes.
+- **Line length:** summaries are capped at 44ch; article text stays within the Docusaurus content column.
+- Banned: Inter, generic system serif headings, all-caps paragraphs.
+
+## 4. Component Stylings
+
+- **Buttons:** minimum height 44px, 1px Signal Blue border, radius 6px. Primary is filled with the accent and uses Accent Ink text. Secondary is an outline in the muted colour with a light accent tint on hover. The primary button lifts by 2px on hover (disabled when the user prefers reduced motion); no bounce.
+- **Text links:** accent colour with a 2px accent underline, offset 5px.
+- **Focus:** 2px accent outline with a 2px to 3px offset on every interactive element. Never remove focus styles.
+- **Cards:** radius 8px, 1px Hairline Rule (dark) or Grid Line (light) border, no shadow in dark mode. Light panels may use the very soft shadow `0 1px 3px rgba(31, 35, 40, 0.06)`. Hover lifts the card by 4px and darkens the border to the hover rule.
+- **Code blocks:** Raised Console (dark) or Pale Panel (light) background, JetBrains Mono, radius 8px for blocks and 4px for inline code, 1px border, no shadow.
+- **Reading path panel (home):** a vertical rail in the accent tint with numbered steps, styled like an agent run log.
+- **Radii:** 6px default, 4px small, 2px for tags and inline marks.
+- **Loading:** use skeleton blocks that match the final layout, never a generic spinner.
+- **Icons and emoji:** no emoji in UI or content. Use simple line icons only when they add meaning.
+
+## 5. Layout Principles
+
+- Max container width 1440px; the home page wrapper is 1200px.
+- Horizontal gutter `clamp(1.5rem, 4vw, 2.5rem)`.
+- Home hero: a 12 column grid split 6 and 6, introduction on the left and the "agent run" reading path panel on the right. Keep it asymmetric; do not centre the hero.
+- Breakpoints follow Docusaurus: 996px (sidebar collapses, hero stacks) and 767px (single column, tighter spacing).
+- Full height sections use `min-height: 100dvh`, not `100vh`.
+- Avoid rows of three identical cards. Prefer a 2 column split, a list with metadata, or cards of different widths.
+- Touch targets are at least 44px by 44px.
+- Docs pages keep the standard Docusaurus three column layout (sidebar, content, table of contents). Do not restyle it into a marketing layout.
+
+## 6. Motion & Interaction
+
+- Easing `cubic-bezier(0.16, 1, 0.3, 1)`. Durations 0.15s for hover and 0.3s for entrances. Stagger 0.09s between items.
+- Existing keyframes: `rise`, `land`, `pop`, `draw` and `grow`. All animate `transform` and `opacity` only.
+- All entrance motion is wrapped in `@media (prefers-reduced-motion: no-preference)`. Users who prefer reduced motion see the final state immediately.
+- Motion is limited to the home page. Docs and blog pages stay still apart from hover and focus feedback.
+- No scroll jacking, no parallax, no auto playing carousels.
+
+## 7. Anti-Patterns (Banned)
+
+- Purple or neon accents, gradient text, glowing blobs.
+- Pure black backgrounds or pure white text on dark mode.
+- Inter or a generic serif for headings.
+- Emoji in headings, buttons or navigation.
+- A centred hero with a large gradient headline.
+- Three equal feature cards in a row.
+- Generic AI copy such as "Unleash", "Elevate", "Seamless" or "Next generation".
+- Spinners instead of skeleton loaders.
+- Animating `width`, `height`, `top` or `left`.
+- Fixed pixel heading sizes that ignore `clamp()`.
+
+## Known deviations from the taste rules
+
+The current site does not meet every rule above. These are recorded here so a future redesign can decide whether to fix them; they are not bugs to fix in an unrelated change.
+
+- **Accent saturation:** the skill asks for an accent below 80% saturation. Drafting Blue (#0969da) is about 92% and Signal Blue (#4d9fff) is 100% in HSL. A calmer option would lower saturation while keeping contrast above WCAG AA.
+- **Primary button glow:** `.button--primary` adds an accent coloured `box-shadow` on hover. The taste rules prefer a border or fill change without glow.
+- **Broad transitions:** some base styles use `transition: all`. Listing the exact properties (for example `color`, `border-color`, `transform`) is cheaper and avoids accidental animation.
