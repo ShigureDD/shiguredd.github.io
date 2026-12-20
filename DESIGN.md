@@ -24,7 +24,7 @@ Dark is the default (`defaultMode: 'dark'`) and the site does not follow the ope
 
 - **Graphite Canvas** (#0e1116): page background, navbar and docs sidebar.
 - **Slate Surface** (#161b22): cards, panels and fenced code blocks.
-- **Raised Console** (#1c2330): inline code and the sidebar hover/active background.
+- **Raised Console** (#1c2330): inline code.
 - **Night Footer** (#0b0e13): footer background.
 - **Soft Ink** (#e6edf3): body text.
 - **Bright Heading** (#f0f6fc): headings.
@@ -40,7 +40,7 @@ Dark is the default (`defaultMode: 'dark'`) and the site does not follow the ope
 
 - **Drafting Paper** (#f6f7f9): page background and docs sidebar.
 - **Clean Sheet** (#ffffff): navbar, cards, panels and fenced code blocks.
-- **Pale Panel** (#eef1f4): inline code and the sidebar hover/active background.
+- **Pale Panel** (#eef1f4): inline code, the footer and dropdown hover.
 - **Carbon Ink** (#1f2328): body text.
 - **Deep Heading** (#0e1116): headings.
 - **Pencil Grey** (#57606a): secondary text.
@@ -77,6 +77,7 @@ Rules:
 - **Focus:** 2px accent outline with a 2px to 3px offset on every interactive element. Never remove focus styles.
 - **Cards:** radius 8px, 1px Hairline Rule (dark) or Grid Line (light) border, no shadow in dark mode. Light panels may use the very soft shadow `0 1px 3px rgba(31, 35, 40, 0.06)`. Hover lifts `.card` by 4px and `.feature-card` by 5px and darkens the border to the hover rule.
 - **Code blocks:** fenced blocks use Slate Surface (dark) or Clean Sheet (light) as set in the Prism theme; inline code uses Raised Console (dark) or Pale Panel (light). JetBrains Mono, radius 8px for blocks and 4px for inline code, 1px border, no shadow.
+- **Docs sidebar:** the active item uses a translucent accent tint, rgba(77, 159, 255, 0.10) in dark and rgba(9, 105, 218, 0.08) in light; hover uses a translucent ink tint.
 - **Reading path panel (home):** a vertical rail with numbered steps, styled like an agent run log. Dark: Hairline Rule rail with Muted Fog marker rings. Light: Rail Tint rail with white markers ringed in Drafting Blue.
 - **Radii:** 6px for panels, 4px for buttons, chips and inline code, 2px for thin bars and small marks.
 - **Loading:** use skeleton blocks that match the final layout, never a generic spinner.

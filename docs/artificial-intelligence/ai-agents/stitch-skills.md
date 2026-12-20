@@ -260,7 +260,7 @@ A quiet engineering notebook. The default theme is dark, a cool graphite canvas 
 
 - **Graphite Canvas** (#0e1116): page background, navbar and docs sidebar.
 - **Slate Surface** (#161b22): cards, panels and fenced code blocks.
-- **Raised Console** (#1c2330): inline code and the sidebar hover/active background.
+- **Raised Console** (#1c2330): inline code.
 - **Soft Ink** (#e6edf3): body text.
 - **Muted Fog** (#9aa4b2): secondary text, metadata, captions.
 - **Hairline Rule** (#262d38): borders and dividers.
