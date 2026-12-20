@@ -28,7 +28,7 @@ last_update:
 
 非同步 Rust 讓一條執行緒同時處理數以千計進行中的 I/O 操作（socket、資料庫查詢、計時器），而毋須為每個操作各開一條執行緒。你以 `async` 與 `.await` 寫出看似循序的程式碼；編譯器會把它轉換成狀態機，再由 Tokio 之類的 runtime（執行環境）在一個小型執行緒池上驅動這些狀態機。
 
-本頁建基於 [Rust 概覽](/docs/programming-langauge/rust/overview) 及 [所有權、借用與生命週期](/docs/programming-langauge/rust/ownership-and-borrowing)。它沿用整個系列的同一個貫穿範例：一個小型訂單服務，包含 `Order` 結構、`Money` newtype、一個 repository 特徵及一個 HTTP 端點。相關測試見 [測試與工具](/docs/programming-langauge/rust/testing-and-tooling)。
+本頁建基於 [Rust 概覽](/docs/programming-langauge/rust/overview) 及 [所有權、借用與生命週期](/docs/programming-langauge/rust/ownership-and-borrowing)。它沿用整個系列的同一個貫穿範例：一個小型訂單服務，包含 `Order` 結構、`Money` newtype、一個 repository 特徵及一個 HTTP 端點。本頁及測試頁採用簡化模型，即 `Order { id, customer, total }` 及以仙為單位的 `Money(pub i64)`，與概覽頁中較完整的 `Order` 及 `Money` 型別互相獨立。相關測試見 [測試與工具](/docs/programming-langauge/rust/testing-and-tooling)。
 
 於 2026 年 12 月對照官方文件及 crates.io 核實：
 
@@ -138,8 +138,10 @@ let mut deadline = pin!(sleep(Duration::from_secs(30)));
 loop {
     tokio::select! {
         _ = &mut deadline => break,          // 同一個 sleep future，每次迴圈再次輪詢
-        Some(msg) = rx.recv() => handle(msg).await,
-        else => break,                        // 通道已關閉
+        msg = rx.recv() => match msg {
+            Some(m) => handle(m).await,
+            None => break,                   // 通道已關閉
+        },
     }
 }
 ```
@@ -416,12 +418,15 @@ let worker = tokio::spawn({
     async move {
         loop {
             tokio::select! {
+                biased;                              // 先檢查是否已取消
                 _ = token.cancelled() => break,
-                Some(job) = queue.recv() => process(job).await,
-                else => break,
+                job = queue.recv() => match job {
+                    Some(job) => process(job).await,
+                    None => break,                   // 佇列已關閉
+                },
             }
         }
-        tracing::info!("worker drained and stopped");
+        tracing::info!("worker stopped");
     }
 });
 
@@ -430,7 +435,7 @@ shutdown.cancel();
 worker.await?;
 ```
 
-`child_token()` 會給你一個在父 token 被取消時一併取消、但亦可獨立取消的 token，適合以每個請求或每個子系統為範圍的情況。
+`child_token()` 會給你一個在父 token 被取消時一併取消、但亦可獨立取消的 token，適合以每個請求或每個子系統為範圍的情況。這裏的取消會直接停止 worker，而不會清空 `queue`：仍緩存在通道中的工作會被丟棄。如需清空，請先停止生產者，再讓迴圈一直執行至 `recv()` 回傳 `None` 為止。
 
 ### 優雅關閉流程
 
@@ -792,7 +797,7 @@ curl -s localhost:3000/orders/1
 | 丟棄 `JoinHandle` 並以為任務會停止 | 請求結束後背景工作仍在繼續 | `abort()`、`JoinSet` 或 `CancellationToken` |
 | 忽略 `JoinError` | 任務中的 panic 無聲無息地消失 | await 各個 handle，並記錄或傳遞錯誤 |
 | 在非同步程式碼內（例如在處理函式中）呼叫 `block_on` | Panic："Cannot start a runtime from within a runtime" | 在進入點只建立一個 runtime；其他地方一律使用 `.await` |
-| 照抄 Axum 0.7 範例 | 在 0.8 中，`/:id` 路由無法匹配 | 使用 `/{id}` 及 `/{*rest}` |
+| 照抄 Axum 0.7 範例 | 建立路由器時於啟動階段 panic：0.8 會拒絕舊的 `/:id` 語法，而非靜悄悄地改變行為 | 使用 `/{id}` 及 `/{*rest}` |
 
 ## 檢查清單
 
@@ -828,6 +833,7 @@ curl -s localhost:3000/orders/1
 - [`tokio::task::spawn_blocking` 文件](https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html)
 - [`tokio_util::sync::CancellationToken` 文件](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html)
 - [宣佈 axum 0.8.0（Tokio Blog）](https://tokio.rs/blog/2025-01-01-announcing-axum-0-8-0)
+- [axum CHANGELOG（0.8.0：舊路徑語法會 panic，#2645）](https://github.com/tokio-rs/axum/blob/main/axum/CHANGELOG.md)
 - [axum 文件](https://docs.rs/axum/latest/axum/)
 - [axum 優雅關閉範例](https://github.com/tokio-rs/axum/tree/main/examples/graceful-shutdown)
 - [Clippy lint 清單（見 `await_holding_lock`）](https://clippy.rust-lang.org/master/index.html)

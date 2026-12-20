@@ -134,7 +134,7 @@ fn add_lines(order: &mut Order, new_lines: Vec<OrderLine>) -> Result<(), OrderEr
     let mut lines = DropGuard::new(&mut order.lines, move |lines| lines.truncate(before));
     for line in new_lines {
         if line.quantity == 0 {
-            return Err(OrderError::Empty); // guard 在此 drop 並回滾
+            return Err(OrderError::ZeroQuantity); // guard 在此 drop 並回滾
         }
         lines.push(line);
     }
@@ -240,7 +240,7 @@ pub fn summarise(order: &Order) -> Option<OrderSummary<'_>> {
 ### 對 'static 的誤解
 
 - `&'static str` 是在整個程式期間都有效的參考，例如字串字面值。
-- bound `T: 'static` 的意思是「`T` 不包含任何非 static 的借用」。每個擁有型別都滿足它：`String`、`Vec<Order>` 和 `Order` 全都是 `'static`。它**並不**表示該值會永遠存活。
+- bound `T: 'static` 的意思是「`T` 不包含任何非 static 的借用」。任何不持有非 `'static` 參考的型別都滿足它：`String`、`Vec<Order>` 和 `Order` 全都是 `'static`，但持有一個 `'a` 較短的 `&'a str` 的 struct 則不是。它**並不**表示該值會永遠存活。
 - `thread::spawn` 與 `tokio::spawn` 要求 `'static`，因為新任務可能比呼叫者活得更久。應傳遞擁有的資料（`move` closure、`Arc`），而不是區域變數的參考。
 
 ```rust

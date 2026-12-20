@@ -85,7 +85,7 @@ Highlights of 1.100 worth knowing ([announcement](https://blog.rust-lang.org/202
 - The never type `!` can be named anywhere (for example `Result<T, !>`), and `Infallible` is now an alias for it.
 - The core of the allocator API (`Allocator`, `Box::new_in`, `Vec::new_in`) is stable.
 - `core::mem::DropGuard` runs a closure on every exit path (see [Drop and RAII](/docs/programming-langauge/rust/ownership-and-borrowing#drop-and-raii)).
-- Cargo warns about unused dependencies and supports dependency cooldowns (`global-min-publish-age` in `.cargo/config.toml`).
+- Cargo warns about unused dependencies and supports dependency cooldowns (`global-min-publish-age` under `[registry]` in `.cargo/config.toml`).
 
 ### Editions
 
@@ -372,6 +372,8 @@ pub enum OrderError {
     NotFound(OrderId),
     #[error("order has no lines")]
     Empty,
+    #[error("order line has zero quantity")]
+    ZeroQuantity,
     #[error("order total overflowed")]
     Overflow,
     #[error("storage failure")]

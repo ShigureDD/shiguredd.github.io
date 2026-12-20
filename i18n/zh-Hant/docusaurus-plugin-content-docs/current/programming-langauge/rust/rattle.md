@@ -14,7 +14,7 @@ last_update:
 Rattle 是 Anthropic 推出的程式語言及編譯器，沿用 Rust 的語法和型別系統，並加入由機器檢查的證明，確保程式符合其契約（contract）。本頁根據 [anthropics/rattle](https://github.com/anthropics/rattle) 儲存庫的內容整理，資料截至 2026 年 12 月。
 
 :::warning 研究預覽版
-儲存庫自述為 "Research preview. Not maintained and not accepting contributions."（研究預覽版，不再維護，亦不接受貢獻。）它亦表明："Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code."（Rattle 未經安全審計，不應用於部署或驗證不受信任或惡意的程式碼。）以及 "AnTT and Rattle both have known holes, and there may be more. Please do not use either for production use cases."（AnTT 和 Rattle 都有已知漏洞，而且可能還有更多，請勿用於生產環境。）
+儲存庫自述為 "Research preview. Not maintained and not accepting contributions."（研究預覽版，未有維護，亦不接受貢獻。）它亦表明："Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code."（Rattle 未經安全審計，不應用於部署或驗證不受信任或惡意的程式碼。）以及 "AnTT and Rattle both have known holes, and there may be more. Please do not use either for production use cases."（AnTT 和 Rattle 都有已知漏洞，而且可能還有更多，請勿用於生產環境。）
 :::
 
 除非另附連結，以下內容均取自儲存庫本身的文件。效能數字是儲存庫自行公佈的，大多標明為 "preliminary"（初步），本頁並未重現。
@@ -227,14 +227,14 @@ x86 模型可由重設開始啟動 Linux 至四處理器上的 shell，GCC、Pyt
 ./bootstrap.sh build/rattle    # rebuild, about 45 minutes
 ```
 
-指南中的首次執行：
+首次執行，取自 rattle/README.md 的 "Getting started" 一節：
 
 ```bash
 echo hello | bazel run //tests/programs/cat
 bazel test //tests/runner/stack:stack_test
 ```
 
-首次建置會檢查程式邏輯及標準函式庫，在 12 核心上約需 5 分鐘。完整測試套件會執行未經驗證的程式，因此指南建議使用沙盒；它們分別約需 90 和 45 分鐘，並需要 32 GiB 記憶體及 100 GB 磁碟空間。
+同一份 README 指出，首次建置會檢查程式邏輯及標準函式庫，"which takes about 5 minutes on 12 cores"（在 12 核心上約需 5 分鐘）。完整測試套件會執行未經驗證的程式，因此 README 建議使用沙盒；它們在 12 核心上分別約需 90 和 45 分鐘，並需要 32 GiB 記憶體及 100 GB 磁碟空間。
 
 ### Crate 結構
 
@@ -253,11 +253,11 @@ rattle_binary(name = "program", deps = ["@rattle//library/std"])
 ```
 
 - `bazel run //PACKAGE:NAME.dev` 是日常迭代方式。
-- `rattle build --unproved` 會略過證明。指南警告："Rattle makes no guarantees for these builds, and even safe code can corrupt memory."（Rattle 對這些建置不作任何保證，即使安全程式碼也可能破壞記憶體。）
+- `rattle build --unproved` 會略過所有證明。rattle/README.md 警告："Rattle makes no guarantees for these builds, and even safe code can corrupt memory."（Rattle 對這些建置不作任何保證，即使安全程式碼也可能破壞記憶體。）指南對 `proved = False` 和 `--unproved` 亦有相同說法："Rattle makes no guarantees for these builds, even for safe code."（Rattle 對這些建置不作任何保證，即使是安全程式碼。）
 
 ### 由 Rust 程式碼開始：Rust 方言
 
-指南描述了一種 Rust 方言，"similar to how Rust handles editions"（類似 Rust 處理版本的方式），以 `#![dialect(Rust)]` 或使用 `.rs` 檔案啟用。沒有契約的普通 Rust 程式碼即可獲得記憶體安全證明：溢位和越界索引會 panic，浮點數可以是 NaN，而每個型別都可被 drop。指南中的 `normalize(word: &str) -> String` 範例無需任何契約即被證明安全。上述缺少的功能（程序巨集、建置腳本、登錄庫中的 crate）仍然適用。
+rattle/README.md 描述了一種 Rust 方言，"similar to how Rust handles editions"（類似 Rust 處理版本的方式）："You can start from ordinary Rust without contracts and get memory safety proofs, often without manual proof effort."（你可以由沒有契約的普通 Rust 開始，並獲得記憶體安全證明，而且往往無需手動證明。）指南說明以 `#![dialect(Rust)]` 或 `.rs` 檔案啟用；在此方言中，溢位和越界索引會 panic，浮點數可以是 NaN，而每個型別都可被 drop。指南中的 `normalize(word: &str) -> String` 範例無需任何契約即被證明安全。上述缺少的功能（程序巨集、建置腳本、登錄庫中的 crate）仍然適用。
 
 ### Agent Skills
 
@@ -271,9 +271,9 @@ rattle_binary(name = "program", deps = ["@rattle//library/std"])
 
 - 沒有未定義行為；
 - `main` 的契約成立；
-- 若 `main` 是 total，則程式會終止。
+- 若 `main` 是 total、沒有執行緒被餓死，而且 Linux 會回應執行時期環境的呼叫，則程式會終止（"A system call may block, so a total program does no IO."，系統呼叫可能會阻塞，因此 total 程式不做 IO）。
 
-它不對時間、記憶體用量或旁路通道作任何聲稱，而在任何呼叫處發生的堆疊溢位都滿足任何契約（行程會被終止）。
+已驗證的程式仍可能因耗盡資源（例如堆疊、堆積或執行緒）而中止，而後端的定理容許在任何呼叫處發生堆疊溢位。威脅模型說明其後果："a program that overflows its stack immediately satisfies any contract, so you still need to run it to know that it makes progress."（一個立即堆疊溢位的程式滿足任何契約，所以你仍需實際執行它，才知道它是否有進展。）它不對時間、記憶體用量或旁路通道作任何聲稱。
 
 ### 機器及平台假設
 
@@ -298,7 +298,7 @@ rattle_binary(name = "program", deps = ["@rattle//library/std"])
 
 ### 如何測試
 
-AI 代理曾攻擊及審計程式碼。對於沒有外部程式碼的程式，它們在已驗證後端中沒有發現錯誤編譯，但在前端、FFI 及契約中發現了數十個錯誤，威脅模型並補充 "you should expect more"（應預期還有更多）。
+根據威脅模型（位於 `rattle/docs/`），AI 代理曾攻擊及審計 "nearly all of this folder"（此資料夾的幾乎全部內容）。這次審計 "didn't cover AnTT or the machine model"（並未涵蓋 AnTT 或機器模型）；對於沒有外部程式碼的程式，它在已驗證後端中沒有發現錯誤編譯，但在前端、外部程式碼支援及契約中發現了數十個錯誤，威脅模型並補充 "you should expect more"（應預期還有更多）。
 
 ### 開放問題
 
@@ -315,7 +315,7 @@ README 列出十個開放問題：效應（effects）；契約可讀性；在堆
 
 - 任何生產、部署或處理不受信任輸入的用途；儲存庫明言不應如此。
 - 需要 crates.io、Cargo、程序巨集、建置腳本、Windows、macOS、ARM 或 glibc 的程式碼。
-- 需要維護或支援的團隊；專案 "Not maintained and not accepting contributions"。
+- 需要維護或支援的團隊；專案 "Not maintained and not accepting contributions"（未有維護，亦不接受貢獻）。
 
 ### Rust 生態系的替代方案
 
@@ -340,7 +340,7 @@ Rattle 自己的 [RELATED_WORK.md](https://github.com/anthropics/rattle/blob/mai
 | 受信任的編譯器 | rustc 及 LLVM | rustc 及 LLVM | 前端、AnTT 核心及機器模型；後端經證明 |
 | 工具鏈 | Cargo、crates.io | Cargo 加相關工具 | Bazel 單一儲存庫，無登錄庫 |
 | 平台 | 所有 Rust 目標 | 視乎工具 | 不使用 glibc 的 x86-64 Linux |
-| 各自文件所述狀態 | 標準工具鏈 | Kani 函式契約屬實驗性質；Verus 支援 Rust 子集 | 研究預覽版、不再維護、有已知漏洞 |
+| 各自文件所述狀態 | 標準工具鏈 | Kani 函式契約屬實驗性質；Verus 支援 Rust 子集 | 研究預覽版、未有維護、有已知漏洞 |
 
 ## 常見陷阱
 

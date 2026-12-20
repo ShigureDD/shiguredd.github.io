@@ -34,7 +34,7 @@ last_update:
 
 Rust 在同一套工具鏈中附帶測試執行器、格式化工具、linter、文件產生器及套件管理器。這免去了其他生態系統中常見的大部分「該用哪個框架？」之爭：`cargo test` 在每個專案中都能運作，而本頁介紹的其他工具，則在預設功能不足之處提供更深入的能力。
 
-本頁延續 [以 Tokio 編寫非同步 Rust](/docs/programming-langauge/rust/async-tokio) 的訂單服務：一個 `Order`、一個 `Money` newtype、一個 `OrderRepository` 特徵及一個 Axum HTTP 端點。語言基礎見 [Rust 概覽](/docs/programming-langauge/rust/overview) 及 [所有權、借用與生命週期](/docs/programming-langauge/rust/ownership-and-borrowing)。測試先行的工作流程本身見 [測試驅動開發](/docs/software-design/test-driven-development)。
+本頁延續 [以 Tokio 編寫非同步 Rust](/docs/programming-langauge/rust/async-tokio) 的訂單服務：一個 `Order`、一個 `Money` newtype、一個 `OrderRepository` 特徵及一個 Axum HTTP 端點。與非同步頁一樣，本頁採用簡化模型，即 `Order { id, customer, total }` 及以仙為單位的 `Money(pub i64)`，與概覽頁中較完整的 `Order` 及 `Money` 型別互相獨立。語言基礎見 [Rust 概覽](/docs/programming-langauge/rust/overview) 及 [所有權、借用與生命週期](/docs/programming-langauge/rust/ownership-and-borrowing)。測試先行的工作流程本身見 [測試驅動開發](/docs/software-design/test-driven-development)。
 
 於 2026 年 12 月對照官方文件及 crates.io 核實：
 

@@ -227,14 +227,14 @@ The x86 model boots Linux from reset to a shell on four processors, and GCC, Pyt
 ./bootstrap.sh build/rattle    # rebuild, about 45 minutes
 ```
 
-First run, from the guide:
+First run, from the "Getting started" section of rattle/README.md:
 
 ```bash
 echo hello | bazel run //tests/programs/cat
 bazel test //tests/runner/stack:stack_test
 ```
 
-The first build checks the program logic and standard library, about 5 minutes on 12 cores. The full test suites run unverified programs, so the guide recommends a sandbox; they take about 90 and 45 minutes and need 32 GiB of memory and 100 GB of disk.
+The same README says the first build checks the logic and standard library, "which takes about 5 minutes on 12 cores". The full test suites run unverified programs, so the README recommends a sandbox; they take about 90 and 45 minutes on 12 cores and need 32 GiB of memory and 100 GB of disk.
 
 ### Crate layout
 
@@ -253,11 +253,11 @@ rattle_binary(name = "program", deps = ["@rattle//library/std"])
 ```
 
 - `bazel run //PACKAGE:NAME.dev` is the iteration loop.
-- `rattle build --unproved` skips proofs. The guide warns: "Rattle makes no guarantees for these builds, and even safe code can corrupt memory."
+- `rattle build --unproved` skips all proofs. rattle/README.md warns: "Rattle makes no guarantees for these builds, and even safe code can corrupt memory." The guide says the same of `proved = False` and `--unproved`: "Rattle makes no guarantees for these builds, even for safe code."
 
 ### Starting from Rust code: the Rust dialect
 
-The guide describes a Rust dialect, "similar to how Rust handles editions", enabled with `#![dialect(Rust)]` or by using a `.rs` file. Ordinary Rust without contracts then gets memory safety proofs: overflows and out-of-bounds indices panic, floats can be NaN, and every type can be dropped. The guide's `normalize(word: &str) -> String` example is proven safe with no contracts. Missing features (procedural macros, build scripts, crates from a registry) still apply.
+rattle/README.md describes a Rust dialect, "similar to how Rust handles editions": "You can start from ordinary Rust without contracts and get memory safety proofs, often without manual proof effort." The guide enables it with `#![dialect(Rust)]` or a `.rs` file; in the dialect, overflows and out-of-bounds indices panic, floats can be NaN, and every type can be dropped. The guide's `normalize(word: &str) -> String` example is proven safe with no contracts. Missing features (procedural macros, build scripts, crates from a registry) still apply.
 
 ### Agent Skills
 
@@ -271,9 +271,9 @@ Assuming the trusted base is correct, the threat model guarantees, for any input
 
 - no undefined behavior;
 - `main`'s contract holds;
-- termination, if `main` is total.
+- termination, if `main` is total, no thread is starved, and Linux answers the runtime's calls ("A system call may block, so a total program does no IO.").
 
-It makes no claims about time, memory use or side channels, and a stack overflow at any call satisfies any contract (the process is killed).
+A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call. The threat model spells out the consequence: "a program that overflows its stack immediately satisfies any contract, so you still need to run it to know that it makes progress." It makes no claims about time, memory usage or side channels.
 
 ### Machine and platform assumptions
 
@@ -298,7 +298,7 @@ It also says the frontend "silently miscompiles some programs".
 
 ### How it was tested
 
-AI agents attacked and audited the code. They found no miscompilations in the verified backend for programs without foreign code, but dozens of bugs in the frontend, FFI and contracts, and the threat model adds "you should expect more".
+According to the threat model (in `rattle/docs/`), AI agents attacked and audited "nearly all of this folder". The audit, which "didn't cover AnTT or the machine model", found no miscompilations in the verified backend for programs without foreign code, but dozens of bugs in the front end, foreign code support and contracts, and the threat model adds "you should expect more".
 
 ### Open questions
 

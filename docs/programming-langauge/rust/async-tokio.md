@@ -28,7 +28,7 @@ last_update:
 
 Async Rust lets one thread juggle thousands of in-flight I/O operations (sockets, database queries, timers) without a thread per operation. You write sequential-looking code with `async` and `.await`; the compiler turns it into a state machine, and a runtime such as Tokio drives those state machines on a small pool of threads.
 
-This page builds on the [Rust overview](/docs/programming-langauge/rust/overview) and [Ownership, borrowing and lifetimes](/docs/programming-langauge/rust/ownership-and-borrowing). It uses the same running example as the rest of the set: a small order service with an `Order` struct, a `Money` newtype, a repository trait and an HTTP endpoint. Testing it is covered in [Testing and tooling](/docs/programming-langauge/rust/testing-and-tooling).
+This page builds on the [Rust overview](/docs/programming-langauge/rust/overview) and [Ownership, borrowing and lifetimes](/docs/programming-langauge/rust/ownership-and-borrowing). It uses the same running example as the rest of the set: a small order service with an `Order` struct, a `Money` newtype, a repository trait and an HTTP endpoint. This page and the testing page use a simplified model, `Order { id, customer, total }` and `Money(pub i64)` in cents, which is separate from the richer `Order` and `Money` types on the overview page. Testing it is covered in [Testing and tooling](/docs/programming-langauge/rust/testing-and-tooling).
 
 Checked against the official docs and crates.io in December 2026:
 
@@ -138,8 +138,10 @@ let mut deadline = pin!(sleep(Duration::from_secs(30)));
 loop {
     tokio::select! {
         _ = &mut deadline => break,          // the same sleep future, polled again each loop
-        Some(msg) = rx.recv() => handle(msg).await,
-        else => break,                        // channel closed
+        msg = rx.recv() => match msg {
+            Some(m) => handle(m).await,
+            None => break,                   // channel closed
+        },
     }
 }
 ```
@@ -416,12 +418,15 @@ let worker = tokio::spawn({
     async move {
         loop {
             tokio::select! {
+                biased;                              // check cancellation first
                 _ = token.cancelled() => break,
-                Some(job) = queue.recv() => process(job).await,
-                else => break,
+                job = queue.recv() => match job {
+                    Some(job) => process(job).await,
+                    None => break,                   // queue closed
+                },
             }
         }
-        tracing::info!("worker drained and stopped");
+        tracing::info!("worker stopped");
     }
 });
 
@@ -430,7 +435,7 @@ shutdown.cancel();
 worker.await?;
 ```
 
-`child_token()` gives a token that is cancelled when its parent is, but can also be cancelled on its own, which suits per-request or per-subsystem scopes.
+`child_token()` gives a token that is cancelled when its parent is, but can also be cancelled on its own, which suits per-request or per-subsystem scopes. Cancelling here stops the worker without draining `queue`: jobs still buffered in the channel are dropped. To drain, stop the producers first and let the loop run until `recv()` returns `None`.
 
 ### Graceful shutdown flow
 
@@ -792,7 +797,7 @@ See [Async and await in C#](/docs/programming-langauge/c-sharp/async-await) and 
 | Dropping a `JoinHandle` and assuming the task stops | Background work continues after the request ends | `abort()`, a `JoinSet`, or a `CancellationToken` |
 | Ignoring `JoinError` | Panics in tasks vanish | Await handles and log or propagate errors |
 | Calling `block_on` inside async code (for example in a handler) | Panic: "Cannot start a runtime from within a runtime" | One runtime at the entry point; `.await` everywhere else |
-| Copying Axum 0.7 examples | Routes with `/:id` do not match in 0.8 | Use `/{id}` and `/{*rest}` |
+| Copying Axum 0.7 examples | Panic at startup when the router is built: 0.8 rejects the old `/:id` syntax instead of silently changing behaviour | Use `/{id}` and `/{*rest}` |
 
 ## Checklist
 
@@ -828,6 +833,7 @@ See [Async and await in C#](/docs/programming-langauge/c-sharp/async-await) and 
 - [`tokio::task::spawn_blocking` documentation](https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html)
 - [`tokio_util::sync::CancellationToken` documentation](https://docs.rs/tokio-util/latest/tokio_util/sync/struct.CancellationToken.html)
 - [Announcing axum 0.8.0 (Tokio Blog)](https://tokio.rs/blog/2025-01-01-announcing-axum-0-8-0)
+- [axum CHANGELOG (0.8.0: the old path syntax panics, #2645)](https://github.com/tokio-rs/axum/blob/main/axum/CHANGELOG.md)
 - [axum documentation](https://docs.rs/axum/latest/axum/)
 - [axum graceful shutdown example](https://github.com/tokio-rs/axum/tree/main/examples/graceful-shutdown)
 - [Clippy lint list (see `await_holding_lock`)](https://clippy.rust-lang.org/master/index.html)

@@ -134,7 +134,7 @@ fn add_lines(order: &mut Order, new_lines: Vec<OrderLine>) -> Result<(), OrderEr
     let mut lines = DropGuard::new(&mut order.lines, move |lines| lines.truncate(before));
     for line in new_lines {
         if line.quantity == 0 {
-            return Err(OrderError::Empty); // guard drops here and rolls back
+            return Err(OrderError::ZeroQuantity); // guard drops here and rolls back
         }
         lines.push(line);
     }
@@ -240,7 +240,7 @@ This is fine for short-lived views (parsers, iterators, render helpers). For any
 ### 'static misconceptions
 
 - `&'static str` is a reference valid for the whole program, such as a string literal.
-- The bound `T: 'static` means "`T` contains no non-static borrows". Every owned type satisfies it: `String`, `Vec<Order>` and `Order` are all `'static`. It does **not** mean the value lives forever.
+- The bound `T: 'static` means "`T` contains no non-static borrows". Every type that holds no non-`'static` references satisfies it: `String`, `Vec<Order>` and `Order` are all `'static`, but a struct holding a `&'a str` with a shorter `'a` is not. It does **not** mean the value lives forever.
 - `thread::spawn` and `tokio::spawn` require `'static` because the new task may outlive the caller. Pass owned data (`move` closures, `Arc`), not references to locals.
 
 ```rust

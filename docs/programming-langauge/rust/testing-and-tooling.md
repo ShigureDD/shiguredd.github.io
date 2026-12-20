@@ -34,7 +34,7 @@ last_update:
 
 Rust ships with a test runner, a formatter, a linter, a documentation generator and a package manager in one toolchain. That removes most of the "which framework?" debates you see in other ecosystems: `cargo test` works in every project, and the rest of the tools on this page add depth where the defaults stop.
 
-This page continues the order service from [Async Rust with Tokio](/docs/programming-langauge/rust/async-tokio): an `Order`, a `Money` newtype, an `OrderRepository` trait and an Axum HTTP endpoint. For the language basics see the [Rust overview](/docs/programming-langauge/rust/overview) and [Ownership, borrowing and lifetimes](/docs/programming-langauge/rust/ownership-and-borrowing). For the test-first workflow itself see [Test-driven development](/docs/software-design/test-driven-development).
+This page continues the order service from [Async Rust with Tokio](/docs/programming-langauge/rust/async-tokio): an `Order`, a `Money` newtype, an `OrderRepository` trait and an Axum HTTP endpoint. Like the async page, it uses a simplified model, `Order { id, customer, total }` and `Money(pub i64)` in cents, which is separate from the richer `Order` and `Money` types on the overview page. For the language basics see the [Rust overview](/docs/programming-langauge/rust/overview) and [Ownership, borrowing and lifetimes](/docs/programming-langauge/rust/ownership-and-borrowing). For the test-first workflow itself see [Test-driven development](/docs/software-design/test-driven-development).
 
 Checked against the official docs and crates.io in December 2026:
 

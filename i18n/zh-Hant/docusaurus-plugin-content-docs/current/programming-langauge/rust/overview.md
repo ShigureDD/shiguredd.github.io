@@ -85,7 +85,7 @@ rustup target add wasm32-unknown-unknown
 - never 型別 `!` 現在可以在任何地方使用（例如 `Result<T, !>`），而 `Infallible` 現已成為它的別名。
 - 分配器 API 的核心部分（`Allocator`、`Box::new_in`、`Vec::new_in`）已穩定。
 - `core::mem::DropGuard` 會在每條退出路徑上執行一個閉包（見 [Drop 與 RAII](/docs/programming-langauge/rust/ownership-and-borrowing#drop-and-raii)）。
-- Cargo 會就未使用的相依套件發出警告，並支援相依套件冷卻期（`.cargo/config.toml` 中的 `global-min-publish-age`）。
+- Cargo 會就未使用的相依套件發出警告，並支援相依套件冷卻期（`.cargo/config.toml` 中 `[registry]` 下的 `global-min-publish-age`）。
 
 ### Edition
 
@@ -372,6 +372,8 @@ pub enum OrderError {
     NotFound(OrderId),
     #[error("order has no lines")]
     Empty,
+    #[error("order line has zero quantity")]
+    ZeroQuantity,
     #[error("order total overflowed")]
     Overflow,
     #[error("storage failure")]
