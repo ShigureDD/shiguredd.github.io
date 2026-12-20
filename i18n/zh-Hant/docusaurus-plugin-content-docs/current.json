@@ -91,6 +91,18 @@
     "message": "Python 筆記：用 uv 與 Anaconda 管理環境，用 Django、Flask 與 FastAPI 開發 Web 應用，用 pandas 處理資料，用 Requests 發送 HTTP 請求。",
     "description": "The generated-index page description for category 'Python' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Rust": {
+    "message": "Rust",
+    "description": "The label for category 'Rust' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Rust.link.generated-index.title": {
+    "message": "Rust",
+    "description": "The generated-index page title for category 'Rust' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Rust.link.generated-index.description": {
+    "message": "Rust 筆記：工具鏈與 Cargo、所有權與借用、用 Tokio 編寫非同步程式、測試與工具，以及建基於 Rust、可作形式化驗證的 Rattle 語言。",
+    "description": "The generated-index page description for category 'Rust' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Cloud": {
     "message": "雲端運算",
     "description": "The label for category 'Cloud' in sidebar 'docs'"
