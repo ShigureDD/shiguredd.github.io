@@ -1,0 +1,8 @@
+{
+  "label": "Foundations & Resilience",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "資源群組與 Azure 資源階層，以及用來建立韌性工作負載的區域與可用性區域。"
+  }
+}

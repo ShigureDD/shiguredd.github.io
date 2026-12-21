@@ -1,0 +1,8 @@
+{
+  "label": "Foundations & Resilience",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "Resource groups and the Azure resource hierarchy, plus regions and availability zones for resilient workloads."
+  }
+}
