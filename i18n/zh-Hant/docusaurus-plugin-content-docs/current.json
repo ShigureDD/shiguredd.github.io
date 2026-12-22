@@ -176,7 +176,7 @@
     "description": "The label for category 'Serverless' in sidebar 'docs'"
   },
   "sidebar.docs.category.Serverless.link.generated-index.description": {
-    "message": "使用 Terraform 佈建 AWS Lambda 與 API Gateway。",
+    "message": "使用 Terraform 佈建 AWS Lambda、API Gateway 與 EventBridge。",
     "description": "The generated-index page description for category 'Serverless' in sidebar 'docs'"
   },
   "sidebar.docs.category.VPC & Connectivity": {
