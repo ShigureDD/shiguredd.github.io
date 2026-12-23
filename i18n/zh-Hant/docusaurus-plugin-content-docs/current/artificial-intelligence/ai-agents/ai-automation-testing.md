@@ -609,7 +609,7 @@ Running 3 tests using 1 worker
 
 ### 為甚麼以角色為本的 locator 能讓 AI 寫的測試保持穩定
 
-`getByRole`、`getByLabel` 和 `getByText` 用使用者（以及屏幕閱讀器）的方式尋找元素。MCP server 給 agent
+`getByRole`、`getByLabel` 和 `getByText` 用使用者（以及螢幕閱讀器）的方式尋找元素。MCP server 給 agent
 看的正是同一棵無障礙樹，所以 agent 眼中的頁面和測試的 locator 是一致的。CSS class、XPath 和 `nth()`
 位置會隨每次改版而變；可存取名稱「Subscribe」只有在產品改變時才會變。如果 agent 找不到好的角色
 locator，通常代表頁面有值得修正的無障礙問題，而不是退而使用 `div > span:nth-child(3)` 的理由。
@@ -879,7 +879,7 @@ secret store，測試保持不變。像 `llm-rubric` 這類由模型評分的斷
 | 陷阱 | 徵狀 | 解決方法 |
 | --- | --- | --- |
 | 斷言抄自目前的輸出 | 測試通過，有 bug 時也照樣通過 | 期望值來自規格；審查它們 |
-| 把覆蓋率當作質素關卡 | 86% 覆蓋率，測試卻很弱 | 為 AI 寫的測試加上 mutation testing |
+| 把覆蓋率當作品質關卡 | 86% 覆蓋率，測試卻很弱 | 為 AI 寫的測試加上 mutation testing |
 | `Assert.True(x > 0)` 式的檢查 | 測試一個 mutant 都殺不死 | 每條規則用精確斷言，並寫進 `AGENTS.md` |
 | 盲目相信 mutation 工具 | 出現不可能正確的 0% 或 100% | 親手改壞一行，確認結果 |
 | 自動合併的修復 | 「修好」的測試掩蓋了 regression | 修復以經審查的 PR 提交；diff 只改 locator |
