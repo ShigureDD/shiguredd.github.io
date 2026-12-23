@@ -18,7 +18,7 @@ last_update:
 
 # Flask
 
-Flask 是 Pallets 專案出品的細小 WSGI Web 框架，建基於 Werkzeug（HTTP 及路由）和 Jinja（模板）。它提供路由、request/response 物件、session 及 CLI，而數據庫、表單和身份驗證則交由你自行選擇的擴充套件處理。適合中小型 Web 應用程式、伺服器端渲染的頁面、內部工具，或者你想完全掌控技術棧的情況。如果想要內建 admin、ORM 及身份驗證，揀 [Django](./django.md)；如果要做有型別、async 優先的 JSON API，揀 [FastAPI](./fastapi.md)。
+Flask 是 Pallets 專案出品的細小 WSGI Web 框架，建基於 Werkzeug（HTTP 及路由）和 Jinja（模板）。它提供路由、request/response 物件、session 及 CLI，而資料庫、表單和身份驗證則交由你自行選擇的擴充套件處理。適合中小型 Web 應用程式、伺服器端渲染的頁面、內部工具，或者你想完全掌控技術棧的情況。如果想要內建 admin、ORM 及身份驗證，揀 [Django](./django.md)；如果要做有型別、async 優先的 JSON API，揀 [FastAPI](./fastapi.md)。
 
 ## 目前版本
 
@@ -223,7 +223,7 @@ class Config:
 
 `.html`、`.htm`、`.xml` 及 `.xhtml` 模板預設開啟自動 escape。Blueprint 的 endpoint 以 `blueprint_name.view_name` 的形式引用。
 
-## 數據庫：Flask-SQLAlchemy 3.x 及 Flask-Migrate
+## 資料庫：Flask-SQLAlchemy 3.x 及 Flask-Migrate
 
 使用 SQLAlchemy 2.0 風格的 model（`Mapped`、`mapped_column`）及 `db.select()` 查詢。舊有的 `Model.query` API 仍然可用，但已不是建議的寫法。
 
