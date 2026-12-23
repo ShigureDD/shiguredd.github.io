@@ -103,6 +103,18 @@
     "message": "Rust 筆記：工具鏈與 Cargo、所有權與借用、用 Tokio 編寫非同步程式、測試與工具，以及建基於 Rust、可作形式化驗證的 Rattle 語言。",
     "description": "The generated-index page description for category 'Rust' in sidebar 'docs'"
   },
+  "sidebar.docs.category.LLVM": {
+    "message": "LLVM",
+    "description": "The label for category 'LLVM' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.LLVM.link.generated-index.title": {
+    "message": "LLVM",
+    "description": "The generated-index page title for category 'LLVM' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.LLVM.link.generated-index.description": {
+    "message": "LLVM 筆記：Clang、Rust 及 Swift 背後的編譯器基礎設施，涵蓋 LLVM IR、最佳化器、程式碼生成及工具鏈。",
+    "description": "The generated-index page description for category 'LLVM' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Cloud": {
     "message": "雲端運算",
     "description": "The label for category 'Cloud' in sidebar 'docs'"
