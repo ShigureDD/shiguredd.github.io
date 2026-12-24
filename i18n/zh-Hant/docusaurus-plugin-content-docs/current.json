@@ -152,7 +152,7 @@
     "description": "The label for category 'Containers (EKS)' in sidebar 'docs'"
   },
   "sidebar.docs.category.Containers (EKS).link.generated-index.description": {
-    "message": "Amazon EKS 上的 Pod、Helm，以及以 Amazon ECR 作為容器映像與 Helm chart 的 OCI registry。",
+    "message": "Amazon EKS 上的叢集設定與 IAM 角色、Pod、Helm，以及以 Amazon ECR 作為容器映像與 Helm chart 的 OCI registry。",
     "description": "The generated-index page description for category 'Containers (EKS)' in sidebar 'docs'"
   },
   "sidebar.docs.category.Containers (AKS)": {
