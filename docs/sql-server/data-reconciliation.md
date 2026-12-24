@@ -410,6 +410,8 @@ Finance teams also say reconciliation when they match a general ledger to a subl
 
 The difference is that business reconciliation often expects some differences, such as payments in transit, and classifies them instead of fixing them. Technical reconciliation between a source and its copy should end with zero differences.
 
+For bank and other accounting reconciliations built on SQL Server, see [Financial Reconciliation](/docs/sql-server/financial-reconciliation).
+
 ## References
 
 - [Validate replicated data](https://learn.microsoft.com/en-us/sql/relational-databases/replication/validate-replicated-data)

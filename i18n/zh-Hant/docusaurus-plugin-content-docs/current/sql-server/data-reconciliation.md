@@ -410,6 +410,8 @@ Azure Database Migration Service 可從 Azure portal、PowerShell 或 Azure CLI 
 
 分別在於業務對帳往往預期會有一些差異，例如在途付款，並會把它們分類而不是修正。來源與其副本之間的技術對帳，最終應該沒有任何差異。
 
+以 SQL Server 實作銀行對帳等財務對帳的做法，見[財務對帳](/docs/sql-server/financial-reconciliation)。
+
 ## 參考資料
 
 - [Validate replicated data](https://learn.microsoft.com/en-us/sql/relational-databases/replication/validate-replicated-data)

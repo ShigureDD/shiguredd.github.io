@@ -32,6 +32,7 @@ Azure VM 上執行，亦是 Azure SQL Database 和 Azure SQL Managed Instance �
 - [SQL Server 複寫](/docs/sql-server/replication)
 - [複寫衝突](/docs/sql-server/replication-conflicts)
 - [資料核對](/docs/sql-server/data-reconciliation)
+- [財務對帳](/docs/sql-server/financial-reconciliation)
 
 ## 版本與版次
 

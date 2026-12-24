@@ -33,6 +33,7 @@ Related notes:
 - [SQL Server replication](/docs/sql-server/replication)
 - [Replication conflicts](/docs/sql-server/replication-conflicts)
 - [Data reconciliation](/docs/sql-server/data-reconciliation)
+- [Financial reconciliation](/docs/sql-server/financial-reconciliation)
 
 ## Versions and editions
 
