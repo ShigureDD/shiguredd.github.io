@@ -52,7 +52,7 @@ The site does not have these today. Adding one is a product decision for the own
 
 - Documentation for a company or an open source product.
 - User accounts, comments, newsletters or paid content.
-- More tracking than the existing Google Analytics tag.
+- More tracking or third-party widgets than the existing Google Analytics tag and TradingView ticker tape.
 - Posting on a schedule. A post exists because something was learned.
 - Marketing copy. `DESIGN.md` lists the banned phrases.
 
