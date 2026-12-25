@@ -1,6 +1,6 @@
 ---
 sidebar_position: 0
-description: 以 Terraform 及 eksctl 端到端建立 Amazon EKS 叢集，包括一個讓 CI 透過存取項目與 RBAC 取得、列出、建立及刪除 Pod 的 IAM 角色，以及一個讓 Pod 透過 EKS Pod Identity 自動取得的 IAM 角色。
+description: 以 Terraform 及 eksctl 端到端建立 Amazon EKS 叢集，包括一個讓 CI 透過存取項目與 RBAC 取得、列出、建立及刪除 Pod 的 IAM 角色、一個讓 Pod 透過 EKS Pod Identity 自動取得的 IAM 角色，以及供 AWS Load Balancer Controller 使用的 AmazonEKSLoadBalancerControllerRole。
 author: ShigureDD
 tags:
   - AWS
@@ -18,8 +18,12 @@ keywords:
   - EKS Pod Identity
   - aws_eks_pod_identity_association
   - aws-auth ConfigMap deprecated
+  - AWS Load Balancer Controller
+  - AmazonEKSLoadBalancerControllerRole
+  - AWSLoadBalancerControllerIAMPolicy
+  - EKS ALB Ingress and NLB
 last_update:
-  date: 2026/12/24 GMT+8
+  date: 2026/12/25 GMT+8
   author: ShigureDD
 ---
 
@@ -31,6 +35,9 @@ last_update:
    kubeconfig，然後可以在一個命名空間內 get、list、watch、create 及 delete Pod。僅此而已。
 2. **Pod 取得的角色。** 每個使用指定 ServiceAccount 建立的 Pod，都會透過 EKS Pod Identity
    自動取得該角色的臨時 AWS 憑證。映像內不需要存取金鑰。
+
+第 C 部分加入第三個角色 `AmazonEKSLoadBalancerControllerRole`。AWS Load Balancer Controller
+以與第 2 點角色相同的方式取得它，並用它把 Ingress 及 Service 物件變成真正的 ALB 及 NLB。
 
 Terraform 是主要做法。文末有一個簡短的 eksctl 設定檔，可在快速實驗時做到同樣效果。
 叢集建立後如何運行工作負載，請閱讀 [Amazon EKS 上的 Pod](/docs/cloud/aws/containers-eks/eks-pods)。
@@ -49,6 +56,7 @@ IAM 基礎（信任政策、`sts:AssumeRole`、GitHub OIDC）見 [AWS IAM](/docs
 | Terraform provider | hashicorp/aws `>= 6.0, < 7.0`（核實時 registry 上的最新版本：6.75.0） |
 | 預設區域 | ap-east-1（香港，需選擇加入的區域），第二區域 ap-southeast-1（新加坡） |
 | 每個叢集的存取項目數量 | 3,000（不可調整） |
+| AWS Load Balancer Controller（第 C 部分） | v3.8.0，Helm chart 3.8.0（EKS 使用者指南仍顯示 v3.6.3） |
 
 ## 你會建立甚麼
 
@@ -62,6 +70,9 @@ IAM 基礎（信任政策、`sts:AssumeRole`、GitHub OIDC）見 [AWS IAM](/docs
 | 管理員存取項目 | `platform-admin` 角色 | 透過 `AmazonEKSClusterAdminPolicy` 成為叢集管理員 |
 | Pod 操作員角色 | `demo-eks-pod-operator` | 可在命名空間 `apps` 管理 Pod 的 CI 角色 |
 | Pod Identity 角色 | `demo-eks-s3-reader` | 使用 ServiceAccount `apps/s3-reader` 的 Pod 取得的角色 |
+| 負載平衡器控制器政策 | `AWSLoadBalancerControllerIAMPolicy` | 來自控制器版本的 ELB 及 EC2 權限 |
+| 負載平衡器控制器角色 | `AmazonEKSLoadBalancerControllerRole` | 使用 ServiceAccount `kube-system/aws-load-balancer-controller` 的 Pod 取得的角色 |
+| AWS Load Balancer Controller | Helm release `aws-load-balancer-controller` | 為每個 Ingress 建立 ALB，為每個類型為 `LoadBalancer` 的 Service 建立 NLB |
 
 ## 兩個角色如何配合
 
@@ -91,7 +102,7 @@ flowchart LR
 - 不同區域提供的執行個體類型不同。可用
   `aws ec2 describe-instance-type-offerings --location-type availability-zone --region ap-east-1` 檢查。
 
-## 先決條件
+## 先決條件 {#prerequisites}
 
 - 一個 VPC，其私有子網絡分佈於**至少兩個可用區**。EKS 需要每個子網絡至少有 6 個可用 IP 供控制
   平面 ENI 使用，建議 16 個。使用 VPC CNI 時 Pod 也會佔用 VPC IP，所以子網絡大小要按 Pod 數量
@@ -744,10 +755,436 @@ Pod Identity 不適用於 Fargate、Windows 節點、EKS Anywhere，或在 EC2 �
 `sub` claim，並在 ServiceAccount 上加上 `eks.amazonaws.com/role-arn` 註解。詳情及比較見
 [Amazon EKS 上的 Pod](/docs/cloud/aws/containers-eks/eks-pods)。
 
+## 第 C 部分：AWS Load Balancer Controller 與 AmazonEKSLoadBalancerControllerRole
+
+AWS Load Balancer Controller（LBC）會監察 Kubernetes 物件，並為它們建立 AWS 負載平衡器。每個
+Ingress（或 Ingress 群組）會得到一個 Application Load Balancer（ALB）。每個類型為 `LoadBalancer`
+的 Service 會得到一個 Network Load Balancer（NLB）。控制器以 Deployment 形式在 `kube-system` 運行，
+並呼叫 Elastic Load Balancing 及 EC2 API，所以它需要自己的 IAM 角色。EKS 使用者指南把這個角色命名為
+`AmazonEKSLoadBalancerControllerRole`，本頁沿用同一名稱。
+
+在 EKS Auto Mode 上請略過這部分。Auto Mode 內建負載平衡，見本部分最後的說明。
+
+| 版本項目 | 數值（2026 年 12 月） | 來源 |
+| --- | --- | --- |
+| 控制器及 Helm chart | v3.8.0 及 chart 3.8.0，於 2026-12-14 發佈 | GitHub releases、eks-charts index、LBC 安裝指南 |
+| EKS 使用者指南顯示的版本 | v3.6.3 | EKS 使用者指南，以 Helm 安裝 |
+| CLI 指令所需的 eksctl | 0.215.0 或以上 | EKS 使用者指南，以 Helm 安裝 |
+
+自 v3.0.0 起，chart 版本與控制器版本一致。EKS 使用者指南落後於 GitHub releases。我固定使用 v3.8.0，
+因為控制器本身的安裝指南使用這個版本。如果你的變更流程只容許 AWS 指南中的版本，請在下文所有地方改用
+3.6.3，包括政策 URL。
+
+### 為甚麼控制器要有自己的角色
+
+| 角色 | 使用者 | 受信任的主體 | 可以做甚麼 |
+| --- | --- | --- | --- |
+| `demo-eks-pod-operator`（第 B1 部分） | CI 作業或工程師 | 透過 `sts:AssumeRole` 的 `ci-runner` | IAM 中的 `eks:DescribeCluster`；透過存取項目及 RBAC 存取 `apps` 內的 Pod |
+| `demo-eks-s3-reader`（第 B2 部分） | 使用 ServiceAccount `apps/s3-reader` 的應用程式 Pod | `pods.eks.amazonaws.com` | 讀取一個 S3 前綴 |
+| `AmazonEKSLoadBalancerControllerRole`（第 C 部分） | 使用 ServiceAccount `kube-system/aws-load-balancer-controller` 的控制器 Pod | `pods.eks.amazonaws.com`，或使用 IRSA 時的叢集 OIDC provider | 建立、更改及刪除負載平衡器、目標群組、接聽程式及安全群組規則 |
+
+B1 角色作用於**進入** Kubernetes。B2 及 C 角色作用於**從 Kubernetes 走出去**存取 AWS。C 角色屬於
+基礎設施，而不是應用程式資料，權限亦比 B2 大得多。
+
+不要把控制器政策附加到節點角色。否則節點上每個 Pod 都可以透過執行個體中繼資料服務取得它，控制器
+安裝指南對此有警告。叢集角色也不行，因為它屬於 EKS 控制平面，Pod 無法使用。
+
+第 B1 部分的警告在這裏更加嚴重。任何人只要可以在 `kube-system` 以 ServiceAccount
+`aws-load-balancer-controller` 建立 Pod，就會取得這個角色。請確保只有管理員可以使用 `kube-system`。
+
+### IAM 政策：AWSLoadBalancerControllerIAMPolicy
+
+政策隨每個控制器版本發佈。請從你安裝的同一個標籤下載，讓權限與程式碼一致：
+
+```bash
+curl -o iam_policy.json \
+  https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.8.0/docs/install/iam_policy.json
+```
+
+AWS GovCloud (US) 使用 `iam_policy_us-gov.json`，中國區域使用 `iam_policy_cn.json`。
+ap-east-1 及 ap-southeast-1 使用標準檔案。
+
+v3.8.0 檔案的內容（17 個陳述式、82 個動作）：
+
+- 對 EC2、Elastic Load Balancing、ACM、IAM 伺服器憑證、Cognito、WAF、WAFv2 及 Shield 的唯讀
+  呼叫。
+- 建立安全群組，並只可為帶有 `elbv2.k8s.aws/cluster` 標籤的安全群組加標籤、更改或刪除。
+- 只可建立帶有 `elbv2.k8s.aws/cluster` 標籤的負載平衡器及目標群組，並只可修改或刪除帶有該標籤
+  的資源。
+- `iam:CreateServiceLinkedRole`，限於 `elasticloadbalancing.amazonaws.com`。
+- 與 v3.6.3 相比新增：對 `elasticloadbalancing-nlb*` secret 的 `secretsmanager:CreateSecret`
+  （NLB QUIC CID 加密）及 `ec2:ValidateSecurityGroupQuotasForInterface`。
+
+由於新版本會新增動作，每次升級都要重新下載政策。其中一個陳述式容許對任何安全群組執行
+`ec2:AuthorizeSecurityGroupIngress` 及 `ec2:RevokeSecurityGroupIngress`。安裝指南建議以 `ec2:Vpc`
+條件或叢集標籤條件限定其範圍。
+
+### lbc.tf：政策、角色與 Pod Identity 關聯
+
+把下載的檔案以 `iam_policy.json` 儲存在 Terraform 檔案旁邊，並以 `file()` 載入。不要把那 250 行
+貼進 HCL，否則每次升級都會變成人手比對差異。
+
+```hcl
+variable "public_subnet_ids" {
+  description = "Public subnets in the cluster VPC, used for internet-facing load balancers"
+  type        = list(string)
+  default     = []
+}
+
+# Downloaded from the controller release tag. Replace the file on every controller upgrade.
+resource "aws_iam_policy" "lbc" {
+  name   = "AWSLoadBalancerControllerIAMPolicy"
+  policy = file("${path.module}/iam_policy.json")
+}
+
+data "aws_iam_policy_document" "lbc_trust" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole", "sts:TagSession"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+
+    # Only the controller ServiceAccount can use this role, even if someone adds another association
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-namespace"
+      values   = ["kube-system"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-service-account"
+      values   = ["aws-load-balancer-controller"]
+    }
+  }
+}
+
+resource "aws_iam_role" "lbc" {
+  name               = "AmazonEKSLoadBalancerControllerRole"
+  assume_role_policy = data.aws_iam_policy_document.lbc_trust.json
+}
+
+resource "aws_iam_role_policy_attachment" "lbc" {
+  role       = aws_iam_role.lbc.name
+  policy_arn = aws_iam_policy.lbc.arn
+}
+
+# Create this before the controller pods start. Pods only get credentials at creation time.
+resource "aws_eks_pod_identity_association" "lbc" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = "kube-system"
+  service_account = "aws-load-balancer-controller"
+  role_arn        = aws_iam_role.lbc.arn
+}
+
+# Subnet tags for load balancer discovery, if the VPC is managed elsewhere
+resource "aws_ec2_tag" "public_elb" {
+  for_each    = toset(var.public_subnet_ids)
+  resource_id = each.value
+  key         = "kubernetes.io/role/elb"
+  value       = "1"
+}
+
+resource "aws_ec2_tag" "private_internal_elb" {
+  for_each    = toset(var.private_subnet_ids)
+  resource_id = each.value
+  key         = "kubernetes.io/role/internal-elb"
+  value       = "1"
+}
+
+output "vpc_id" {
+  description = "Pass to the Helm chart as vpcId"
+  value       = aws_eks_cluster.this.vpc_config[0].vpc_id
+}
+```
+
+注意事項：
+
+- Pod Identity Agent 已由第 A 部分的 `aws_eks_addon.before_nodes` 安裝。走這條路徑時，控制器不需要
+  OIDC provider。
+- 信任條件依照 Pod Identity 角色文件。沒有這些條件，帳戶內任何指定這個角色的 Pod Identity 關聯，
+  都會把它交給另一個 ServiceAccount。
+- 使用 Pod Identity 時，你可以在帳戶內其他叢集重用同一個角色，毋須編輯信任政策。每個叢集加一個
+  關聯即可。
+- `AWSLoadBalancerControllerIAMPolicy` 是整個帳戶通用的名稱。如果另一個 stack 已建立它，請匯入它
+  或引用它的 ARN，不要建立第二個。
+
+### 信任政策的 IRSA 版本
+
+在不支援 Pod Identity 的地方使用 IRSA，例如控制器在 Fargate 上運行時。叢集需要一個 IAM OIDC
+provider，而信任政策要指明它：
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.ap-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "oidc.eks.ap-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE:aud": "sts.amazonaws.com",
+          "oidc.eks.ap-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE:sub": "system:serviceaccount:kube-system:aws-load-balancer-controller"
+        }
+      }
+    }
+  ]
+}
+```
+
+用以下指令取得 issuer ID：
+`aws eks describe-cluster --name demo-eks --region ap-east-1 --query "cluster.identity.oidc.issuer" --output text`。
+OIDC provider 只屬於一個叢集，所以每個額外的叢集都需要在這個信任政策中加入自己的陳述式。使用 IRSA
+時，ServiceAccount 也需要 `eks.amazonaws.com/role-arn` 註解，見下面的 Helm 步驟。同一個
+ServiceAccount 不要同時使用 Pod Identity 及 IRSA。
+
+### 以 Helm 安裝控制器
+
+先套用 Terraform，讓關聯在 Pod 啟動之前已經存在。然後：
+
+```bash
+helm repo add eks https://aws.github.io/eks-charts
+helm repo update eks
+
+# vpcId comes from: terraform output -raw vpc_id
+helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --version 3.8.0 \
+  --set clusterName=demo-eks \
+  --set serviceAccount.create=true \
+  --set serviceAccount.name=aws-load-balancer-controller \
+  --set region=ap-east-1 \
+  --set vpcId=vpc-0123456789abcdef0
+
+kubectl get deployment -n kube-system aws-load-balancer-controller
+kubectl get pod -n kube-system -l app.kubernetes.io/instance=aws-load-balancer-controller \
+  -o jsonpath='{.items[0].spec.containers[0].env[*].name}'
+```
+
+Deployment 應顯示 `2/2` 就緒。最後一個指令應列出 `AWS_CONTAINER_CREDENTIALS_FULL_URI`，證明 Pod
+Identity 已注入憑證。如果沒有，表示關聯與命名空間及 ServiceAccount 名稱不符，或 Pod 在關聯建立之前
+已經啟動。修正名稱後執行
+`kubectl -n kube-system rollout restart deployment aws-load-balancer-controller`。
+
+每個值為何重要：
+
+- `clusterName` 是必需的。控制器會以它標記所建立的資源，而且只管理自己的資源。
+- `serviceAccount.name` 必須正是 `aws-load-balancer-controller`，因為關聯及信任條件都使用這個
+  名稱。如果留空，chart 會從 release 名稱推導名稱，只有 release 名為
+  `aws-load-balancer-controller` 時才會相符。使用 `serviceAccount.create=false` 時，chart 會退回
+  使用 `default`。
+- `region` 及 `vpcId`：控制器預設從 EC2 執行個體中繼資料服務（IMDS）讀取兩者。如果 Pod 無法連到
+  IMDS，查詢就會失敗。使用 IMDSv2 且 hop limit 為 1（常見的強化設定，同時令 Pod 無法取得節點
+  憑證）、在 Fargate 及 Hybrid Nodes 上都會發生。兩者都設定就能移除這個依賴，所以我一定會設定。
+
+使用 IRSA 而不是 Pod Identity 時，請為 chart 建立的 ServiceAccount 加上角色註解：
+
+```bash
+helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --version 3.8.0 \
+  --set clusterName=demo-eks \
+  --set serviceAccount.create=true \
+  --set serviceAccount.name=aws-load-balancer-controller \
+  --set 'serviceAccount.annotations.eks\.amazonaws\.com/role-arn=arn:aws:iam::111122223333:role/AmazonEKSLoadBalancerControllerRole' \
+  --set region=ap-east-1 \
+  --set vpcId=vpc-0123456789abcdef0
+```
+
+`helm install` 會安裝控制器的 CRD，但 `helm upgrade` 不會。每次升級前請先套用 CRD：
+
+```bash
+curl -O https://raw.githubusercontent.com/aws/eks-charts/master/stable/aws-load-balancer-controller/crds/crds.yaml
+kubectl apply -f crds.yaml
+helm upgrade aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --version 3.8.0 \
+  --reuse-values
+```
+
+`master` 跟隨最新的 chart。如要固定版本升級，請執行
+`helm pull eks/aws-load-balancer-controller --version 3.8.0 --untar`，並改為套用
+`aws-load-balancer-controller/crds/crds.yaml`。
+
+v3.8.0 的版本說明特別提到 CRD 變更，所以這次升級尤其需要這一步。chart 不會自動取得安全性更新。
+請像其他叢集組件一樣規劃升級。
+
+如果叢集仍在運行舊的 AWS ALB Ingress Controller 或 `0.1.x` chart，請先移除。這些版本無法就地
+升級。
+
+### 子網絡標籤
+
+第 A 部分不會建立 VPC，所以子網絡必須帶有[先決條件](#prerequisites)表格中的標籤。當 VPC 位於另一個
+stack 時，上面的 `lbc.tf` 可以加上這些標籤。根據控制器的子網絡探索文件，它這樣選擇子網絡：
+
+- 面向互聯網的負載平衡器使用帶有 `kubernetes.io/role/elb` 標籤的公開子網絡。內部負載平衡器使用帶有
+  `kubernetes.io/role/internal-elb` 標籤的私有子網絡。
+- 自 v2.12.1 起，如果沒有子網絡帶有角色標籤，控制器會改用路由表判斷，把有路由通往互聯網閘道的子網絡
+  視為公開。我仍然會加標籤，因為標籤令選擇更明確。
+- 帶有另一個叢集的 `kubernetes.io/cluster/<name>` 標籤的子網絡會被略過。可用 IP 少於 8 個的子網絡
+  也會被略過。
+- ALB 需要位於至少兩個可用區的子網絡。
+- 公開子網絡不需要在叢集的 `vpc_config` 內，只需要在同一個 VPC。
+
+如要略過探索，可用 `alb.ingress.kubernetes.io/subnets`（Ingress）或
+`service.beta.kubernetes.io/aws-load-balancer-subnets`（Service）註解列出子網絡。
+
+### 以 ALB Ingress 及 NLB Service 測試
+
+測試使用獨立的命名空間，因為 nginx 映像以 root 運行，在 `apps` 上會違反 `restricted` Pod Security
+級別。兩個負載平衡器都使用 IP 目標，流量直接送到 Pod IP，所以後端 Service 可以維持 `ClusterIP`。
+`inbound-cidrs` 及 `loadBalancerSourceRanges` 把存取限制在與 API 端點相同的範例範圍。
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lbc-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: lbc-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: nginx
+          # Image from the EKS NLB guide. Pin a current tag in real use.
+          image: public.ecr.aws/nginx/nginx:1.23
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: lbc-demo
+spec:
+  type: ClusterIP
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: lbc-demo
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/inbound-cidrs: 203.0.113.0/24
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-nlb
+  namespace: lbc-demo
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: external
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+spec:
+  type: LoadBalancer
+  loadBalancerSourceRanges:
+    - 203.0.113.0/24
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+```
+
+```bash
+kubectl apply -f lbc-demo.yaml
+
+kubectl -n lbc-demo get ingress web
+kubectl -n lbc-demo get svc web-nlb
+kubectl -n lbc-demo get targetgroupbindings
+kubectl logs -n kube-system -l app.kubernetes.io/instance=aws-load-balancer-controller --tail=50
+
+curl -s -o /dev/null -w "%{http_code}\n" \
+  "http://$(kubectl -n lbc-demo get ingress web -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/"
+```
+
+`ADDRESS` 欄位會在一兩分鐘後出現，DNS 可能要再等幾分鐘。內部 scheme 的主機名稱以 `internal-` 開頭。
+IngressClass `alb` 來自 Helm chart。EKS 指南中的注意事項：
+
+- 沒有 `target-type: ip` 時，ALB 使用 `instance` 目標，需要 `NodePort` Service。
+- 除非設定 scheme 註解，否則 NLB 是內部的。Service 建立後不要編輯 NLB 註解，請刪除並重新建立
+  Service。
+- `nlb-ip` 作為負載平衡器類型仍可使用，以保持向後相容，但請改用 `external` 配合
+  `aws-load-balancer-nlb-target-type`。
+- 自 v2.5 起，控制器的 webhook 會在新建立、類型為 `LoadBalancer` 的 Service 上設定
+  `spec.loadBalancerClass: service.k8s.aws/nlb`。現有 Service 把類型改為 `LoadBalancer` 時，它不會
+  執行。這種情況請自行設定 class。
+
+趁控制器仍在運行時清理，讓它可以刪除 ALB、NLB 及目標群組：
+
+```bash
+kubectl delete namespace lbc-demo
+kubectl wait --for=delete namespace/lbc-demo --timeout=300s
+```
+
+如果你先解除安裝控制器或刪除它的角色，Ingress、Service 及 TargetGroupBinding 上的 finalizer 就無法
+執行。命名空間會卡在 `Terminating`，負載平衡器會留在帳戶內繼續產生費用。
+
+### EKS Auto Mode：不要安裝控制器
+
+Auto Mode 運行自己的負載平衡控制器。類型為 `LoadBalancer` 的 Service 會得到 NLB，因為
+`loadBalancerClass: eks.amazonaws.com/nlb` 是叢集預設值，而 EKS 指南指不需要額外的控制器。你也不需要
+`AmazonEKSLoadBalancerControllerRole`。Auto Mode 使用第 A 部分附有 `AmazonEKSLoadBalancingPolicy`
+的叢集角色。為自行管理的控制器編寫的 manifest 需要修改：
+
+| 項目 | AWS Load Balancer Controller | EKS Auto Mode |
+| --- | --- | --- |
+| IngressClass `spec.controller` | `ingress.k8s.aws/alb` | `eks.amazonaws.com/alb` |
+| IngressClassParams API | `elbv2.k8s.aws/v1beta1` | `eks.amazonaws.com/v1` |
+| Service `loadBalancerClass` | `service.k8s.aws/nlb` | `eks.amazonaws.com/nlb` |
+| IngressClass `alb` | 由 Helm chart 建立 | 由你建立 IngressClass 及 IngressClassParams |
+| `alb.ingress.kubernetes.io/group.name` | 在 Ingress 上支援 | 不支援；在 IngressClassParams 設定 `group.name` |
+| `kubernetes.io/ingress.class` 註解 | 已棄用 | 不支援；使用 `spec.ingressClassName` |
+| TargetGroupBinding API | `elbv2.k8s.aws/v1beta1` | `eks.amazonaws.com/v1`，必須設定 `spec.targetType` |
+| IAM | `AmazonEKSLoadBalancerControllerRole` | 附有 `AmazonEKSLoadBalancingPolicy` 的叢集角色 |
+
+Auto Mode 同樣需要子網絡標籤。IngressClass 上的註解在那裏沒有作用；請透過 IngressClassParams 設定
+class。
+
 ## eksctl 替代方案
 
 快速實驗時，eksctl 可以從一個檔案建立 VPC、角色、節點群組、附加元件、存取項目及 Pod Identity
-關聯。兩個 IAM 角色必須已經存在。
+關聯。Pod 操作員角色及 S3 讀取角色必須已經存在。eksctl 會以 `AWSLoadBalancerControllerIAMPolicy`
+建立 `AmazonEKSLoadBalancerControllerRole`，而該政策要先建立。
 
 ```yaml
 apiVersion: eksctl.io/v1alpha5
@@ -777,6 +1214,11 @@ iam:
       serviceAccountName: s3-reader
       createServiceAccount: true
       roleARN: arn:aws:iam::111122223333:role/demo-eks-s3-reader
+    - namespace: kube-system
+      serviceAccountName: aws-load-balancer-controller
+      roleName: AmazonEKSLoadBalancerControllerRole
+      permissionPolicyARNs:
+        - arn:aws:iam::111122223333:policy/AWSLoadBalancerControllerIAMPolicy
 
 managedNodeGroups:
   - name: default
@@ -788,12 +1230,54 @@ managedNodeGroups:
 ```
 
 ```bash
+aws iam create-policy \
+  --policy-name AWSLoadBalancerControllerIAMPolicy \
+  --policy-document file://iam_policy.json
 eksctl create cluster -f cluster.yaml
 kubectl apply -f rbac.yaml
 ```
 
+然後以 eksctl 建立的 VPC ID 執行第 C 部分的 Helm 安裝。控制器關聯沒有改動 `createServiceAccount`，
+保留預設值 `false`，所以由 Helm 建立 ServiceAccount。eksctl 建立的 VPC 中，子網絡已帶有負載平衡器
+角色標籤。
+
+eksctl 以 `roleName` 及 `permissionPolicyARNs` 建立的角色會信任 `pods.eks.amazonaws.com`，但可能
+沒有 `lbc.tf` 加上的命名空間及 ServiceAccount 條件。請用 `aws iam get-role` 檢查信任政策；如需要這項
+保證，請改用 Terraform 角色。
+
 eksctl 預設會給建立叢集的身分管理員存取權。如使用 Auto Mode，請以 `autoModeConfig` 及
-`enabled: true` 取代 `addons` 及 `managedNodeGroups`。
+`enabled: true` 取代 `addons` 及 `managedNodeGroups`，並移除控制器關聯。
+
+在現有叢集上，可以只用命令列建立控制器關聯。EKS 使用者指南要求這些指令使用 eksctl 0.215.0 或以上：
+
+```bash
+eksctl create podidentityassociation \
+  --cluster demo-eks \
+  --region ap-east-1 \
+  --namespace kube-system \
+  --service-account-name aws-load-balancer-controller \
+  --role-name AmazonEKSLoadBalancerControllerRole \
+  --permission-policy-arns arn:aws:iam::111122223333:policy/AWSLoadBalancerControllerIAMPolicy
+
+# IRSA alternative, the path the EKS user guide shows
+eksctl utils associate-iam-oidc-provider --cluster demo-eks --region ap-east-1 --approve
+eksctl create iamserviceaccount \
+  --cluster demo-eks \
+  --region ap-east-1 \
+  --namespace kube-system \
+  --name aws-load-balancer-controller \
+  --role-name AmazonEKSLoadBalancerControllerRole \
+  --attach-policy-arn arn:aws:iam::111122223333:policy/AWSLoadBalancerControllerIAMPolicy \
+  --override-existing-serviceaccounts \
+  --approve
+```
+
+使用 IRSA 時，eksctl 會建立帶註解的 ServiceAccount，所以安裝 chart 時請設定
+`serviceAccount.create=false` 及 `serviceAccount.name=aws-load-balancer-controller`。
+
+eksctl 設定檔 schema 也接受在 `podIdentityAssociations` 及 `iam.serviceAccounts` 上使用
+`wellKnownPolicies` 配合 `awsLoadBalancerController: true`。這會使用 eksctl 內建的政策，可能落後於
+控制器版本。我改為附加來自版本標籤的政策檔案。
 
 ## 疑難排解與常見陷阱
 
@@ -812,6 +1296,15 @@ eksctl 預設會給建立叢集的身分管理員存取權。如使用 Auto Mode
 | 建立 Pod 被拒，訊息為 `violates PodSecurity "restricted"` | 缺少 `runAsNonRoot`、`seccompProfile` 或未移除 capabilities | 使用測試 Pod 的 security context |
 | CI 角色可透過 Pod 讀取敏感的 AWS 資源 | 它可以用高權限 ServiceAccount 建立 Pod | 分開命名空間；檢視誰可以在哪裏建立 Pod |
 | CI 作業使用 `AmazonEKSEditPolicy` | 它同時授予 exec、讀取 Secrets 及模擬 ServiceAccount | 使用自訂 Role |
+| Ingress 或 Service 一直沒有位址；控制器日誌指找不到子網絡 | 缺少角色標籤、子網絡少於兩個可用區、可用 IP 少於 8 個，或已標記給另一個叢集 | 加上第 C 部分的子網絡標籤，或以 subnets 註解列出子網絡 |
+| 出現 `failed calling webhook`，提及 `aws-load-balancer-webhook-service` | 控制器 Pod 仍未就緒，或節點安全群組封鎖了來自控制平面的 TCP 9443 | 等待 `2/2` 就緒；容許來自叢集安全群組的 TCP 9443 |
+| 控制器日誌顯示 `AccessDenied` 或沒有憑證 | 關聯使用了另一個命名空間或 ServiceAccount 名稱，或 Pod 在關聯建立之前已啟動 | 檢查 `aws eks list-pod-identity-associations`；修正名稱；`kubectl -n kube-system rollout restart deployment aws-load-balancer-controller` |
+| 控制器升級後，新動作出現 `AccessDenied` | 政策仍來自舊版本 | 從新標籤下載 `iam_policy.json` 並套用 |
+| 註解更改被忽略，或出現 Classic Load Balancer | NLB 註解在建立後被編輯；現有 Service 改為 `LoadBalancer`，所以 webhook 沒有設定 class；使用舊的 `kubernetes.io/ingress.class` 或 `nlb-ip` manifest | 重新建立 Service；設定 `spec.loadBalancerClass: service.k8s.aws/nlb`；使用 `spec.ingressClassName: alb` |
+| 命名空間卡在 `Terminating`，負載平衡器留在帳戶內 | 在 Ingress、Service 或 TargetGroupBinding 之前移除了控制器或其角色 | 重新安裝控制器讓 finalizer 執行；只在刪除 AWS 資源後才人手移除 finalizer |
+| 私有 ap-east-1 叢集中控制器 Pod 處於 `ImagePullBackOff` | `public.ecr.aws` 需要互聯網對外連線 | 加入 NAT gateway，或把映像複製到私有 ECR 儲存庫並設定 `image.repository` |
+| 隔離叢集中控制器在 WAF、WAFv2 或 Shield 呼叫上失敗 | 私有子網絡沒有這些服務的端點 | 設定 Helm 值 `enableShield=false`、`enableWaf=false` 及 `enableWafv2=false` |
+| 控制器找不到其區域或 VPC | Pod 無法連到 IMDS（IMDSv2 hop limit 為 1、Fargate） | 在 Helm 設定 `region` 及 `vpcId`，或把 hop limit 提高至 2 |
 
 ## 檢查清單
 
@@ -830,6 +1323,14 @@ eksctl 預設會給建立叢集的身分管理員存取權。如使用 Auto Mode
 - [ ] 每個工作負載一個 Pod Identity 角色，或一個以工作階段標籤限定範圍的 ABAC 角色；使用最小權限政策。
 - [ ] 流水線中執行 `kubectl auth can-i` 檢查允許及拒絕的動作。
 - [ ] 已啟用控制平面 `audit` 及 `authenticator` 日誌並設定保留期。
+- [ ] `AWSLoadBalancerControllerIAMPolicy` 來自與 chart 相同的版本標籤，並在每次升級時更新。
+- [ ] Terraform 建立的 `AmazonEKSLoadBalancerControllerRole` 只信任 `pods.eks.amazonaws.com`，並限於 `kube-system/aws-load-balancer-controller`。eksctl 建立的角色已用 `aws iam get-role` 檢查。
+- [ ] 控制器的 Pod Identity 關聯在控制器 Pod 啟動前已存在。
+- [ ] Helm release 固定 chart 版本，並設定 `clusterName`、`region` 及 `vpcId`。
+- [ ] 公開子網絡帶有 `kubernetes.io/role/elb` 標籤，私有子網絡帶有 `kubernetes.io/role/internal-elb` 標籤。
+- [ ] 只有叢集管理員可以在 `kube-system` 建立 Pod。
+- [ ] 解除安裝控制器或刪除叢集之前，先刪除 Ingress 及類型為 `LoadBalancer` 的 Service。
+- [ ] EKS Auto Mode 叢集上不安裝自行管理的控制器。
 
 ## 參考資料
 
@@ -862,3 +1363,19 @@ eksctl 預設會給建立叢集的身分管理員存取權。如使用 Auto Mode
 - [eksctl: EKS Pod Identity associations](https://eksctl.io/usage/pod-identity-associations/)
 - [eksctl: EKS Auto Mode](https://eksctl.io/usage/auto-mode/)
 - [EKS Pod Identity Agent source (GitHub)](https://github.com/aws/eks-pod-identity-agent)
+- [Route internet traffic with AWS Load Balancer Controller](https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html)
+- [Install AWS Load Balancer Controller with Helm](https://docs.aws.amazon.com/eks/latest/userguide/lbc-helm.html)
+- [Install AWS Load Balancer Controller with manifests](https://docs.aws.amazon.com/eks/latest/userguide/lbc-manifest.html)
+- [Migrate apps from deprecated ALB Ingress Controller](https://docs.aws.amazon.com/eks/latest/userguide/lbc-remove.html)
+- [Route application and HTTP traffic with Application Load Balancers](https://docs.aws.amazon.com/eks/latest/userguide/alb-ingress.html)
+- [Route TCP and UDP traffic with Network Load Balancers](https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html)
+- [EKS Auto Mode: create an IngressClass to configure an Application Load Balancer](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-alb.html)
+- [EKS Auto Mode: use Service annotations to configure Network Load Balancers](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-nlb.html)
+- [AWS Load Balancer Controller: installation guide](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/)
+- [AWS Load Balancer Controller: subnet discovery](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/subnet_discovery/)
+- [AWS Load Balancer Controller: IngressClass](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/ingress/ingress_class/)
+- [AWS Load Balancer Controller: Ingress annotations](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/ingress/annotations/)
+- [AWS Load Balancer Controller v3.8.0 release (GitHub)](https://github.com/kubernetes-sigs/aws-load-balancer-controller/releases/tag/v3.8.0)
+- [eks-charts: aws-load-balancer-controller Helm chart (GitHub)](https://github.com/aws/eks-charts/tree/master/stable/aws-load-balancer-controller)
+- [eksctl: IAM roles for service accounts](https://eksctl.io/usage/iamserviceaccounts/)
+- [Terraform: aws_iam_policy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy)

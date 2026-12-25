@@ -1,6 +1,6 @@
 ---
 sidebar_position: 0
-description: An end-to-end Amazon EKS cluster setup in Terraform and eksctl, with an IAM role that CI can use to get, list, create and delete pods through access entries and RBAC, and an IAM role that pods receive automatically through EKS Pod Identity.
+description: An end-to-end Amazon EKS cluster setup in Terraform and eksctl, with an IAM role that CI can use to get, list, create and delete pods through access entries and RBAC, an IAM role that pods receive automatically through EKS Pod Identity, and AmazonEKSLoadBalancerControllerRole for the AWS Load Balancer Controller.
 author: ShigureDD
 tags:
   - AWS
@@ -18,8 +18,12 @@ keywords:
   - EKS Pod Identity
   - aws_eks_pod_identity_association
   - aws-auth ConfigMap deprecated
+  - AWS Load Balancer Controller
+  - AmazonEKSLoadBalancerControllerRole
+  - AWSLoadBalancerControllerIAMPolicy
+  - EKS ALB Ingress and NLB
 last_update:
-  date: 2026/12/24 GMT+8
+  date: 2026/12/25 GMT+8
   author: ShigureDD
 ---
 
@@ -32,6 +36,10 @@ people often mix up:
    kubeconfig, and can get, list, watch, create and delete pods in one namespace. Nothing more.
 2. **A role that pods receive.** Every pod created with a given ServiceAccount gets temporary AWS
    credentials for it automatically, through EKS Pod Identity. No access keys in the image.
+
+Part C adds a third role, `AmazonEKSLoadBalancerControllerRole`. The AWS Load Balancer Controller
+receives it the same way as the role in point 2, and uses it to turn Ingress and Service objects
+into real ALBs and NLBs.
 
 Terraform is the main path. A short eksctl config at the end does the same thing for quick labs.
 For running workloads after the cluster exists, read [Pods on Amazon EKS](/docs/cloud/aws/containers-eks/eks-pods).
@@ -50,6 +58,7 @@ Checked against the official docs in December 2026.
 | Terraform provider | hashicorp/aws `>= 6.0, < 7.0` (latest on the registry when checked: 6.75.0) |
 | Default Region | ap-east-1 (Hong Kong, opt-in Region), second Region ap-southeast-1 (Singapore) |
 | Access entries per cluster | 3,000 (not adjustable) |
+| AWS Load Balancer Controller (Part C) | v3.8.0, Helm chart 3.8.0 (the EKS user guide still shows v3.6.3) |
 
 ## What you build
 
@@ -63,6 +72,9 @@ Checked against the official docs in December 2026.
 | Admin access entry | `platform-admin` role | Cluster admin through `AmazonEKSClusterAdminPolicy` |
 | Pod operator role | `demo-eks-pod-operator` | CI role that can manage pods in namespace `apps` |
 | Pod Identity role | `demo-eks-s3-reader` | Role that pods using ServiceAccount `apps/s3-reader` receive |
+| Load balancer controller policy | `AWSLoadBalancerControllerIAMPolicy` | ELB and EC2 permissions from the controller release |
+| Load balancer controller role | `AmazonEKSLoadBalancerControllerRole` | Role that pods using ServiceAccount `kube-system/aws-load-balancer-controller` receive |
+| AWS Load Balancer Controller | Helm release `aws-load-balancer-controller` | Creates an ALB for each Ingress and an NLB for each Service of type `LoadBalancer` |
 
 ## How the two roles fit together
 
@@ -758,10 +770,455 @@ EC2. There, use IAM roles for service accounts (IRSA): an IAM OIDC provider for 
 trust policy on the OIDC `sub` claim, and the `eks.amazonaws.com/role-arn` annotation on the
 ServiceAccount. Details and a comparison are on [Pods on Amazon EKS](/docs/cloud/aws/containers-eks/eks-pods).
 
+## Part C: AWS Load Balancer Controller and AmazonEKSLoadBalancerControllerRole
+
+The AWS Load Balancer Controller (LBC) watches Kubernetes objects and creates AWS load balancers
+for them. Each Ingress (or Ingress group) gets an Application Load Balancer (ALB). Each Service of
+type `LoadBalancer` gets a Network Load Balancer (NLB). The controller runs as a Deployment in
+`kube-system` and calls the Elastic Load Balancing and EC2 APIs, so it needs its own IAM role. The
+EKS user guide names that role `AmazonEKSLoadBalancerControllerRole`, and this page uses the same
+name.
+
+Skip this part on EKS Auto Mode. Auto Mode has load balancing built in, see the note at the end of
+this part.
+
+| Version item | Value (December 2026) | Source |
+| --- | --- | --- |
+| Controller and Helm chart | v3.8.0 and chart 3.8.0, released 2026-12-14 | GitHub releases, eks-charts index, LBC installation guide |
+| Version shown in the EKS user guide | v3.6.3 | EKS user guide, install with Helm |
+| eksctl for the CLI commands | 0.215.0 or later | EKS user guide, install with Helm |
+
+Since v3.0.0 the chart version matches the controller version. The EKS user guide lags the GitHub
+releases. I pin v3.8.0 because the controller's own installation guide uses it. If your change
+process only allows versions from the AWS guide, use 3.6.3 everywhere below, including the policy
+URL.
+
+### Why the controller gets its own role
+
+| Role | Used by | Trusted principal | What it can do |
+| --- | --- | --- | --- |
+| `demo-eks-pod-operator` (Part B1) | CI job or engineer | `ci-runner` through `sts:AssumeRole` | `eks:DescribeCluster` in IAM; pod access in `apps` through the access entry and RBAC |
+| `demo-eks-s3-reader` (Part B2) | App pods with ServiceAccount `apps/s3-reader` | `pods.eks.amazonaws.com` | Read one S3 prefix |
+| `AmazonEKSLoadBalancerControllerRole` (Part C) | Controller pods with ServiceAccount `kube-system/aws-load-balancer-controller` | `pods.eks.amazonaws.com`, or the cluster OIDC provider with IRSA | Create, change and delete load balancers, target groups, listeners and security group rules |
+
+The B1 role works **into** Kubernetes. The B2 and C roles work **out of** Kubernetes into AWS. The
+C role is infrastructure, not application data, and it is much more powerful than B2.
+
+Do not attach the controller policy to the node role. Every pod on the node could then reach it
+through the instance metadata service, which the controller installation guide warns about. The
+cluster role does not work either, because it belongs to the EKS control plane and pods cannot use
+it.
+
+The Part B1 warning applies here in a stronger form. Anyone who can create pods in `kube-system`
+with ServiceAccount `aws-load-balancer-controller` gets this role. Keep `kube-system` admin-only.
+
+### IAM policy: AWSLoadBalancerControllerIAMPolicy
+
+The policy ships with each controller release. Download it from the same tag you install, so the
+permissions match the code:
+
+```bash
+curl -o iam_policy.json \
+  https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.8.0/docs/install/iam_policy.json
+```
+
+AWS GovCloud (US) uses `iam_policy_us-gov.json` and the China Regions use `iam_policy_cn.json`.
+ap-east-1 and ap-southeast-1 use the standard file.
+
+What the v3.8.0 file contains (17 statements, 82 actions):
+
+- Read-only calls to EC2, Elastic Load Balancing, ACM, IAM server certificates, Cognito, WAF,
+  WAFv2 and Shield.
+- Create security groups, and tag, change or delete only the ones tagged `elbv2.k8s.aws/cluster`.
+- Create load balancers and target groups only with the `elbv2.k8s.aws/cluster` tag, and modify or
+  delete only resources that carry it.
+- `iam:CreateServiceLinkedRole`, limited to `elasticloadbalancing.amazonaws.com`.
+- New compared with v3.6.3: `secretsmanager:CreateSecret` on `elasticloadbalancing-nlb*` secrets
+  (NLB QUIC CID encryption) and `ec2:ValidateSecurityGroupQuotasForInterface`.
+
+Because new releases add actions, download the policy again on every upgrade. One statement allows
+`ec2:AuthorizeSecurityGroupIngress` and `ec2:RevokeSecurityGroupIngress` on any security group. The
+installation guide suggests scoping it with an `ec2:Vpc` condition or a cluster tag condition.
+
+### lbc.tf: policy, role and Pod Identity association
+
+Save the downloaded file as `iam_policy.json` next to the Terraform files and load it with
+`file()`. Do not paste the 250 lines into HCL, because then every upgrade becomes a manual diff.
+
+```hcl
+variable "public_subnet_ids" {
+  description = "Public subnets in the cluster VPC, used for internet-facing load balancers"
+  type        = list(string)
+  default     = []
+}
+
+# Downloaded from the controller release tag. Replace the file on every controller upgrade.
+resource "aws_iam_policy" "lbc" {
+  name   = "AWSLoadBalancerControllerIAMPolicy"
+  policy = file("${path.module}/iam_policy.json")
+}
+
+data "aws_iam_policy_document" "lbc_trust" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole", "sts:TagSession"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+
+    # Only the controller ServiceAccount can use this role, even if someone adds another association
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-namespace"
+      values   = ["kube-system"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/kubernetes-service-account"
+      values   = ["aws-load-balancer-controller"]
+    }
+  }
+}
+
+resource "aws_iam_role" "lbc" {
+  name               = "AmazonEKSLoadBalancerControllerRole"
+  assume_role_policy = data.aws_iam_policy_document.lbc_trust.json
+}
+
+resource "aws_iam_role_policy_attachment" "lbc" {
+  role       = aws_iam_role.lbc.name
+  policy_arn = aws_iam_policy.lbc.arn
+}
+
+# Create this before the controller pods start. Pods only get credentials at creation time.
+resource "aws_eks_pod_identity_association" "lbc" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = "kube-system"
+  service_account = "aws-load-balancer-controller"
+  role_arn        = aws_iam_role.lbc.arn
+}
+
+# Subnet tags for load balancer discovery, if the VPC is managed elsewhere
+resource "aws_ec2_tag" "public_elb" {
+  for_each    = toset(var.public_subnet_ids)
+  resource_id = each.value
+  key         = "kubernetes.io/role/elb"
+  value       = "1"
+}
+
+resource "aws_ec2_tag" "private_internal_elb" {
+  for_each    = toset(var.private_subnet_ids)
+  resource_id = each.value
+  key         = "kubernetes.io/role/internal-elb"
+  value       = "1"
+}
+
+output "vpc_id" {
+  description = "Pass to the Helm chart as vpcId"
+  value       = aws_eks_cluster.this.vpc_config[0].vpc_id
+}
+```
+
+Notes:
+
+- The Pod Identity Agent is already installed by `aws_eks_addon.before_nodes` in Part A. The
+  controller does not need an OIDC provider on this path.
+- The trust conditions follow the Pod Identity role docs. Without them, any Pod Identity
+  association in the account that names this role would hand it to another ServiceAccount.
+- With Pod Identity you can reuse the same role in other clusters in the account without editing
+  the trust policy. Add one association per cluster.
+- `AWSLoadBalancerControllerIAMPolicy` is an account-wide name. If another stack already created
+  it, import it or reference its ARN instead of creating a second one.
+
+### IRSA variant of the trust policy
+
+Use IRSA where Pod Identity is not supported, for example when the controller runs on Fargate. The
+cluster needs an IAM OIDC provider, and the trust policy names it:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::111122223333:oidc-provider/oidc.eks.ap-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "oidc.eks.ap-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE:aud": "sts.amazonaws.com",
+          "oidc.eks.ap-east-1.amazonaws.com/id/EXAMPLED539D4633E53DE1B71EXAMPLE:sub": "system:serviceaccount:kube-system:aws-load-balancer-controller"
+        }
+      }
+    }
+  ]
+}
+```
+
+Get the issuer ID with
+`aws eks describe-cluster --name demo-eks --region ap-east-1 --query "cluster.identity.oidc.issuer" --output text`.
+The OIDC provider is specific to one cluster, so each extra cluster needs its own statement in this
+trust policy. With IRSA the ServiceAccount also needs the `eks.amazonaws.com/role-arn` annotation,
+shown in the Helm step below. Do not use both Pod Identity and IRSA for the same ServiceAccount.
+
+### Install the controller with Helm
+
+Apply the Terraform first, so the association exists before the pods start. Then:
+
+```bash
+helm repo add eks https://aws.github.io/eks-charts
+helm repo update eks
+
+# vpcId comes from: terraform output -raw vpc_id
+helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --version 3.8.0 \
+  --set clusterName=demo-eks \
+  --set serviceAccount.create=true \
+  --set serviceAccount.name=aws-load-balancer-controller \
+  --set region=ap-east-1 \
+  --set vpcId=vpc-0123456789abcdef0
+
+kubectl get deployment -n kube-system aws-load-balancer-controller
+kubectl get pod -n kube-system -l app.kubernetes.io/instance=aws-load-balancer-controller \
+  -o jsonpath='{.items[0].spec.containers[0].env[*].name}'
+```
+
+The deployment should show `2/2` ready. The last command should list
+`AWS_CONTAINER_CREDENTIALS_FULL_URI`, which proves Pod Identity injected credentials. If it does
+not, the association does not match the namespace and ServiceAccount name, or the pods started
+before the association. Fix the name, then run
+`kubectl -n kube-system rollout restart deployment aws-load-balancer-controller`.
+
+Why each value matters:
+
+- `clusterName` is required. The controller tags what it creates with it and only manages its own
+  resources.
+- `serviceAccount.name` must be exactly `aws-load-balancer-controller`, because the association
+  and the trust conditions use that name. If you leave it empty, the chart derives the name from
+  the release name, which only matches when the release is named `aws-load-balancer-controller`.
+  With `serviceAccount.create=false` the chart falls back to `default`.
+- `region` and `vpcId`: by default the controller reads both from the EC2 instance metadata
+  service (IMDS). If pods cannot reach IMDS, the lookup fails. That happens with IMDSv2 and a hop
+  limit of 1 (a common hardening step that also keeps pods away from node credentials), on Fargate
+  and on Hybrid Nodes. Setting both removes the dependency, so I always set them.
+
+With IRSA instead of Pod Identity, add the role annotation to the ServiceAccount the chart creates:
+
+```bash
+helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --version 3.8.0 \
+  --set clusterName=demo-eks \
+  --set serviceAccount.create=true \
+  --set serviceAccount.name=aws-load-balancer-controller \
+  --set 'serviceAccount.annotations.eks\.amazonaws\.com/role-arn=arn:aws:iam::111122223333:role/AmazonEKSLoadBalancerControllerRole' \
+  --set region=ap-east-1 \
+  --set vpcId=vpc-0123456789abcdef0
+```
+
+`helm install` installs the controller's CRDs, but `helm upgrade` does not. Apply them before each
+upgrade:
+
+```bash
+curl -O https://raw.githubusercontent.com/aws/eks-charts/master/stable/aws-load-balancer-controller/crds/crds.yaml
+kubectl apply -f crds.yaml
+helm upgrade aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system \
+  --version 3.8.0 \
+  --reuse-values
+```
+
+`master` tracks the latest chart. For a pinned upgrade, run
+`helm pull eks/aws-load-balancer-controller --version 3.8.0 --untar` and apply
+`aws-load-balancer-controller/crds/crds.yaml` instead.
+
+The v3.8.0 release notes call out CRD changes, so this step matters for that upgrade. The chart
+does not receive security updates automatically. Plan upgrades like any other cluster component.
+
+If the cluster still runs the old AWS ALB Ingress Controller or a `0.1.x` chart, remove it first.
+Those versions cannot be upgraded in place.
+
+### Subnet tags
+
+Part A does not create the VPC, so the subnets must carry the tags from the
+[Prerequisites](#prerequisites) table. `lbc.tf` above can add them when the VPC lives in another
+stack. How the controller picks subnets, from its subnet discovery docs:
+
+- Internet-facing load balancers use public subnets tagged `kubernetes.io/role/elb`. Internal ones
+  use private subnets tagged `kubernetes.io/role/internal-elb`.
+- Since v2.12.1, if no subnet has a role tag, the controller falls back to route tables and treats
+  a subnet with a route to an internet gateway as public. I still tag, because tags make the choice
+  explicit.
+- Subnets tagged `kubernetes.io/cluster/<name>` for a different cluster are skipped. Subnets with
+  fewer than 8 free IPs are skipped.
+- An ALB needs subnets in at least two Availability Zones.
+- Public subnets do not need to be in the cluster's `vpc_config`. They only need to be in the same
+  VPC.
+
+To bypass discovery, list subnets with the `alb.ingress.kubernetes.io/subnets` (Ingress) or
+`service.beta.kubernetes.io/aws-load-balancer-subnets` (Service) annotation.
+
+### Test with an ALB Ingress and an NLB Service
+
+The test uses its own namespace, because the nginx image runs as root and would fail the
+`restricted` Pod Security level on `apps`. Both load balancers use IP targets, so traffic goes
+straight to pod IPs and the backing Service can stay `ClusterIP`. `inbound-cidrs` and
+`loadBalancerSourceRanges` limit access to the same example range as the API endpoint.
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lbc-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: lbc-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: nginx
+          # Image from the EKS NLB guide. Pin a current tag in real use.
+          image: public.ecr.aws/nginx/nginx:1.23
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: lbc-demo
+spec:
+  type: ClusterIP
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: lbc-demo
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/inbound-cidrs: 203.0.113.0/24
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-nlb
+  namespace: lbc-demo
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: external
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+spec:
+  type: LoadBalancer
+  loadBalancerSourceRanges:
+    - 203.0.113.0/24
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+```
+
+```bash
+kubectl apply -f lbc-demo.yaml
+
+kubectl -n lbc-demo get ingress web
+kubectl -n lbc-demo get svc web-nlb
+kubectl -n lbc-demo get targetgroupbindings
+kubectl logs -n kube-system -l app.kubernetes.io/instance=aws-load-balancer-controller --tail=50
+
+curl -s -o /dev/null -w "%{http_code}\n" \
+  "http://$(kubectl -n lbc-demo get ingress web -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/"
+```
+
+The `ADDRESS` column fills in after a minute or two, and DNS can take a few more minutes. For an
+internal scheme the hostname starts with `internal-`. The IngressClass `alb` comes from the Helm
+chart. Notes from the EKS guides:
+
+- Without `target-type: ip` the ALB uses `instance` targets, which need a `NodePort` Service.
+- NLBs are internal unless you set the scheme annotation. Do not edit NLB annotations after the
+  Service exists. Delete and recreate the Service instead.
+- `nlb-ip` as a load balancer type still works for backward compatibility, but use `external`
+  with `aws-load-balancer-nlb-target-type`.
+- Since v2.5 the controller's webhook sets `spec.loadBalancerClass: service.k8s.aws/nlb` on new
+  Services of type `LoadBalancer`. It does not run when an existing Service changes its type to
+  `LoadBalancer`. Set the class yourself in that case.
+
+Clean up while the controller is still running, so it can delete the ALB, the NLB and the target
+groups:
+
+```bash
+kubectl delete namespace lbc-demo
+kubectl wait --for=delete namespace/lbc-demo --timeout=300s
+```
+
+If you uninstall the controller or delete its role first, the finalizers on the Ingress, the
+Service and the TargetGroupBindings cannot run. The namespace hangs in `Terminating` and the load
+balancers stay in the account and keep costing money.
+
+### EKS Auto Mode: do not install the controller
+
+Auto Mode runs its own load balancing controller. A Service of type `LoadBalancer` gets an NLB,
+because `loadBalancerClass: eks.amazonaws.com/nlb` is the cluster default, and the EKS guide says no
+extra controller is required. You also do not need `AmazonEKSLoadBalancerControllerRole`. Auto
+Mode uses the cluster role with `AmazonEKSLoadBalancingPolicy` from Part A. Manifests written for
+the self-managed controller need changes:
+
+| Item | AWS Load Balancer Controller | EKS Auto Mode |
+| --- | --- | --- |
+| IngressClass `spec.controller` | `ingress.k8s.aws/alb` | `eks.amazonaws.com/alb` |
+| IngressClassParams API | `elbv2.k8s.aws/v1beta1` | `eks.amazonaws.com/v1` |
+| Service `loadBalancerClass` | `service.k8s.aws/nlb` | `eks.amazonaws.com/nlb` |
+| IngressClass `alb` | Created by the Helm chart | You create the IngressClass and IngressClassParams |
+| `alb.ingress.kubernetes.io/group.name` | Supported on the Ingress | Not supported; set `group.name` in IngressClassParams |
+| `kubernetes.io/ingress.class` annotation | Deprecated | Not supported; use `spec.ingressClassName` |
+| TargetGroupBinding API | `elbv2.k8s.aws/v1beta1` | `eks.amazonaws.com/v1`, `spec.targetType` required |
+| IAM | `AmazonEKSLoadBalancerControllerRole` | Cluster role with `AmazonEKSLoadBalancingPolicy` |
+
+Auto Mode also needs the subnet tags. Annotations on an IngressClass do nothing there; configure
+the class through IngressClassParams.
+
 ## eksctl alternative
 
 For a quick lab, eksctl creates the VPC, roles, node group, add-ons, access entries and the Pod
-Identity association from one file. The two IAM roles must already exist.
+Identity associations from one file. The pod operator and S3 reader roles must already exist.
+eksctl creates `AmazonEKSLoadBalancerControllerRole` from `AWSLoadBalancerControllerIAMPolicy`,
+which you create first.
 
 ```yaml
 apiVersion: eksctl.io/v1alpha5
@@ -791,6 +1248,11 @@ iam:
       serviceAccountName: s3-reader
       createServiceAccount: true
       roleARN: arn:aws:iam::111122223333:role/demo-eks-s3-reader
+    - namespace: kube-system
+      serviceAccountName: aws-load-balancer-controller
+      roleName: AmazonEKSLoadBalancerControllerRole
+      permissionPolicyARNs:
+        - arn:aws:iam::111122223333:policy/AWSLoadBalancerControllerIAMPolicy
 
 managedNodeGroups:
   - name: default
@@ -802,12 +1264,56 @@ managedNodeGroups:
 ```
 
 ```bash
+aws iam create-policy \
+  --policy-name AWSLoadBalancerControllerIAMPolicy \
+  --policy-document file://iam_policy.json
 eksctl create cluster -f cluster.yaml
 kubectl apply -f rbac.yaml
 ```
 
+Then run the Helm install from Part C with the VPC ID that eksctl created. The controller
+association leaves `createServiceAccount` at its default of `false`, so Helm creates the
+ServiceAccount. Subnets in a VPC created by eksctl already carry the load balancer role tags.
+
+The role eksctl creates from `roleName` and `permissionPolicyARNs` trusts `pods.eks.amazonaws.com`
+but may omit the namespace and ServiceAccount conditions that `lbc.tf` adds. Inspect the trust
+policy with `aws iam get-role`, or use the Terraform role if you need that guarantee.
+
 eksctl gives the identity that creates the cluster admin access by default. For Auto Mode, replace
-`addons` and `managedNodeGroups` with `autoModeConfig` and `enabled: true`.
+`addons` and `managedNodeGroups` with `autoModeConfig` and `enabled: true`, and drop the controller
+association.
+
+On an existing cluster, create only the controller association from the command line. The EKS
+user guide asks for eksctl 0.215.0 or later for these commands:
+
+```bash
+eksctl create podidentityassociation \
+  --cluster demo-eks \
+  --region ap-east-1 \
+  --namespace kube-system \
+  --service-account-name aws-load-balancer-controller \
+  --role-name AmazonEKSLoadBalancerControllerRole \
+  --permission-policy-arns arn:aws:iam::111122223333:policy/AWSLoadBalancerControllerIAMPolicy
+
+# IRSA alternative, the path the EKS user guide shows
+eksctl utils associate-iam-oidc-provider --cluster demo-eks --region ap-east-1 --approve
+eksctl create iamserviceaccount \
+  --cluster demo-eks \
+  --region ap-east-1 \
+  --namespace kube-system \
+  --name aws-load-balancer-controller \
+  --role-name AmazonEKSLoadBalancerControllerRole \
+  --attach-policy-arn arn:aws:iam::111122223333:policy/AWSLoadBalancerControllerIAMPolicy \
+  --override-existing-serviceaccounts \
+  --approve
+```
+
+With IRSA, eksctl creates the annotated ServiceAccount, so install the chart with
+`serviceAccount.create=false` and `serviceAccount.name=aws-load-balancer-controller`.
+
+The eksctl config schema also accepts `wellKnownPolicies` with `awsLoadBalancerController: true`
+on both `podIdentityAssociations` and `iam.serviceAccounts`. That uses a policy embedded in eksctl,
+which can lag the controller release. I attach the policy file from the release tag instead.
 
 ## Troubleshooting and pitfalls
 
@@ -826,6 +1332,15 @@ eksctl gives the identity that creates the cluster admin access by default. For 
 | Pod create rejected with `violates PodSecurity "restricted"` | Missing `runAsNonRoot`, `seccompProfile` or dropped capabilities | Use the security context from the test pod |
 | CI role can read a sensitive AWS resource through a pod | It can create pods with a high-privilege ServiceAccount | Separate namespaces; review who can create pods where |
 | Using `AmazonEKSEditPolicy` for a CI job | It also grants exec, Secrets read and ServiceAccount impersonation | Use the custom Role |
+| Ingress or Service stays without an address; controller logs say no subnets were found | Missing role tags, subnets in fewer than two AZs, fewer than 8 free IPs, or tagged for another cluster | Add the Part C subnet tags, or list subnets with the subnets annotation |
+| `failed calling webhook` with `aws-load-balancer-webhook-service` | Controller pods not ready yet, or the node security group blocks TCP 9443 from the control plane | Wait for `2/2` ready; allow TCP 9443 from the cluster security group |
+| Controller logs show `AccessDenied` or no credentials | Association uses another namespace or ServiceAccount name, or the pods started before the association | Check `aws eks list-pod-identity-associations`; fix the name; `kubectl -n kube-system rollout restart deployment aws-load-balancer-controller` |
+| `AccessDenied` on a new action after a controller upgrade | Policy still from the old release | Download `iam_policy.json` from the new tag and apply it |
+| Annotation change ignored, or a Classic Load Balancer appears | NLB annotations edited after creation; an existing Service changed to `LoadBalancer`, so the webhook did not set the class; old `kubernetes.io/ingress.class` or `nlb-ip` manifests | Recreate the Service; set `spec.loadBalancerClass: service.k8s.aws/nlb`; use `spec.ingressClassName: alb` |
+| Namespace stuck `Terminating`, load balancers left in the account | Controller or its role removed before the Ingress, Service or TargetGroupBindings | Reinstall the controller so the finalizers run; remove finalizers by hand only after deleting the AWS resources |
+| Controller pods in `ImagePullBackOff` in a private ap-east-1 cluster | `public.ecr.aws` needs internet egress | Add a NAT gateway, or copy the image to a private ECR repository and set `image.repository` |
+| Controller fails on WAF, WAFv2 or Shield calls in an isolated cluster | No endpoint for those services from private subnets | Set Helm values `enableShield=false`, `enableWaf=false` and `enableWafv2=false` |
+| Controller cannot find its Region or VPC | IMDS not reachable from pods (IMDSv2 hop limit 1, Fargate) | Set `region` and `vpcId` in Helm, or raise the hop limit to 2 |
 
 ## Checklist
 
@@ -844,6 +1359,14 @@ eksctl gives the identity that creates the cluster admin access by default. For 
 - [ ] One Pod Identity role per workload, or one ABAC role scoped by session tags; least-privilege policy.
 - [ ] `kubectl auth can-i` checks for allowed and denied actions run in the pipeline.
 - [ ] Control plane `audit` and `authenticator` logs enabled with retention.
+- [ ] `AWSLoadBalancerControllerIAMPolicy` comes from the same release tag as the chart and is refreshed on every upgrade.
+- [ ] The Terraform `AmazonEKSLoadBalancerControllerRole` trusts only `pods.eks.amazonaws.com`, limited to `kube-system/aws-load-balancer-controller`. An eksctl-created role has been checked with `aws iam get-role`.
+- [ ] Controller Pod Identity association exists before the controller pods start.
+- [ ] Helm release pins the chart version and sets `clusterName`, `region` and `vpcId`.
+- [ ] Public subnets tagged `kubernetes.io/role/elb`, private subnets tagged `kubernetes.io/role/internal-elb`.
+- [ ] Only cluster admins can create pods in `kube-system`.
+- [ ] Ingresses and Services of type `LoadBalancer` are deleted before the controller is uninstalled or the cluster is deleted.
+- [ ] No self-managed controller on EKS Auto Mode clusters.
 
 ## References
 
@@ -876,3 +1399,19 @@ eksctl gives the identity that creates the cluster admin access by default. For 
 - [eksctl: EKS Pod Identity associations](https://eksctl.io/usage/pod-identity-associations/)
 - [eksctl: EKS Auto Mode](https://eksctl.io/usage/auto-mode/)
 - [EKS Pod Identity Agent source (GitHub)](https://github.com/aws/eks-pod-identity-agent)
+- [Route internet traffic with AWS Load Balancer Controller](https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html)
+- [Install AWS Load Balancer Controller with Helm](https://docs.aws.amazon.com/eks/latest/userguide/lbc-helm.html)
+- [Install AWS Load Balancer Controller with manifests](https://docs.aws.amazon.com/eks/latest/userguide/lbc-manifest.html)
+- [Migrate apps from deprecated ALB Ingress Controller](https://docs.aws.amazon.com/eks/latest/userguide/lbc-remove.html)
+- [Route application and HTTP traffic with Application Load Balancers](https://docs.aws.amazon.com/eks/latest/userguide/alb-ingress.html)
+- [Route TCP and UDP traffic with Network Load Balancers](https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html)
+- [EKS Auto Mode: create an IngressClass to configure an Application Load Balancer](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-alb.html)
+- [EKS Auto Mode: use Service annotations to configure Network Load Balancers](https://docs.aws.amazon.com/eks/latest/userguide/auto-configure-nlb.html)
+- [AWS Load Balancer Controller: installation guide](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/)
+- [AWS Load Balancer Controller: subnet discovery](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/subnet_discovery/)
+- [AWS Load Balancer Controller: IngressClass](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/ingress/ingress_class/)
+- [AWS Load Balancer Controller: Ingress annotations](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/ingress/annotations/)
+- [AWS Load Balancer Controller v3.8.0 release (GitHub)](https://github.com/kubernetes-sigs/aws-load-balancer-controller/releases/tag/v3.8.0)
+- [eks-charts: aws-load-balancer-controller Helm chart (GitHub)](https://github.com/aws/eks-charts/tree/master/stable/aws-load-balancer-controller)
+- [eksctl: IAM roles for service accounts](https://eksctl.io/usage/iamserviceaccounts/)
+- [Terraform: aws_iam_policy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy)
