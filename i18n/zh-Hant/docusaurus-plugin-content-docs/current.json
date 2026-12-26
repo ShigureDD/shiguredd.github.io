@@ -340,7 +340,7 @@
     "description": "The generated-index page title for category 'Software Design' in sidebar 'docs'"
   },
   "sidebar.docs.category.Software Design.link.generated-index.description": {
-    "message": "軟件設計筆記：測試驅動開發 (TDD) 及領域驅動設計 (DDD) 的策略與戰術設計，附 C# 及 .NET 範例。",
+    "message": "軟件設計筆記：測試驅動開發 (TDD) 及領域驅動設計 (DDD) 的策略與戰術設計，附 C# 及 .NET 範例；以及互斥鎖與鎖 (Mutex and locks)，涵蓋 C#、Go、Rust 及 Python 的並行控制。",
     "description": "The generated-index page description for category 'Software Design' in sidebar 'docs'"
   },
   "sidebar.docs.category..NET": {
