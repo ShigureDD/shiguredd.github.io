@@ -249,6 +249,9 @@ aws organizations register-delegated-administrator \
   --account-id 111122223333
 ```
 
+Registering the AWS Config delegated administrator has no console path. The AWS Config guide says to
+use the AWS CLI for it.
+
 ## Region availability
 
 | Service | ap-east-1 (Hong Kong) | ap-southeast-1 (Singapore) |
@@ -410,6 +413,39 @@ resource "aws_config_configuration_recorder_status" "this" {
 }
 ```
 
+#### Console steps {#console-config-recorder}
+
+The console wizard sets up the role, bucket, recorder and delivery channel in one pass. If
+Terraform manages these resources, a console edit is drift and the next `terraform apply` reverts
+it.
+
+1. Open the [AWS Config console](https://console.aws.amazon.com/config/home).
+2. In the Region selector, choose **Asia Pacific (Hong Kong)** (ap-east-1). Repeat these steps in
+   every Region you use.
+3. Choose **Get started**. Do not use **1-click setup** here. It records all resource types
+   continuously and excludes IAM types, so it cannot apply the daily override in this example.
+4. On the **Settings** page, in the **Recording method** section, choose **All resource types with
+   customizable overrides**.
+5. Under **Default settings**, keep continuous recording.
+6. Under **Override settings**, add `AWS::EC2::NetworkInterface` with daily recording.
+7. The console adds an override that excludes the global IAM resource types. Choose **Remove** on
+   that override in ap-east-1 only. Keep it in every other Region.
+8. For **Data retention period**, keep the default or set your own. For **IAM role for AWS
+   Config**, choose the service-linked role (recommended) or the existing role
+   `aws-config-recorder`.
+9. For **Delivery method**, choose **Choose a bucket from your account** and select
+   `config-delivery-111122223333-ap-east-1`. Use **Choose a bucket from another account** when the
+   bucket lives in the log archive account.
+10. Optionally, under **Amazon SNS topic**, choose **Stream configuration changes and notifications
+    to an Amazon SNS topic**. Choose **Next**.
+11. On the **Rules** page, choose **Next** without adding rules. The next section adds them.
+12. On the **Review** page, choose **Confirm**.
+13. To check, choose **Settings** in the navigation pane and confirm the recording method,
+    overrides and bucket.
+
+The console setup has no field for the snapshot delivery frequency (`TwentyFour_Hours` above). Set
+it with the AWS CLI or Terraform.
+
 ### A few managed rules
 
 ```hcl
@@ -439,6 +475,20 @@ resource "aws_config_config_rule" "managed" {
 }
 ```
 
+#### Console steps {#console-managed-rule}
+
+1. In the AWS Config console, Region ap-east-1, choose **Rules** in the navigation pane, then
+   **Add rule**.
+2. On the **Specify rule type** page, type `restricted-ssh` in the search field, select the
+   managed rule and continue.
+3. On the **Configure rule** page, check the **Name** (for example `restricted-ssh`) and
+   **Description**.
+4. Under **Evaluation mode**, keep **Turn on detective evaluation**.
+5. Keep the default **Parameters**. Check the summary on the **Review and create** page and add
+   the rule.
+6. Repeat for each rule in `local.managed_rules`.
+7. To check, open **Rules**. The new rule shows **Evaluating...** and then its compliance result.
+
 ### A small conformance pack
 
 ```hcl
@@ -466,6 +516,22 @@ resource "aws_config_conformance_pack" "baseline" {
   depends_on = [aws_config_configuration_recorder.this]
 }
 ```
+
+#### Console steps {#console-conformance-pack}
+
+1. Save the YAML inside `template_body` as a local file, without the `<<-EOT` and `EOT` lines.
+2. In the AWS Config console, Region ap-east-1, choose **Conformance packs**, then **Deploy
+   conformance pack**.
+3. For **Conformance pack type**, choose **Custom conformance pack**.
+4. Under **Specify template**, choose **Template is ready** and upload the file. A template larger
+   than 50 KB must come from an S3 bucket. Choose **Next**.
+5. On the **Specify conformance pack details** page, enter the name `baseline-storage-encryption`
+   and choose **Next**.
+6. On the **Review and deploy** page, choose **Deploy conformance pack**.
+7. To check, open **Conformance packs** and wait until the pack finishes deploying.
+
+For an AWS sample pack, choose **Managed conformance pack** in step 3 and pick it under **Managed
+conformance pack source**.
 
 ### Organization aggregator (security tooling account)
 
@@ -500,6 +566,25 @@ resource "aws_config_configuration_aggregator" "org" {
 }
 ```
 
+#### Console steps {#console-org-aggregator}
+
+Sign in to the security tooling account (111122223333). It must already be registered as a
+delegated administrator for `config.amazonaws.com` with the CLI shown in the multi-account setup.
+
+1. Open the AWS Config console and choose the Region that holds the aggregator, for example
+   ap-east-1.
+2. Choose **Aggregators**, then **Create aggregator**.
+3. Choose the check box **Allow AWS Config to replicate data from source account(s)** into the
+   aggregator account.
+4. For **Aggregator name**, enter `organization`.
+5. Under **Select source accounts**, choose **Add my organization**.
+6. Choose **Choose a role from your account** and select `aws-config-org-aggregator`, or choose
+   **Create a role** to let AWS Config create it.
+7. Under **Regions**, select all Regions and **Include future AWS Regions**.
+8. Choose **Save**.
+9. To check, open **Aggregators**. AWS Config lists `organization`, and its views fill in as the
+   source accounts report.
+
 ### Security Hub CSPM with explicit standards
 
 `enable_default_standards` defaults to true, which turns on FSBP and the old CIS 1.2.0. Turn it off
@@ -523,6 +608,26 @@ resource "aws_securityhub_standards_subscription" "cis" {
 }
 ```
 
+#### Console steps {#console-security-hub-cspm}
+
+1. Open the [Security Hub CSPM console](https://console.aws.amazon.com/securityhub/) and choose
+   **Asia Pacific (Hong Kong)** (ap-east-1) in the Region selector.
+2. The first time, choose **Go to Security Hub CSPM**.
+3. On the welcome page, the **Security standards** section lists check boxes. Keep AWS
+   Foundational Security Best Practices selected and clear CIS AWS Foundations Benchmark v1.2.0.
+4. Choose **Enable Security Hub**.
+5. In the navigation pane, choose **Security standards**. In the section for CIS AWS Foundations
+   Benchmark v3.0.0, choose **Enable standard**.
+6. Choose **Settings**, then **General**. In the **Controls** section, choose **Edit**, turn on
+   **Consolidated control findings** and choose **Save**. The change can take up to 24 hours.
+7. Repeat in every Region you use.
+8. To check, open **Summary** or **Security standards**. The security score usually appears within
+   30 minutes of your first visit.
+
+The console lets you choose the standards on the welcome page, while the API and Terraform default
+turns on FSBP and CIS 1.2.0. If the organization uses central configuration, set standards in a
+configuration policy from the delegated administrator instead.
+
 From the management account, designate the security tooling account as the delegated
 administrator:
 
@@ -536,6 +641,21 @@ resource "aws_organizations_delegated_administrator" "config" {
   service_principal = "config-multiaccountsetup.amazonaws.com"
 }
 ```
+
+#### Console steps {#console-securityhub-delegated-admin}
+
+1. Sign in to the management account and open the Security Hub CSPM console in ap-east-1.
+2. If Security Hub CSPM is not enabled there, choose **Go to Security Hub CSPM**. On the
+   **Designate delegated administrator** page, in the **Delegated administrator account** section,
+   enter `111122223333` and choose **Set delegated administrator**. If you do not want to start
+   central configuration yet, choose **Cancel** at the next prompt.
+3. If Security Hub CSPM is already enabled, choose **Settings**, then **General**. Under
+   **Delegated Administrator**, enter `111122223333` and choose **Delegate**.
+4. To check, open **Settings**, then **General** in the management account. **Delegated
+   Administrator** shows 111122223333.
+
+The console sets the delegated administrator for the current Region only. Use the same account in
+every Region. The AWS Config delegated administrator resource in this block has no console path.
 
 I did not check provider resources specific to the new unified Security Hub or the Essentials
 plan; manage those in the console or check the provider changelog first.
@@ -678,3 +798,12 @@ in the aggregator.
 - [IAM Access Analyzer endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/access-analyzer.html)
 - [Terraform: aws_config_configuration_recorder](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/config_configuration_recorder)
 - [Terraform: aws_securityhub_standards_subscription](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securityhub_standards_subscription)
+- [Manual setup for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/manual-setup.title.html)
+- [1-click setup for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/1-click-setup.html)
+- [Adding AWS Config Rules](https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_add-rules.html)
+- [Deploying Conformance Packs for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-deploy.html)
+- [Creating Aggregators for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/aggregated-create.html)
+- [Enabling Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-settingup.html)
+- [Enabling a security standard](https://docs.aws.amazon.com/securityhub/latest/userguide/enable-standards.html)
+- [Generating and updating control findings](https://docs.aws.amazon.com/securityhub/latest/userguide/controls-findings-create-update.html)
+- [Integrating Security Hub CSPM with AWS Organizations](https://docs.aws.amazon.com/securityhub/latest/userguide/designate-orgs-admin-account.html)

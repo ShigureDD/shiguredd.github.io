@@ -224,6 +224,63 @@ resource "aws_kms_key" "trail" {
 }
 ```
 
+#### Console steps {#console-kms-key}
+
+1. Sign in to the log archive account (444455556666) and open the [AWS KMS console](https://console.aws.amazon.com/kms). In the Region selector in the upper-right corner, choose **Asia Pacific (Singapore)** (ap-southeast-1).
+2. In the navigation pane, choose **Customer managed keys**, then choose **Create key**.
+3. For **Key type**, choose **Symmetric**. For **Key usage**, choose **Encrypt and decrypt**. Choose **Next**.
+4. Enter an alias, for example `org-cloudtrail`, and the description `CloudTrail organization trail logs`. The console requires an alias. Choose **Next**.
+5. Choose the IAM users and roles that administer the key and choose **Next**. Do not add key users. CloudTrail gets access from the key policy. Choose **Next**.
+6. Review the settings and choose **Finish**.
+7. Choose the new alias to open the key details. In the **Key policy** section, choose **Switch to policy view**, then choose **Edit**. Replace the policy with the JSON below, which has the same statements as the HCL above, and choose **Save changes**.
+8. Choose the **Key rotation** tab. In the **Automatic key rotation** section, choose **Edit**. Set **Key rotation** to **Enable**, keep the default rotation period of 365 days, and choose **Save**.
+9. To check, reopen the key. The policy view shows the four statement IDs and the **Key rotation** tab shows automatic rotation enabled.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EnableAccountAdministration",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::444455556666:root" },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "AllowCloudTrailEncryptLogs",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "kms:GenerateDataKey*",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail" },
+        "StringLike": { "kms:EncryptionContext:aws:cloudtrail:arn": "arn:aws:cloudtrail:*:111122223333:trail/*" }
+      }
+    },
+    {
+      "Sid": "AllowCloudTrailDescribeKey",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "kms:DescribeKey",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail" }
+      }
+    },
+    {
+      "Sid": "AllowAuditorsDecrypt",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::444455556666:role/SecurityAudit" },
+      "Action": "kms:Decrypt",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+The console has no deletion window field when you create the key. You choose the waiting period only when you schedule deletion. The default key policy the console writes also differs from the HCL policy, so always replace it.
+
 ### 3. Log archive bucket
 
 ```hcl
@@ -311,6 +368,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "trail" {
   }
 }
 ```
+
+#### Console steps {#console-log-archive-bucket}
+
+1. Stay in the log archive account and open the [Amazon S3 console](https://console.aws.amazon.com/s3/). In the Region selector in the navigation bar, choose **Asia Pacific (Singapore)** (ap-southeast-1). The bucket must be in the same Region as the KMS key.
+2. Choose **General purpose buckets**, then choose **Create bucket**.
+3. For **Bucket name**, enter `example-org-cloudtrail-444455556666`.
+4. Under **Object Ownership**, keep **Bucket owner enforced (default)**. Under **Block Public Access settings for this bucket**, keep all four settings on.
+5. Under **Bucket Versioning**, choose **Enable**.
+6. Under **Default encryption**, for **Encryption type**, choose **Server-side encryption with AWS Key Management Service keys (SSE-KMS)**. For **AWS KMS key**, choose **Choose from your AWS KMS keys** and select the `org-cloudtrail` key. Keep **Bucket Key** enabled.
+7. Expand **Advanced settings**. Under Object Lock, choose **Enable** and acknowledge the warning. Choose **Create bucket**.
+8. Open the bucket and choose the **Properties** tab. In the **Object Lock** section, choose **Edit**. Set **Default retention** to **Enable**, **Retention mode** to **Governance mode** and **Default retention period** to `365` days. Choose **Save changes**.
+9. Choose the **Management** tab, then **Create lifecycle rule**. For **Lifecycle rule name**, enter `archive-then-expire`. Choose **This rule applies to all objects in the bucket** and select **I acknowledge that this rule applies to all objects in the bucket**.
+10. Under **Lifecycle rule actions**, select **Transition current versions of objects between storage classes**, **Expire current versions of objects** and **Permanently delete previous versions of objects**.
+11. Under **Storage class transitions**, choose **S3 Glacier Instant Retrieval** and enter `90` in **Days after object creation**. Under **Expire current versions of objects**, enter `2557` in **Number of days after object creation**. Under **Permanently delete noncurrent versions of objects**, enter `30` in **Days after objects become noncurrent**. Choose **Create rule**.
+12. To check, the rule appears under **Lifecycle rules**, and the **Properties** tab shows versioning enabled, SSE-KMS with the key, and the Object Lock default retention.
 
 ### 4. Bucket policy
 
@@ -407,6 +479,72 @@ resource "aws_s3_bucket_policy" "trail" {
 }
 ```
 
+#### Console steps {#console-bucket-policy}
+
+1. In the S3 console, choose **General purpose buckets** and open `example-org-cloudtrail-444455556666`.
+2. Choose the **Permissions** tab. Under **Bucket policy**, choose **Edit**.
+3. In the **Policy** box, paste the JSON below. It has the same four statements as the HCL above. Choose **Save changes**.
+4. To check, the policy appears under **Bucket policy** on the **Permissions** tab.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AWSCloudTrailAclCheck",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "s3:GetBucketAcl",
+      "Resource": "arn:aws:s3:::example-org-cloudtrail-444455556666",
+      "Condition": {
+        "StringEquals": { "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail" }
+      }
+    },
+    {
+      "Sid": "AWSCloudTrailWrite",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::example-org-cloudtrail-444455556666/AWSLogs/111122223333/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:x-amz-acl": "bucket-owner-full-control",
+          "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail"
+        }
+      }
+    },
+    {
+      "Sid": "AWSCloudTrailOrganizationWrite",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::example-org-cloudtrail-444455556666/AWSLogs/o-exampleorgid/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:x-amz-acl": "bucket-owner-full-control",
+          "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail"
+        }
+      }
+    },
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": { "AWS": "*" },
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::example-org-cloudtrail-444455556666",
+        "arn:aws:s3:::example-org-cloudtrail-444455556666/*"
+      ],
+      "Condition": {
+        "Bool": { "aws:SecureTransport": "false" }
+      }
+    }
+  ]
+}
+```
+
+If Terraform manages this bucket, a console edit to the policy is drift. The next `terraform apply` replaces it with the HCL version.
+
 ### 5. CloudWatch Logs delivery
 
 The log group must be in the trail's home Region. See [Sending events to CloudWatch Logs](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/send-cloudtrail-events-to-cloudwatch-logs.html).
@@ -446,6 +584,8 @@ resource "aws_iam_role_policy" "trail_cwl" {
   policy = data.aws_iam_policy_document.trail_cwl.json
 }
 ```
+
+The console has no separate step for this. The trail wizard in the next step can create the log group and the IAM role (**New**) or use the ones above (**Existing**).
 
 ### 6. The organization trail
 
@@ -503,6 +643,22 @@ resource "aws_cloudtrail" "org" {
 }
 ```
 
+#### Console steps {#console-organization-trail}
+
+1. Sign in to the management account (111122223333) and open the [CloudTrail console](https://console.aws.amazon.com/cloudtrail/). In the Region selector, choose **Asia Pacific (Singapore)** (ap-southeast-1). The Region you create the trail in becomes its home Region.
+2. In the navigation pane, choose **Trails**, then choose **Create trail**.
+3. For **Trail name**, enter `org-trail`. Select **Enable for all accounts in my organization**.
+4. For **Storage location**, choose **Use existing S3 bucket**. In **Trail log bucket name**, enter `example-org-cloudtrail-444455556666`. The bucket is in another account, so type the name.
+5. For **Log file SSE-KMS encryption**, keep **Enabled**. Choose **Existing**, and in **AWS KMS Alias** enter the full ARN of the `org-cloudtrail` key from the log archive account. A key in another account needs the ARN.
+6. Under **Additional settings**, set **Log file validation** to **Enabled**.
+7. For **CloudWatch Logs**, choose **Enabled**. For the log group, choose **Existing** and enter `/aws/cloudtrail/org-trail`, or choose **New** with that name. For the IAM role, choose **Existing** and select `cloudtrail-to-cloudwatch-logs`, or choose **New** and review the **Policy document**. Only the management account can set CloudWatch Logs for an organization trail in the console.
+8. Choose **Next**. On **Choose log events**, select **Management events** and **Data events**. Under **Management events**, keep **API activity** with **Read** and **Write** selected.
+9. Under **Data events**, for **Resource type** choose the S3 object resource type. Change the log selector template to **Custom** and enter `S3 data events for the sensitive bucket` as the **Selector name**. Add a condition on the **resources.ARN** field with the starts with operator and the value `arn:aws:s3:::example-sensitive-bucket/`. You can review the result in **JSON view**.
+10. Leave **Insights events** cleared. Choose **Next**. On **Review and create**, choose **Create trail**.
+11. To check, the **Trails** page lists `org-trail` as a multi-Region organization trail. After a few minutes, objects appear under `AWSLogs/o-exampleorgid/` in the bucket.
+
+Trails created in the console are always multi-Region, which matches `is_multi_region_trail = true`. If you chose **New** for the log group, open it in the CloudWatch console and change **Retention** so that **Expire events after** is 365 days, as the HCL does.
+
 ### 7. Metric filters and alarms
 
 The patterns are the ones used by the [Security Hub CloudWatch controls](https://docs.aws.amazon.com/securityhub/latest/userguide/cloudwatch-controls.html) (CIS benchmark).
@@ -551,6 +707,22 @@ resource "aws_cloudwatch_metric_alarm" "security" {
 }
 ```
 
+#### Console steps {#console-metric-filters-alarms}
+
+1. In the management account, open the [Amazon SNS console](https://console.aws.amazon.com/sns/home) in **Asia Pacific (Singapore)** (ap-southeast-1). Choose **Topics**, then **Create topic**. For **Type**, choose **Standard**. For **Name**, enter `cloudtrail-security-alerts`. Choose **Create topic**.
+2. Optional. Choose **Subscriptions**, then **Create subscription**. Select the topic in **Topic ARN**, choose **Email** for **Protocol**, enter your security mailbox in **Endpoint**, and choose **Create subscription**. Confirm the subscription from the email.
+3. Open the [CloudWatch console](https://console.aws.amazon.com/cloudwatch/) in the same Region. In the navigation pane, choose **Logs**, then **Log groups**, and choose `/aws/cloudtrail/org-trail`.
+4. Choose **Actions**, then **Create metric filter**. In **Filter pattern**, paste the `root-account-usage` pattern from the map above and replace every `\"` with a plain `"`. Optionally paste a real event under **Test Pattern** to test it. Choose **Next**.
+5. Enter `root-account-usage` as the filter name. Under **Metric details**, set **Metric namespace** to `CloudTrailSecurity` (choose **Create new** the first time), **Metric name** to `root-account-usage` and **Metric value** to `1`. Choose **Create metric filter**.
+6. Repeat steps 4 and 5 for `console-login-without-mfa`, `iam-policy-changes` and `cloudtrail-config-changes`. The **Metric filters** tab of the log group lists all four.
+7. In the navigation pane, choose **Alarms**, **All alarms**, then **Create alarm**. Choose **Select Metric**, open the `CloudTrailSecurity` namespace and select the `root-account-usage` metric. On the **Graphed metrics** tab, set **Statistic** to Sum and **Period** to 5 minutes. Choose **Select metric**.
+8. Under **Conditions**, for **Whenever metric is**, choose greater than or equal to, and enter `1` under **than...**. Choose **Additional configuration**. Set **Datapoints to alarm** to 1 out of 1, and set **Missing data treatment** to treat missing data as not breaching. Choose **Next**.
+9. Under **Notification**, keep the alarm state trigger for In alarm and select `cloudtrail-security-alerts`. Choose **Next**. Enter `cloudtrail-root-account-usage` as the name and choose **Next**. On **Preview and create**, choose **Create alarm**.
+10. Repeat steps 7 to 9 for the other three metrics, with the names `cloudtrail-console-login-without-mfa`, `cloudtrail-iam-policy-changes` and `cloudtrail-cloudtrail-config-changes`.
+11. To check, **All alarms** lists the four alarms.
+
+A metric from a new filter is not visible until it has data points. In the console you may have to wait for a matching event before you can select it in step 7. Terraform does not have this problem because it creates the alarm by name.
+
 ### 8. EventBridge rule for trail tampering
 
 CloudTrail sends events to the [default event bus](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html) with detail type `AWS API Call via CloudTrail`. Rules in the default `ENABLED` state match write management events; read-only events need the `ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS` state. A trail with logging enabled is required.
@@ -576,6 +748,39 @@ resource "aws_cloudwatch_event_target" "trail_tampering_sns" {
 
 The SNS topic needs a topic policy that lets `events.amazonaws.com` and `cloudwatch.amazonaws.com` publish.
 
+#### Console steps {#console-eventbridge-rule}
+
+1. In the management account, open the [EventBridge console](https://console.aws.amazon.com/events/) in **Asia Pacific (Singapore)** (ap-southeast-1).
+2. In the navigation pane, choose **Event buses** and choose the default bus. Choose **Rules**, **Create rule**, then **Advanced Builder**.
+3. For **Name**, enter `cloudtrail-tampering`. For **Event bus**, choose **AWS default event bus**. For **Rule type**, choose **Rule with an event pattern**. Choose **Next**.
+4. For **Event source**, choose **AWS events or EventBridge partner events**. Under **Creation method**, for **Method**, choose **Custom pattern (JSON editor)**. Paste the pattern below into **Event pattern** and choose **Next**.
+5. For **Target type**, choose **AWS service**. Under **Select a target**, choose the SNS topic target, choose **Target in this account**, and select `cloudtrail-security-alerts`. Choose **Next**, choose **Next** again on the tags page, and choose **Create rule**.
+6. Open the SNS console, choose **Topics**, select `cloudtrail-security-alerts` and choose **Edit**. Under **Access policy**, add the statement below to the `Statement` array and choose **Save changes**.
+7. To check, the rule appears in the **Rules** list of the default event bus, and the topic access policy contains the new statement.
+
+```json
+{
+  "source": ["aws.cloudtrail"],
+  "detail-type": ["AWS API Call via CloudTrail"],
+  "detail": {
+    "eventSource": ["cloudtrail.amazonaws.com"],
+    "eventName": ["StopLogging", "DeleteTrail", "UpdateTrail", "PutEventSelectors"]
+  }
+}
+```
+
+```json
+{
+  "Sid": "AllowEventsAndAlarmsPublish",
+  "Effect": "Allow",
+  "Principal": {
+    "Service": ["events.amazonaws.com", "cloudwatch.amazonaws.com"]
+  },
+  "Action": "sns:Publish",
+  "Resource": "arn:aws:sns:ap-southeast-1:111122223333:cloudtrail-security-alerts"
+}
+```
+
 ### Validate log file integrity (AWS CLI, illustrative)
 
 [`validate-logs`](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-cli.html) checks the log files against the hourly digest files. You need read access to the bucket (and `kms:Decrypt`), and the files must not have been moved.
@@ -593,6 +798,16 @@ aws cloudtrail lookup-events \
   --lookup-attributes AttributeKey=EventName,AttributeValue=ConsoleLogin \
   --max-results 20
 ```
+
+#### Console steps {#console-event-history}
+
+The console has no equivalent of `validate-logs`. You can only validate log files with the AWS CLI or your own code. The event history lookup has a console path.
+
+1. Open the [CloudTrail console](https://console.aws.amazon.com/cloudtrail/). In the Region selector, choose **Asia Pacific (Hong Kong)** (ap-east-1).
+2. In the navigation pane, choose **Event history**. Remove the default **Read-only** filter by choosing its **X**.
+3. Choose the **Event name** lookup attribute and enter `ConsoleLogin`.
+4. Choose **Relative range** or **Absolute range** to set the time window, up to the last 90 days.
+5. Choose an event to open its **Event record**. To export the results, choose **Download events**, then **Download as CSV** or **Download as JSON**.
 
 ## Querying the logs
 
@@ -733,3 +948,20 @@ From the [CloudTrail security best practices](https://docs.aws.amazon.com/awsclo
 - [Athena CloudTrail table with partition projection](https://docs.aws.amazon.com/athena/latest/ug/create-cloudtrail-table-partition-projection.html)
 - [AWS CloudTrail pricing](https://aws.amazon.com/cloudtrail/pricing/)
 - [Terraform aws_cloudtrail resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudtrail)
+- [Creating a trail for your organization in the console](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-an-organizational-trail-in-the-console.html)
+- [Validating CloudTrail log file integrity](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html)
+- [Viewing recent management events with the console](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html)
+- [Create a symmetric encryption KMS key](https://docs.aws.amazon.com/kms/latest/developerguide/create-symmetric-cmk.html)
+- [Change a key policy](https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying.html)
+- [Enable automatic key rotation](https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-enable.html)
+- [Creating a general purpose bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html)
+- [Configuring S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-configure.html)
+- [Setting an S3 Lifecycle configuration on a bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/how-to-set-lifecycle-configuration-intro.html)
+- [Adding a bucket policy by using the Amazon S3 console](https://docs.aws.amazon.com/AmazonS3/latest/userguide/add-bucket-policy.html)
+- [Working with log groups and log streams](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html)
+- [Creating an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html)
+- [Creating a subscription to an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-subscribe-endpoint-to-topic.html)
+- [Create a metric filter for a log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CreateMetricFilterProcedure.html)
+- [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html)
+- [Creating rules using the Advanced Builder](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-wizard.html)
+- [Using resource-based policies for Amazon EventBridge](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-resource-based.html)
