@@ -395,9 +395,13 @@ jobs:
 - The setting **Allow GitHub Actions to create and approve pull requests** (same settings page) controls
   whether the token can open and approve PRs. I keep it off unless a bot workflow needs to open PRs, and
   never let a workflow approve PRs, because that defeats required reviews.
-- Events created with `GITHUB_TOKEN` do not start new workflow runs (to avoid loops), except
-  `workflow_dispatch` and `repository_dispatch`. PRs opened by the token get runs that need approval.
-  If you need normal CI on bot PRs, use a GitHub App token.
+- Events triggered by `GITHUB_TOKEN` do not create new workflow runs (to avoid loops), except
+  `workflow_dispatch` and `repository_dispatch`. The
+  [GITHUB_TOKEN concepts page](https://docs.github.com/en/actions/concepts/security/github_token) also
+  documents one more case: when a workflow creates or updates a PR with `GITHUB_TOKEN`, the resulting
+  `pull_request` event (`opened`, `synchronize` or `reopened`) creates runs in an approval-required
+  state, and a user with write access must approve them. If you need CI on bot PRs to start without
+  approval, create the PR with a GitHub App installation token instead.
 
 ## Secrets, variables and OIDC
 
@@ -411,8 +415,9 @@ jobs:
 
 - Secrets (`secrets.NAME`) are encrypted and masked in logs. Variables (`vars.NAME`) are plain text for
   non-sensitive configuration such as a bucket name or a region.
-- I expect the most specific level to win when the same name exists at several levels (environment,
-  then repository, then organization). I did not confirm this rule in the current docs.
+- When the same name exists at several levels, the lowest level wins: environment over repository,
+  and repository over organization
+  ([secrets reference](https://docs.github.com/en/actions/reference/security/secrets)).
 - Masking is best effort. A secret that is transformed (base64, split, URL-encoded) can leak. Do not echo
   secrets, and mask derived values with `::add-mask::`.
 - A secret is limited to 48 KB. For bigger files, commit an encrypted file and store only the passphrase.
@@ -478,7 +483,7 @@ How `sub` is built:
 - Never use `repo:octo-org/*` or a bare `StringLike` wildcard on a deploy role. Any branch, and with
   some triggers any PR, could assume it.
 - Repositories created after July 15, 2026 use an immutable `sub` format that includes owner and
-  repository IDs, for example `repo:octo-org@123456/octo-repo@456789:ref:refs/heads/main`. Older
+  repository IDs ([OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)), for example `repo:octo-org@123456/octo-repo@456789:ref:refs/heads/main`. Older
   repositories keep the old format unless you opt in. Read the real claim from a test run before you
   write the trust policy.
 
@@ -521,7 +526,9 @@ For anything else, use `actions/cache` directly:
 - Caches are scoped by branch. A run can restore caches from its own branch and the default branch, and a
   PR run can also restore caches from its base branch. A cache created by a PR run can only be restored by
   re-runs of that PR.
-- `pull_request_target` workflows can only read caches, which blocks one cache poisoning path.
+- `pull_request_target` workflows have read-only access to caches in the default branch scope. They
+  can restore existing entries but cannot create or overwrite them, which blocks one cache poisoning
+  path ([Securely using pull_request_target](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)).
 
 **Artifacts** pass files between jobs and keep build outputs after the run:
 
@@ -839,7 +846,12 @@ USD** per month, charged at per-minute rates.
 
 - Standard GitHub-hosted runners in **public repositories are free** and do not use the included amount.
   Larger runners are billed even in public repositories.
-- Self-hosted runners are free to use with Actions (you pay for the machines).
+- Self-hosted runners have no per-minute charge from GitHub today (you pay for the machines). On
+  December 16, 2025 GitHub announced a USD 0.002 per minute "Actions cloud platform charge" for
+  self-hosted runner usage from March 1, 2026, then postponed it to re-evaluate the approach
+  ([changelog](https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/)).
+  The changelog said public repository usage would stay free. I found no new date as of December
+  2026 (not verified beyond that changelog), so check the billing docs before you plan around it.
 - Extra artifact storage is USD 0.25 per GB-month and extra cache storage USD 0.07 per GB-month.
 - Without a payment method, usage is blocked when the included amount runs out. With one, extra usage is
   charged to it, so set a budget for Actions.
@@ -863,6 +875,9 @@ only on `main` or on a label, not on every PR push.
 - [Actions limits](https://docs.github.com/en/actions/reference/limits)
 - [Enabling debug logging](https://docs.github.com/en/actions/how-tos/monitor-workflows/enable-debug-logging)
 - [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- [GITHUB_TOKEN concepts](https://docs.github.com/en/actions/concepts/security/github_token)
+- [Secrets reference](https://docs.github.com/en/actions/reference/security/secrets)
+- [Changelog: simpler pricing for GitHub Actions](https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/)
 - [actions/runner-images](https://github.com/actions/runner-images)
 - [actions/checkout](https://github.com/actions/checkout)
 - [aws-actions/configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials)

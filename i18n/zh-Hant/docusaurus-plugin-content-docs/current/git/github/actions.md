@@ -369,8 +369,10 @@ jobs:
 - 在 reusable workflow 裏，巢狀呼叫只能保持或收窄權限，不能提高。
 - 同一個設定頁的 **Allow GitHub Actions to create and approve pull requests** 控制 token 能否開啟和批准 PR。
   除非有 bot workflow 需要開 PR，否則我會關掉它，而且永遠不讓 workflow 批准 PR，因為那等於繞過了 required review。
-- 用 `GITHUB_TOKEN` 產生的事件不會啟動新的 workflow run（避免無限循環），`workflow_dispatch` 和 `repository_dispatch` 除外。
-  由這個 token 開啟的 PR，其 run 需要人手批准。如果 bot PR 需要正常跑 CI，請改用 GitHub App token。
+- 由 `GITHUB_TOKEN` 觸發的事件不會建立新的 workflow run（以免形成無限循環），`workflow_dispatch` 和 `repository_dispatch` 除外。
+  [GITHUB_TOKEN 概念頁](https://docs.github.com/en/actions/concepts/security/github_token)另載明一種情況：workflow 以 `GITHUB_TOKEN` 建立或更新 PR 時，
+  所產生的 `pull_request` 事件（`opened`、`synchronize` 或 `reopened`）會建立處於待批准狀態的 run，須由具備寫入權限的用戶批准後方會執行。
+  如需 bot PR 的 CI 無須批准即可開始，請改用 GitHub App installation token 建立 PR。
 
 ## Secret、variable 和 OIDC
 
@@ -383,7 +385,8 @@ jobs:
 | Environment | Environment 設定 | 只限引用該 environment、並已通過保護規則的 job |
 
 - Secret（`secrets.NAME`）經加密，並會在 log 中遮蔽。Variable（`vars.NAME`）是純文字，用於 bucket 名稱或 region 這類不敏感的設定。
-- 我預期同名時以最具體的層級為準（environment，然後 repository，然後 organization）。我未有在目前的文件中確認這條規則。
+- 同名 secret 存在於多個層級時，以最低層級為準：environment 優先於 repository，repository 優先於 organization
+  （[secrets reference](https://docs.github.com/en/actions/reference/security/secrets)）。
 - 遮蔽只是盡力而為。經轉換的 secret（base64、拆開、URL 編碼）可能外洩。不要 echo secret，衍生出來的值用 `::add-mask::` 遮蔽。
 - 每個 secret 上限 48 KB。較大的檔案可以加密後 commit，只把密碼存為 secret。
 - **由 fork PR 觸發的 workflow 不會取得任何 secret**，只有唯讀的 `GITHUB_TOKEN`。Dependabot PR 亦以同樣方式處理，所以它們改用 Dependabot secret。
@@ -443,7 +446,7 @@ jobs:
 
 - 我最喜歡收窄到 environment：只有在 environment 的 reviewer 和 branch 規則都通過後，才能 assume 這個 role。
 - 部署用的 role 絕對不要用 `repo:octo-org/*` 或沒有限制的 `StringLike` 萬用字元，否則任何 branch，以及某些觸發事件下的任何 PR，都可以 assume 它。
-- 2026 年 7 月 15 日之後建立的 repository 使用不可變的 `sub` 格式，包含 owner 和 repository 的 ID，例如
+- 2026 年 7 月 15 日之後建立的 repository 使用不可變的 `sub` 格式（[OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)），包含 owner 和 repository 的 ID，例如
   `repo:octo-org@123456/octo-repo@456789:ref:refs/heads/main`。較舊的 repository 除非選擇加入，否則保留舊格式。
   寫 trust policy 前，先從一次測試 run 讀取真實的 claim。
 
@@ -481,7 +484,8 @@ AWS 那邊（identity provider、role 和 Terraform）寫在我的
 - 每個 repository 的快取上限是 10 GB。未使用的項目預設 7 日後移除；付費方案可以設定保留期和大小。
 - 快取按 branch 劃分範圍。一個 run 可以還原自己 branch 和 default branch 的快取，PR run 亦可以還原其 base branch 的快取。
   PR run 建立的快取只可以被該 PR 的重新執行還原。
-- `pull_request_target` workflow 只能讀取快取，堵住了一條快取污染的途徑。
+- `pull_request_target` workflow 對 default branch 範圍內的快取僅有唯讀權限，可以還原現有項目，但不能建立或覆寫，
+  因而堵住了一條快取污染的途徑（[Securely using pull_request_target](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)）。
 
 **Artifact** 在 job 之間傳遞檔案，並在 run 結束後保留建置產物：
 
@@ -779,7 +783,11 @@ GitHub 已把 Actions 的收費方式，由免費分鐘數加作業系統倍數�
 | macOS | 0.062 |
 
 - **Public repository 使用標準 GitHub-hosted runner 免費**，不會扣除包含額度。Larger runner 即使在 public repository 也收費。
-- Self-hosted runner 配合 Actions 使用是免費的（機器成本由你負責）。
+- 目前 GitHub 不會就 self-hosted runner 按分鐘收費（機器成本由你負責）。GitHub 曾於 2025 年 12 月 16 日宣布，
+  由 2026 年 3 月 1 日起對 self-hosted runner 用量收取每分鐘 USD 0.002 的「Actions cloud platform charge」，其後宣布押後，以重新評估做法
+  （[changelog](https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/)）。
+  該 changelog 指 public repository 的用量將維持免費。截至 2026 年 12 月，我未有找到新的生效日期（該 changelog 以外的資料未經核實），
+  規劃前請先查閱計費文件。
 - 額外 artifact 儲存每 GB 每月 USD 0.25，額外快取儲存每 GB 每月 USD 0.07。
 - 沒有付款方式的話，包含額度用完便會封鎖使用。有付款方式的話，額外用量會從中扣款，所以請為 Actions 設定 budget。
 
@@ -801,6 +809,9 @@ GitHub 已把 Actions 的收費方式，由免費分鐘數加作業系統倍數�
 - [Actions limits](https://docs.github.com/en/actions/reference/limits)
 - [Enabling debug logging](https://docs.github.com/en/actions/how-tos/monitor-workflows/enable-debug-logging)
 - [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- [GITHUB_TOKEN concepts](https://docs.github.com/en/actions/concepts/security/github_token)
+- [Secrets reference](https://docs.github.com/en/actions/reference/security/secrets)
+- [Changelog: simpler pricing for GitHub Actions](https://github.blog/changelog/2025-12-16-coming-soon-simpler-pricing-and-a-better-experience-for-github-actions/)
 - [actions/runner-images](https://github.com/actions/runner-images)
 - [actions/checkout](https://github.com/actions/checkout)
 - [aws-actions/configure-aws-credentials](https://github.com/aws-actions/configure-aws-credentials)

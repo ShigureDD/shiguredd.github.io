@@ -334,13 +334,13 @@ gh issue develop 123 --list
 
 ## 關閉：completed、not planned 或 duplicate {#closing-completed-not-planned-or-duplicate}
 
-每次關閉都有原因，揀對原因可以令搜尋和統計數字保持準確：
+每次關閉都有原因，選對原因可以令搜尋和統計數字保持準確：
 
 | 原因 | 何時使用 | CLI |
 | --- | --- | --- |
 | Completed | 工作已完成 | `gh issue close 123 --reason completed` |
 | Not planned | 不會修、超出範圍、過時、無法重現 | `gh issue close 123 --reason "not planned"` |
-| Duplicate | 已有另一個 issue 追蹤；必須揀選那個 issue | `gh issue close 123 --duplicate-of 98` |
+| Duplicate | 已有另一個 issue 追蹤；必須選擇那個 issue | `gh issue close 123 --duplicate-of 98` |
 
 留言 `Duplicate of #98` 同樣可以標記重複，但只有留言者有 write 權限時，才會出現「marked as duplicate」的 timeline 事件。
 
