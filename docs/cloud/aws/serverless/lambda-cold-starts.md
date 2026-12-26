@@ -92,6 +92,15 @@ filter @type = "REPORT"
   by bin(1h)
 ```
 
+### Console steps {#console-run-logs-insights}
+
+1. Open the CloudWatch console at https://console.aws.amazon.com/cloudwatch/ and choose **Asia Pacific (Hong Kong)** (`ap-east-1`) in the Region selector.
+2. In the navigation pane, choose **Logs**, then **Logs Insights**.
+3. In the log group selector, choose `/aws/lambda/my-api`.
+4. Choose a time range above the query editor. Pick at least 1 day so that quiet hours are included.
+5. Keep the query language set to **Logs Insights QL**, paste the query above into the editor, and choose **Run query**.
+6. Check the results table. Each row is one hour, and `coldStarts` should be far lower than `invocations` on a busy function.
+
 Notes:
 
 - Provisioned concurrency environments are initialized ahead of time, so their invocations do
@@ -240,6 +249,18 @@ resource "aws_lambda_provisioned_concurrency_config" "live" {
 }
 ```
 
+#### Console steps {#console-provisioned-concurrency}
+
+1. Open the Lambda console at https://console.aws.amazon.com/lambda/ and choose **Asia Pacific (Hong Kong)** (`ap-east-1`) in the Region selector.
+2. Choose **Functions**, then choose `my-api`.
+3. Publish a version. Choose **Actions**, then **Publish new version**. Enter an optional **Description** and choose **Publish**. The new version number appears on the **Versions** tab.
+4. Create the alias. On the **Aliases** tab, choose **Create alias**. For **Name**, enter `live`. For **Version**, choose the version you just published. Choose **Save**.
+5. Add provisioned concurrency. Choose the **Configuration** tab, then **Concurrency**. Under **Provisioned concurrency configurations**, choose **Add configuration**.
+6. For **Qualifier type**, choose **Alias**, then choose `live`. For **Provisioned concurrency**, enter `1`. Choose **Save**.
+7. Wait until the new configuration shows the status **Ready** (not verified against the current console). Allocation is not instant.
+
+Use the console only for a function that Terraform does not manage. Terraform does not see console changes, so the next `terraform apply` can repoint `live` to its own version or fail because the alias already exists.
+
 ### The gotcha: point every trigger at the alias
 
 ```hcl
@@ -262,6 +283,17 @@ resource "aws_lambda_permission" "apigw" {
 
 The same applies to EventBridge targets, Scheduler targets, and any other trigger: use the alias
 ARN, and give `aws_lambda_permission` the alias as `qualifier`.
+
+#### Console steps {#console-point-trigger-at-alias}
+
+1. Open the API Gateway console at https://console.aws.amazon.com/apigateway and choose **Asia Pacific (Hong Kong)** (`ap-east-1`) in the Region selector.
+2. Choose the HTTP API, then choose **Integrations** in the navigation pane.
+3. Choose **Manage integrations**, select the Lambda integration, and choose **Edit** (not verified against the current console).
+4. In the **Lambda function** field, enter the alias ARN `arn:aws:lambda:ap-east-1:123456789012:function:my-api:live` (not verified against the current console). Choose **Save**.
+5. If the stage does not deploy automatically, deploy the API so that the change takes effect.
+6. Check the permission. Open `my-api` in the Lambda console, choose the `live` alias on the **Aliases** tab, then choose **Configuration** and **Permissions**. Under **Resource-based policy statements**, look for a statement that allows `apigateway.amazonaws.com` (the per-alias view is not verified against the current console). If it is missing, add it with `aws lambda add-permission --qualifier live` or the `aws_lambda_permission` resource above.
+
+For Scheduler targets, choose the alias in the target step, as shown in the [keep-warm console steps](#console-create-keep-warm-schedule).
 
 ### Scheduled scaling for business hours
 
@@ -307,6 +339,8 @@ resource "aws_appautoscaling_scheduled_action" "office_hours_off" {
   }
 }
 ```
+
+The console has no page for Application Auto Scaling scheduled actions on Lambda, so keep them in Terraform, the AWS CLI, or an SDK (not verified against the current console).
 
 Target tracking on `LambdaProvisionedConcurrencyUtilization` is the other option for spiky
 traffic.
@@ -389,6 +423,20 @@ resource "aws_scheduler_schedule" "keep_warm" {
   }
 }
 ```
+
+#### Console steps {#console-create-keep-warm-schedule}
+
+1. Open the Amazon EventBridge console at https://console.aws.amazon.com/events/ and choose **Asia Pacific (Hong Kong)** (`ap-east-1`) in the Region selector.
+2. In the navigation pane, under **Scheduler**, choose **Schedules**, then choose **Create schedule**.
+3. For **Schedule name**, enter `my-api-keep-warm`.
+4. Under **Schedule pattern**, choose **Recurring schedule**, then **Rate-based schedule**. Enter `5` and choose **minutes**. Set the time zone to `Asia/Hong_Kong`.
+5. Set **Flexible time window** to **Off**. Choose **Next**.
+6. For the target, choose **AWS Lambda Invoke**. For the Lambda function, choose `my-api` and select the `live` alias (not verified against the current console). For the payload, enter `{"warmup": true}`. Choose **Next**.
+7. On the settings page, under **Retry policy**, set **Maximum age of event** to 1 minute and turn off **Retry**.
+8. Under **Permissions**, choose **Create new role for this schedule**. Choose **Next**, review the details, and choose **Create schedule**.
+9. Check that the schedule status is **Enabled**. After 10 minutes, the `Invocations` metric of `my-api` should show new data points.
+
+The console names the new role itself, and the schedule is not in Terraform state. Pick one path per environment, otherwise `terraform apply` fails because `my-api-keep-warm` already exists.
 
 If you already use an EventBridge rule, the legacy version is three resources. Note the
 `qualifier` on the permission:
@@ -518,6 +566,14 @@ CloudWatch:
   failures.
 - The Logs Insights query from section 2 shows cold starts dropping during quiet hours.
 
+#### Console steps {#console-invoke-alias}
+
+1. Open the Lambda console at https://console.aws.amazon.com/lambda/, choose **Asia Pacific (Hong Kong)** (`ap-east-1`), and choose `my-api`.
+2. On the **Aliases** tab, choose `live` so that the test runs against the alias and not `$LATEST` (not verified against the current console).
+3. Choose the **Test** tab, then **Create new event**. For **Event name**, enter `warmup`. In **Event JSON**, enter `{"warmup": true}`. Choose **Save**.
+4. Choose **Test**. Check that the execution succeeds and that the response contains `"body": "warm"`.
+5. Open the **Monitor** tab and check that `Invocations` shows the new invocation.
+
 ## 7. A note on VPC functions
 
 VPC-attached functions used to create a network interface on every cold start. Since 2019, Lambda
@@ -605,6 +661,12 @@ Recommendations:
 - [AWS Lambda SnapStart now supports container images (What's New)](https://aws.amazon.com/about-aws/whats-new/2026/07/aws-lambda-snapstart-container/)
 - [Configuring provisioned concurrency for a function](https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html)
 - [Create an alias for a Lambda function](https://docs.aws.amazon.com/lambda/latest/dg/configuration-aliases.html)
+- [Manage Lambda function versions](https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html)
+- [Testing Lambda functions in the console](https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html)
+- [Viewing resource-based IAM policies in Lambda](https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html)
+- [Create AWS Lambda proxy integrations for HTTP APIs in API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
+- [Tutorial: Run and modify a sample query (CloudWatch Logs Insights)](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_AnalyzeLogData_RunSampleQuery.html)
+- [Getting started with EventBridge Scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/getting-started.html)
 - [Types of metrics for Lambda functions](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html)
 - [AWS Lambda and Application Auto Scaling](https://docs.aws.amazon.com/autoscaling/application/userguide/services-that-can-integrate-lambda.html)
 - [Giving Lambda functions access to resources in an Amazon VPC](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html)

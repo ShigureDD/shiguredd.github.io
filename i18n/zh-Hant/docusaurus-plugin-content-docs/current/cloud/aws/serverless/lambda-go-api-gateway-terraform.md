@@ -149,6 +149,36 @@ resource "aws_lambda_permission" "apigw" {
 }
 ```
 
+### 主控台步驟 {#console-create-function-and-api}
+
+以下主控台做法以手動方式建立相同的函式、API、路由與 Stage，適合一次性測試。同一套架構不要與 Terraform 混用。Terraform 不會匯入主控台建立的資源，因此 `terraform apply` 會因 `notify-sender` 函式已存在而失敗。
+
+**建立函式**
+
+1. 壓縮執行檔，讓 `bootstrap` 位於壓縮檔的根目錄，例如在 `build` 目錄執行 `zip function.zip bootstrap`。
+2. 在 https://console.aws.amazon.com/lambda/ 開啟 Lambda 主控台，並在區域選擇器中選擇 **Asia Pacific (Hong Kong)**（`ap-east-1`）。
+3. 選擇 **Create function**，再選擇 **Author from scratch**。
+4. **Function name** 輸入 `notify-sender`。**Runtime** 選擇 **Amazon Linux 2023**。**Architecture** 選擇 **arm64**。
+5. 展開 **Change default execution role**，保留 **Create a new role with basic Lambda permissions**，然後選擇 **Create function**。
+6. 在 **Code** 分頁的 **Code source** 下，選擇 **Upload from**，再選擇 **.zip file**。選擇 **Upload**，選取 `function.zip`，然後選擇 **Save**。
+7. 在 **Runtime settings** 下選擇 **Edit**。把 **Handler** 設為 `bootstrap`，然後選擇 **Save**。
+8. 選擇 **Configuration** 分頁，再選擇 **General configuration** 與 **Edit**。**Memory** 設為 `128` MB，**Timeout** 設為 `10` 秒，然後選擇 **Save**。
+
+主控台會自行為執行角色命名，而不是使用 `notify-sender-lambda`。與上面附加的政策相同，該角色只能寫入 CloudWatch Logs。
+
+**建立 HTTP API**
+
+1. 在 https://console.aws.amazon.com/apigateway 開啟 API Gateway 主控台，並使用相同區域。
+2. 選擇 **Create API**。在 **HTTP API** 下選擇 **Build**。
+3. 選擇 **Add integration**，再選擇 **Lambda**。**Lambda function** 選擇 `notify-sender`。
+4. **API name** 輸入 `notify-api`，然後選擇 **Next**。
+5. 在 **Configure routes** 頁面，把 **Method** 設為 `POST`，**Resource path** 設為 `/send`，**Integration target** 設為 `notify-sender`，然後選擇 **Next**。
+6. 保留會自動部署的 `$default` Stage。選擇 **Next**，再選擇 **Create**。
+7. 保護路由。在導覽窗格中選擇 **Authorization**。在 **Attach authorizers to routes** 中選擇 `POST /send`，並附加 IAM 授權（該選項的標籤未與目前主控台核對）。
+8. 從 API 詳細資料頁面複製調用 URL。未簽署的 `POST /send` 請求應回傳 `403`。以 SigV4 簽署、附上有效 JSON 本文，且呼叫者具備 `execute-api:Invoke` 權限的請求，應回傳 `202`。
+
+主控台為新的 Lambda 整合預設使用 Payload 格式 2.0，與 Terraform 中的 `payload_format_version` 一致。主控台也會加入 Terraform 以 `aws_lambda_permission` 宣告的 Lambda 權限（未與目前主控台核對）。
+
 ## 實戰心得
 
 - **保護路由安全。** HTTP API 預設對外公開，務必加上 IAM 驗證、JWT Authorizer 或 Lambda Authorizer，並在 Stage 開啟節流（Throttling）。
@@ -166,4 +196,10 @@ resource "aws_lambda_permission" "apigw" {
 - [Lambda 指令集架構（arm64 與 x86_64）](https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html)
 - [為 HTTP API 建立 AWS Lambda Proxy 整合（Payload 格式 2.0）](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
 - [為 HTTP API 設定請求節流](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+- [建立第一個 Lambda 函式](https://docs.aws.amazon.com/lambda/latest/dg/getting-started.html)
+- [以 .zip 壓縮檔部署 Go Lambda 函式](https://docs.aws.amazon.com/lambda/latest/dg/golang-package.html)
+- [設定 Lambda 函式記憶體](https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html)
+- [設定 Lambda 函式逾時](https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html)
+- [開始使用 API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/getting-started.html)
+- [以 IAM 授權控制 HTTP API 存取](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-access-control-iam.html)
 - [Terraform AWS Provider：aws_apigatewayv2_api](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api)

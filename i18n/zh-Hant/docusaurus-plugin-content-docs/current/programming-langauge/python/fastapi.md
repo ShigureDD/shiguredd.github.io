@@ -283,7 +283,7 @@ async def notify(email: str, background_tasks: BackgroundTasks):
 ## Async 與 sync endpoint
 
 - `async def`：在 event loop 上執行。只有當內裏所有操作都是非阻塞的（`await` async driver、httpx `AsyncClient`）時才使用。
-- `def`：FastAPI 會在 thread pool 中執行，所以在這裏使用會阻塞的程式庫（requests、同步數據庫 driver）是安全的。
+- `def`：FastAPI 會在 thread pool 中執行，所以在這裏使用會阻塞的程式庫（requests、同步資料庫 driver）是安全的。
 - 在 `async def` 內進行阻塞呼叫，會令該 worker 上的所有 request 停頓。不確定的話，就用 `def`。
 - 依賴也遵循同樣的規則。
 
@@ -338,7 +338,7 @@ def get_settings() -> Settings:
 
 `pydantic-settings` 是獨立的套件（`uv add pydantic-settings`）。用 `Annotated[Settings, Depends(get_settings)]` 注入，方便測試時覆寫。
 
-## 數據庫
+## 資料庫
 
 FastAPI 並不附帶 ORM。常見選擇：
 
@@ -376,7 +376,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 - 把 Pydantic 的 request 及 response schema 與 ORM model 分開，避免洩漏內部欄位。
 - 審慎地用 `CORSMiddleware` 加入 CORS 並明確列出 origin；搭配 credentials 時避免使用 `allow_origins=["*"]`。
 - 在 lock file 中一併鎖定 FastAPI、Starlette 及 Pydantic 的版本。
-- 用 lifespan 一次過建立共用的 client（HTTP、數據庫 pool），而不是每個 request 建立一次。
+- 用 lifespan 一次過建立共用的 client（HTTP、資料庫 pool），而不是每個 request 建立一次。
 
 ## Django vs Flask vs FastAPI
 

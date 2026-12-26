@@ -169,6 +169,19 @@ graph TB
 }
 ```
 
+**主控台步驟**
+
+1. 在 https://console.aws.amazon.com/states/ 開啟 Step Functions 主控台，並選擇管線 Lambda 函式所在的區域，例如 **Asia Pacific (Hong Kong)**（`ap-east-1`）。
+2. 選擇 **Create state machine**。選擇 **Create from blank**，輸入名稱（例如 `PdfProcessingPipeline`），然後選擇 **Continue**。
+3. 在 Workflow Studio 中切換到 **Code** 模式，貼上上面的定義。
+4. 把每個 `arn:aws:lambda:...:function:...` 預留位置換成實際的函式 ARN，例如 `arn:aws:lambda:ap-east-1:111122223333:function:ExtractText`。
+5. 加入 `NotifyFailure` 狀態，例如類型為 `Fail` 的狀態。`Catch` 區塊指向它，缺少它時定義無法通過驗證。
+6. 開啟 **Config** 分頁。在 **Permissions** 下，讓 Step Functions 建立新的執行角色。
+7. 選擇 **Create**，再確認建立角色。
+8. 選擇 **Start execution**，輸入測試資料，並在圖形檢視中確認每個狀態都成功。
+
+主控台會依定義中的資源產生角色政策。使用 CDK 或 Terraform 時需自行定義該角色，而且由 IaC 管理的狀態機若在主控台修改，下一次部署時會被覆寫。
+
 #### Amazon Textract
 - 非同步文件分析 API
 - 支援多頁 PDF
@@ -421,6 +434,8 @@ Attributes:
 - [Amazon Textract 非同步操作](https://docs.aws.amazon.com/textract/latest/dg/async.html)
 - [OpenSearch Serverless 向量搜尋集合](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html)
 - [AWS Step Functions 是甚麼？](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
+- [開始使用 Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/getting-started.html)
+- [使用 Workflow Studio 開發工作流程](https://docs.aws.amazon.com/step-functions/latest/dg/workflow-studio.html)
 - [Amazon API Gateway 配額](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html)
 - [Amazon Bedrock 定價](https://aws.amazon.com/bedrock/pricing/)
 - [Amazon Textract 定價](https://aws.amazon.com/textract/pricing/)

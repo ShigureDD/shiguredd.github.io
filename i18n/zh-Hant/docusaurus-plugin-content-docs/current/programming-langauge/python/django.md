@@ -18,7 +18,7 @@ last_update:
 
 # Django
 
-Django 是一個「batteries included」（內建齊全）的 Python Web 框架：ORM、migration、admin 管理網站、身份驗證、表單、模板、快取及安全 middleware 全部包含在同一個套件內。如果你要做以數據庫為主的 Web 應用程式或內容網站，並且想要一套一致的技術棧加上內建 admin，就揀 Django。如果只是一個細小、純 JSON 的 API，或者主要做 async I/O 的服務，[FastAPI](./fastapi.md) 或 [Flask](./flask.md) 通常是較輕量的選擇。
+Django 是一個「batteries included」（內建齊全）的 Python Web 框架：ORM、migration、admin 管理網站、身份驗證、表單、模板、快取及安全 middleware 全部包含在同一個套件內。如果你要做以資料庫為主的 Web 應用程式或內容網站，並且想要一套一致的技術棧加上內建 admin，就揀 Django。如果只是一個細小、純 JSON 的 API，或者主要做 async I/O 的服務，[FastAPI](./fastapi.md) 或 [Flask](./flask.md) 通常是較輕量的選擇。
 
 ## 目前版本
 
@@ -47,7 +47,7 @@ Django 6.0：
 Django 6.1：
 
 - Model 欄位擷取模式：`QuerySet.fetch_mode()`，可選 `FETCH_ONE`（傳統行為）、`FETCH_PEERS`（按需要為同一個 queryset 的所有資料列批量擷取，可消除大部分 N+1 迴圈）及 `FETCH_RAISE`（拋出例外而不是查詢）。
-- 數據庫層級的 `on_delete` 選項：`DB_CASCADE`、`DB_SET_NULL`、`DB_SET_DEFAULT`。
+- 資料庫層級的 `on_delete` 選項：`DB_CASCADE`、`DB_SET_NULL`、`DB_SET_DEFAULT`。
 - 以 dictionary 為基礎的電郵設定（`MAILERS`）。
 
 ## 安裝及建立專案
@@ -173,7 +173,7 @@ for post in Post.objects.fetch_mode(models.FETCH_PEERS):
     print(post.author.name)
 ```
 
-Queryset 是 lazy 的：在你迭代、用 step 切片、呼叫 `len()`、`list()`、`exists()` 等之前，都不會查詢數據庫。
+Queryset 是 lazy 的：在你迭代、用 step 切片、呼叫 `len()`、`list()`、`exists()` 等之前，都不會查詢資料庫。
 
 ## Admin
 
@@ -326,7 +326,7 @@ async def stats(request):
     return JsonResponse({"posts": count, "upstream": r.status_code})
 ```
 
-- ORM 有 async 版本的方法（`aget`、`acreate`、`acount`、對 queryset 使用 `async for`），但數據庫操作仍然經過 thread pool；要完全發揮 async 的好處需要 ASGI 伺服器。
+- ORM 有 async 版本的方法（`aget`、`acreate`、`acount`、對 queryset 使用 `async for`），但資料庫操作仍然經過 thread pool；要完全發揮 async 的好處需要 ASGI 伺服器。
 - 只支援同步的程式碼用 `asgiref.sync.sync_to_async` 包裝。避免在 async 堆疊中混入大量同步 middleware，每次切換都要多一次 thread 跳轉。
 - 用 ASGI 伺服器指向 `config.asgi:application` 來提供 async view。
 
@@ -395,7 +395,7 @@ STORAGES = {
 
 - 切勿在正式環境執行 `runserver`。
 - 留意 N+1 查詢：使用 `select_related` / `prefetch_related`，或在 6.1 使用 `fetch_mode(FETCH_PEERS)`；在測試中使用 `FETCH_RAISE` 可捕捉意外的 lazy load。
-- 設定 `CONN_MAX_AGE`（或使用內建的 PostgreSQL connection pool 選項）以重用數據庫連線。
+- 設定 `CONN_MAX_AGE`（或使用內建的 PostgreSQL connection pool 選項）以重用資料庫連線。
 - 把 `migrate` 作為獨立的部署步驟執行，不要在每個 worker 啟動時都執行。
 - 用戶上載的檔案（`MEDIA_ROOT`）存放在 object storage，而不是應用程式伺服器的磁碟。
 - 每次只升級一個功能版本，並先修正 deprecation 警告（`python -Wd manage.py test`）。

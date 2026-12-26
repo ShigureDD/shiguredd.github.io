@@ -171,6 +171,19 @@ Orchestrates the entire processing workflow:
 }
 ```
 
+**Console steps**
+
+1. Open the Step Functions console at https://console.aws.amazon.com/states/ and choose the Region where the pipeline Lambda functions run, for example **Asia Pacific (Hong Kong)** (`ap-east-1`).
+2. Choose **Create state machine**. Choose **Create from blank**, enter a name such as `PdfProcessingPipeline`, and choose **Continue**.
+3. In Workflow Studio, switch to **Code** mode and paste the definition above.
+4. Replace each `arn:aws:lambda:...:function:...` placeholder with a real function ARN, for example `arn:aws:lambda:ap-east-1:111122223333:function:ExtractText`.
+5. Add a `NotifyFailure` state, for example of type `Fail`. The `Catch` block points to it, and the definition does not validate without it.
+6. Open the **Config** tab. Under **Permissions**, let Step Functions create a new execution role.
+7. Choose **Create**, then confirm the role creation.
+8. Choose **Start execution**, enter a test input, and check in the graph view that each state succeeds.
+
+The console generates the role policy from the resources in the definition. With CDK or Terraform you define that role yourself, and console edits to a state machine that IaC manages are overwritten on the next deploy.
+
 #### Amazon Textract
 
 - Async document analysis API
@@ -470,6 +483,8 @@ Attributes:
 - [Amazon Textract asynchronous operations](https://docs.aws.amazon.com/textract/latest/dg/async.html)
 - [Vector search collections in OpenSearch Serverless](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html)
 - [What is AWS Step Functions?](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
+- [Learn how to get started with Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/getting-started.html)
+- [Developing workflows with Step Functions Workflow Studio](https://docs.aws.amazon.com/step-functions/latest/dg/workflow-studio.html)
 - [Amazon API Gateway quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html)
 - [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/)
 - [Amazon Textract pricing](https://aws.amazon.com/textract/pricing/)
