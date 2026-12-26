@@ -15,7 +15,7 @@ keywords:
   - Fargate
   - p95 latency
 last_update:
-  date: 2026/12/17 GMT+8
+  date: 2026/12/26 GMT+8
   author: ShigureDD
 ---
 
@@ -89,6 +89,23 @@ aws ecs run-task \
 
 使用 `--count 5` 時，記得在腳本中將目標速率除以 5（或透過環境變數傳入）。
 
+### 主控台步驟 {#console-run-task}
+
+主控台無法建置 k6 映像檔。開始前，請先以 Docker 建置並推送映像檔，並註冊 `k6-runner` Task Definition。
+
+1. 開啟 [Amazon ECS 主控台](https://console.aws.amazon.com/ecs/v2)。
+2. 在導覽列選擇 Region **Asia Pacific (Hong Kong)**（`ap-east-1`），或測試目標所在的 Region。
+3. 在 **Clusters**（叢集）頁面選擇 `load-test` 叢集。
+4. 在 **Tasks** 分頁選擇 **Run task**。
+5. 在 **Compute options** 區段選擇 **Launch type**，並將 **Launch type** 設為 Fargate。**Platform version** 留空即使用 `LATEST`。
+6. 在 **Deployment configuration** 下，於 **Task definition** 輸入 `k6-runner`，於 **Desired tasks** 輸入 `5`。
+7. 展開 **Networking**。在 **VPC** 選擇包含 `subnet-aaa` 與 `subnet-bbb` 的 VPC。在 **Subnets** 選取這兩個子網路。在 **Security group** 選擇現有的 `sg-k6` 群組。關閉 **Public IP**，以對應 `assignPublicIp=DISABLED`。
+8. 展開 **Container Overrides**，再展開 `k6` 容器。選擇 **Add Environment Variable**，於 **Key** 輸入 `BASE_URL`，於 **Value** 輸入 `https://uat.example.com`。
+9. 選擇 **Create**。
+10. 回到叢集的 **Tasks** 分頁，確認出現五個 `k6-runner` Task。
+
+CLI 指令以 `--launch-type FARGATE` 固定啟動類型。主控台另有 **Capacity provider strategy** 選項，會依策略指定的 Capacity Provider 放置 Task，因此請選擇 **Launch type** 以取得與 CLI 相同的結果。
+
 ## 3. 解讀測試結果
 
 | 現象 | 可能原因 |
@@ -114,5 +131,6 @@ aws ecs run-task \
 - [k6 Thresholds（門檻）](https://grafana.com/docs/k6/latest/using-k6/thresholds/)
 - [k6 Dropped Iterations（被丟棄的迭代）](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/)
 - [AWS CLI 參考：aws ecs run-task](https://docs.aws.amazon.com/cli/latest/reference/ecs/run-task.html)
+- [以 Amazon ECS Task 執行應用程式](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/standalone-task-create.html)
 - [AWS 滲透測試政策](https://aws.amazon.com/security/penetration-testing/)
 - [Amazon EC2 測試政策](https://aws.amazon.com/ec2/testing/)
