@@ -394,6 +394,45 @@ aws ec2 modify-vpc-block-public-access-options --region ap-east-1 \
   --internet-gateway-block-mode block-ingress
 ```
 
+### 主控台步驟 {#console-create-vpc}
+
+**VPC and more** 精靈可以一次建立這個布局的大部分資源。精靈只分公有及私有子網，所以資料層要建立為第二組私有子網，之後再手動切斷它們通往 NAT gateway 的路由。
+
+1. 開啟 Amazon VPC 主控台 https://console.aws.amazon.com/vpc/ ，在 Region 選擇器選擇 **Asia Pacific (Hong Kong) ap-east-1**。同樣步驟亦適用於 ap-southeast-1。
+2. 在 VPC dashboard 選擇 **Create VPC**。**Resources to create** 選擇 **VPC and more**。
+3. 保留 **Name tag auto-generation**（自動產生名稱標籤）的勾選，並輸入 `prod`。**IPv4 CIDR block** 輸入 `10.20.0.0/16`。**Tenancy** 保留為 **Default**。
+4. **Number of Availability Zones (AZs)** 選擇 3。如需指定可用區，展開 **Customize AZs**。
+5. **Number of public subnets** 選擇 3。**Number of private subnets** 選擇 6，即每個 AZ 兩個私有子網（未按現行主控台核實）。
+6. 展開 **Customize subnets CIDR blocks**。公有子網輸入 `10.20.0.0/24`、`10.20.1.0/24` 及 `10.20.2.0/24`。私有子網方面，應用層輸入 `10.20.16.0/20`、`10.20.32.0/20` 及 `10.20.48.0/20`，資料層輸入 `10.20.64.0/24`、`10.20.65.0/24` 及 `10.20.66.0/24`，每個 AZ 各一個。
+7. **NAT gateways** 選擇在全部 3 個 AZ 各建立一個 NAT gateway 的選項。**Egress only internet gateway** 保持不啟用，因為本頁只使用 IPv4。
+8. **VPC endpoints** 選擇 **S3 Gateway**。兩個 **DNS options** 均保持啟用。這與 Terraform 中的 `enable_dns_support` 及 `enable_dns_hostnames` 一致。
+9. 檢查 **Preview** 窗格，然後選擇 **Create VPC**。等待建立完成。
+10. 在導覽窗格選擇 **Subnets**。逐一選取資料子網（`10.20.64.0/24`、`10.20.65.0/24` 及 `10.20.66.0/24`），開啟 **Route table** 分頁查看其 route table。
+11. 在導覽窗格選擇 **Route tables**，選取該 route table 並開啟 **Subnet associations** 分頁。只有當 **Explicit subnet associations** 只列出資料子網時才繼續。如果有應用子網共用該表，先為資料子網另建一個 route table。然後在每個資料子網的 **Route table** 分頁選擇 **Edit route table association**，在 **Route table ID** 選取該表，再選擇 **Save**。
+12. 對每個資料 route table 選擇 **Actions**、**Edit routes**。在指向 NAT gateway 的 `0.0.0.0/0` 路由旁選擇 **Remove**，然後選擇 **Save changes**。保留 `local` 路由及 S3 prefix list 路由。
+13. 在導覽窗格選擇 **Endpoints**，選取 S3 gateway endpoint。選擇 **Actions**、**Manage route tables**。確認三個應用 route table 及資料 route table 都已選取，然後選擇 **Modify route tables**。
+14. 在同一 Region 開啟 CloudWatch 主控台 https://console.aws.amazon.com/cloudwatch/ 。在導覽窗格選擇 **Log Management**，再選擇 **Actions**、**Create log group**。輸入 `/vpc/prod/flow-logs`，然後選擇 **Create log group**。
+15. 在 log group 清單中找到 `/vpc/prod/flow-logs`。在 **Retention** 欄選擇目前的設定，例如 **Never Expire**。在 **Retention setting** 中，**Expire events after** 選擇 30 天，然後選擇 **Save**。
+16. 回到 VPC 主控台，選擇 **Your VPCs**，勾選新建的 VPC。選擇 **Actions**、**Create flow log**。
+17. **Filter** 選擇 **All**。**Maximum aggregation interval** 選擇 1 分鐘（未按現行主控台核實）。**Destination** 選擇 **Send to CloudWatch Logs**。**Destination log group** 選擇 `/vpc/prod/flow-logs`。
+18. **Service access** 選擇一個可以發佈到 CloudWatch Logs 的現有 IAM service role，例如 `prod-vpc-flow-logs`，或選擇建立新的 service role。**Log record format** 保留 **AWS default format**。選擇 **Create flow log**。
+19. 核對結果。在 **Your VPCs** 選取該 VPC，開啟 **Resource map** 分頁。公有子網應路由到 internet gateway，每個應用子網應路由到同一 AZ 的 NAT gateway，資料子網除 S3 endpoint 外不應有通往 VPC 以外的路由。在 **NAT gateways** 中，三個 gateway 都應處於可用狀態。
+
+如改用 Regional NAT gateway，選擇 **NAT gateways**，再選擇 **Create NAT gateway**。**Availability mode** 選擇 **Regional**，此模式毋須指定子網。選擇 `prod` VPC，命名為 `prod-nat-regional`，完成其餘設定後選擇 **Create NAT gateway**。然後在每個應用 route table 使用 **Actions**、**Edit routes**，把 `0.0.0.0/0` 指向新的 gateway，之後才刪除 zonal NAT gateway。
+
+精靈會套用自己的 Name 標籤，其 route table 布局亦可能與 Terraform 中單一的 `prod-data` 表不同。在主控台建立的 VPC 不在 Terraform state 之內。如果 VPC 由 Terraform 管理，應修改程式碼，因為主控台的變更會在下一次 `terraform plan` 顯示為 drift。
+
+### 主控台步驟 {#console-block-public-access}
+
+1. 在 ap-east-1 開啟 Amazon VPC 主控台 https://console.aws.amazon.com/vpc/ 。BPA 按 Region 設定，如有使用 ap-southeast-1，須在該 Region 重複以下步驟。
+2. 在開啟 BPA 之前先建立 exclusion，讓獲豁免的 VPC 可以繼續運作。在導覽窗格選擇 **Settings**。在 **Block public access** 分頁的 **Exclusions** 下，選擇 **Create exclusions**。
+3. 選擇封鎖方向。**Bidirectional** 容許獲豁免的 VPC 或子網收發所有互聯網流量。**Egress-only** 只容許對外流量，並在帳戶模式為 **Bidirectional** 時適用。選擇 VPC 或子網，然後選擇 **Create exclusions**。
+4. 等待 **Exclusion status** 變為 **Active**。如有需要，重新整理表格。
+5. 選擇 **Edit public access settings**。選擇 **Turn on block public access** 及 **Ingress-only**，然後選擇 **Save changes**。
+6. 等待 **Status** 變為 **On**。這可能需要數分鐘。
+
+如果設定頁面顯示 **Managed by Declarative Policy**，表示 AWS Organizations declarative policy 控制 BPA，無法在帳戶層面更改。
+
 ## 配額
 
 除非另有註明，以下為每個帳戶每個 Region 的預設值。請在你自己帳戶的 Service Quotas 查看；部分可以調高。
@@ -503,5 +542,11 @@ aws ec2 modify-vpc-block-public-access-options --region ap-east-1 \
 - [AWS PrivateLink pricing](https://aws.amazon.com/privatelink/pricing/)
 - [What's New：AWS NAT Gateway now supports regional availability（2025 年 11 月）](https://aws.amazon.com/about-aws/whats-new/2025/11/aws-nat-gateway-regional-availability/)
 - [What's New：VPC Block Public Access（2024 年 11 月）](https://aws.amazon.com/about-aws/whats-new/2024/11/block-public-access-amazon-virtual-private-cloud/)
+- [Create a VPC](https://docs.aws.amazon.com/vpc/latest/userguide/create-vpc.html)
+- [Manage subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/WorkWithRouteTables.html)
+- [Gateway endpoints for Amazon S3](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+- [Create a flow log that publishes to CloudWatch Logs](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-cwl-create-flow-log.html)
+- [Working with log groups and log streams](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html)
+- [VPC BPA basics](https://docs.aws.amazon.com/vpc/latest/userguide/security-vpc-bpa-basics.html)
 - [Terraform: aws_nat_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway)
 - [Terraform AWS provider 6.24.0 changelog (Regional NAT gateway support)](https://github.com/hashicorp/terraform-provider-aws/blob/v6.24.0/CHANGELOG.md)

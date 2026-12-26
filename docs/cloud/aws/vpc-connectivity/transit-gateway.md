@@ -246,6 +246,19 @@ resource "aws_ec2_transit_gateway" "hub" {
 }
 ```
 
+#### Console steps {#console-create-tgw}
+
+1. Open the Amazon VPC console at https://console.aws.amazon.com/vpc/ and choose Asia Pacific (Hong Kong) ap-east-1 in the Region selector.
+2. In the navigation pane, choose **Transit Gateways**, then choose **Create transit gateway**.
+3. For **Name tag**, enter `tgw-hk-hub`. For **Description**, enter `Hong Kong network hub`.
+4. For **Amazon side Autonomous System Number (ASN)**, enter `64600`.
+5. Keep **DNS support** and **VPN ECMP support** selected.
+6. Clear **Default route table association** and **Default route table propagation**. The console selects both by default, so a transit gateway created with the defaults gives the flat any-to-any network described above.
+7. Under **Configure cross-account sharing options**, keep **Auto accept shared attachments** cleared.
+8. Choose **Create transit gateway**. The state starts as `pending`. Wait until it is `available`.
+
+If Terraform manages this transit gateway, use the console only to inspect it. A setting changed in the console shows up as drift in the next `terraform plan` and is reverted on apply.
+
 ### 3. VPC attachments
 
 ```hcl
@@ -277,6 +290,18 @@ resource "aws_ec2_transit_gateway_vpc_attachment" "shared" {
 ```
 
 For an inspection or egress VPC attachment, add `appliance_mode_support = "enable"`.
+
+#### Console steps {#console-create-tgw-vpc-attachment}
+
+1. In the Amazon VPC console in ap-east-1, choose **Transit Gateway Attachments** in the navigation pane, then choose **Create transit gateway attachment**.
+2. For **Name tag**, enter `tgw-attach-prod`.
+3. For **Transit gateway ID**, choose the ID of `tgw-hk-hub`.
+4. For **Attachment type**, choose **VPC**.
+5. Keep **DNS Support** selected. Select **Appliance mode support** only for an inspection or egress VPC attachment.
+6. For **VPC ID**, choose the prod VPC. For **Subnet IDs**, select the dedicated /28 attachment subnet in each Availability Zone.
+7. Choose **Create transit gateway attachment**.
+8. Repeat the steps for the shared services VPC with the name `tgw-attach-shared`.
+9. Check that both attachments reach the `available` state. Because default association and propagation are off on the transit gateway, the new attachments are not associated with any route table yet.
 
 ### 4. Route tables, associations, propagations, and a blackhole route
 
@@ -323,6 +348,16 @@ resource "aws_ec2_transit_gateway_route" "prod_block_nonprod" {
 
 In each VPC, add subnet routes for the other networks (for example 10.20.0.0/16 in prod) with the transit gateway as the target, using `aws_route` with `transit_gateway_id`.
 
+#### Console steps {#console-tgw-route-tables}
+
+1. In the Amazon VPC console in ap-east-1, choose **Transit Gateway Route Tables**, then choose **Create transit gateway route table**.
+2. For **Name tag**, enter `tgw-rt-prod`. For **Transit gateway ID**, choose `tgw-hk-hub`. Choose **Create transit gateway route table**. Repeat with the name `tgw-rt-shared`.
+3. Select `tgw-rt-prod`. On the **Associations** tab, choose **Create association**, choose the `tgw-attach-prod` attachment, and choose **Create association**. Associate `tgw-rt-shared` with `tgw-attach-shared` the same way.
+4. Select `tgw-rt-prod` and choose **Actions**, **Create propagation**. On the **Create propagation** page, choose the `tgw-attach-shared` attachment and choose **Create propagation**. Then select `tgw-rt-shared` and create a propagation for `tgw-attach-prod`.
+5. Select `tgw-rt-prod` and choose **Actions**, **Create static route**. Enter `10.30.0.0/16` as the CIDR, choose **Blackhole**, and choose **Create static route**.
+6. Select `tgw-rt-prod` again and review its associations, propagations, and routes. Expect a propagated route for 10.20.0.0/16 and a blackhole route for 10.30.0.0/16.
+7. For the VPC side, choose **Route tables** in the navigation pane and select the route table of the prod workload subnets. On the **Routes** tab, choose **Edit routes**, then **Add route**. For **Destination**, enter `10.20.0.0/16`. For **Target**, choose the transit gateway `tgw-hk-hub`. Choose **Save changes**. Add the return route for 10.10.0.0/16 in the shared services VPC the same way.
+
 ### 5. Share the transit gateway with the organization
 
 ```hcl
@@ -343,6 +378,17 @@ resource "aws_ram_principal_association" "org" {
 ```
 
 Sharing with an organization requires resource sharing with AWS Organizations to be enabled in AWS RAM.
+
+#### Console steps {#console-share-tgw}
+
+1. In the organization management account, open the AWS RAM console at https://console.aws.amazon.com/ram/home. On the **Settings** page, select **Enable sharing with AWS Organizations** and choose **Save settings**. This is a one-time step.
+2. In the network account, open the AWS RAM console and choose Asia Pacific (Hong Kong) ap-east-1 in the Region selector at the upper right.
+3. Choose **Create resource share**.
+4. On **Step 1: Specify resource share details**, enter `tgw-hk-hub` for **Name**. Under **Resources**, use **Select resource type** to choose transit gateways, then select `tgw-hk-hub`. Choose **Next**.
+5. On **Step 2: Associate a managed permission with each resource type**, keep the default managed permission and choose **Next**.
+6. On **Step 3: Grant access to principals**, choose **Allow sharing only within your organization**. This matches `allow_external_principals = false`. Under **Principals**, choose the principal type **Organization**, enter the organization ID `o-exampleorgid`, and choose **Add**. Check that it appears under **Selected principals**, then choose **Next**.
+7. On **Step 4: Review and create**, choose **Create resource share**.
+8. Within an organization that has sharing enabled, the spoke accounts receive no invitation. They see `tgw-hk-hub` in the VPC console in ap-east-1 and can create VPC attachments to it.
 
 ### 6. Inter-Region peering to ap-southeast-1
 
@@ -390,6 +436,18 @@ resource "aws_ec2_transit_gateway_route" "prod_to_sg" {
 
 On the ap-southeast-1 side, associate the peering attachment with a route table and add the return static routes (10.10.0.0/16 and 10.20.0.0/16) towards the peering attachment. On the ap-east-1 side, associate the peering attachment with a route table that knows how to reach the local VPCs.
 
+#### Console steps {#console-tgw-peering}
+
+1. In the Amazon VPC console, choose Asia Pacific (Singapore) ap-southeast-1 in the Region selector. Create `tgw-sg-hub` with the steps in [Console steps for the transit gateway](#console-create-tgw), using the description `Singapore network hub` and the ASN `64601`. Copy its transit gateway ID.
+2. Switch the Region selector back to ap-east-1. Choose **Transit Gateway Attachments**, then choose **Create transit gateway attachment**.
+3. For **Name tag**, enter `tgw-peer-hk-sg`. For **Transit gateway ID**, choose `tgw-hk-hub`. For **Attachment type**, choose **Peering Connection**.
+4. For **Account**, choose **My account**. For **Region**, choose ap-southeast-1. For **Transit gateway (accepter)**, enter the ID of `tgw-sg-hub`.
+5. Choose **Create transit gateway attachment**. The attachment waits in the `pendingAcceptance` state until the accepter accepts it.
+6. Switch to ap-southeast-1. Choose **Transit Gateway Attachments**, select the pending peering attachment, and choose **Actions**, **Accept transit gateway attachment**.
+7. Back in ap-east-1, associate the peering attachment with a route table that can reach the local VPCs. Then select `tgw-rt-prod`, choose **Actions**, **Create static route**, enter `10.64.0.0/16` as the CIDR, choose **Active**, choose the peering attachment, and choose **Create static route**.
+8. In ap-southeast-1, associate the peering attachment with a route table and add static routes for 10.10.0.0/16 and 10.20.0.0/16 that point to the peering attachment.
+9. Check that the peering attachment is `available` in both Regions and that each side has its static routes.
+
 ### 7. Transit gateway flow logs
 
 ```hcl
@@ -405,6 +463,17 @@ resource "aws_flow_log" "tgw" {
   max_aggregation_interval = 60   # must be 60 for transit gateway flow logs
 }
 ```
+
+#### Console steps {#console-tgw-flow-logs}
+
+1. In the Amazon VPC console in ap-east-1, choose **Transit gateways** in the navigation pane and select `tgw-hk-hub`.
+2. Choose **Actions**, **Create flow log**.
+3. For **Destination**, choose **Send to an S3 bucket**. For **S3 bucket ARN**, enter `arn:aws:s3:::example-network-logs-111122223333`. Do not use `AWSLogs` as a subfolder name, because it is reserved.
+4. For **Log record format**, choose **AWS default format**. For **Log file format**, choose **Text** or **Parquet**.
+5. Optionally, choose **Hive-compatible S3 prefix** and select **Enable**, and partition the logs **Every 1 hour (60 mins)**.
+6. Choose **Create flow log**. Check that log objects arrive in the bucket after a few minutes.
+
+The documented console procedure has no aggregation interval field for transit gateway flow logs. The interval is 60 seconds, as in the Terraform example.
 
 ### 8. Verify
 
@@ -423,6 +492,12 @@ aws ec2 describe-transit-gateway-attachments \
 ```
 
 Then test end to end: from prod to shared services (should work), from prod to non-prod (should fail), and from prod to ap-southeast-1.
+
+#### Console steps {#console-verify-tgw}
+
+1. In the Amazon VPC console in ap-east-1, choose **Transit Gateway Attachments**. Check that every attachment of `tgw-hk-hub` is in the `available` state.
+2. Choose **Transit Gateway Route Tables** and select `tgw-rt-prod`. Review its associations, propagations, and routes, and confirm the blackhole route for 10.30.0.0/16.
+3. Repeat for `tgw-rt-shared`, and in ap-southeast-1 for the route table associated with the peering attachment.
 
 ## Quotas and limits
 
@@ -541,4 +616,18 @@ See the Transit Gateway pricing page for the current rates in ap-east-1 and ap-s
 - [Centralized egress to internet (AWS whitepaper)](https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/centralized-egress-to-internet.html)
 - [Shareable AWS resources (AWS RAM)](https://docs.aws.amazon.com/ram/latest/userguide/shareable.html)
 - [Enable or disable AWS Regions in your account](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html)
+- [Create a transit gateway in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/create-tgw.html)
+- [Create a VPC attachment in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/create-vpc-attachment.html)
+- [Create a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/create-tgw-route-table.html)
+- [Associate a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/associate-tgw-route-table.html)
+- [Enable route propagation to a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/enable-tgw-route-propagation.html)
+- [Create a static route in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-create-static-route.html)
+- [View transit gateway route tables using AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/view-tgw-route-tables.html)
+- [Create a peering attachment in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering-create.html)
+- [Accept or reject a peering attachment request in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering-accept-reject.html)
+- [Add a route to a transit gateway route table using AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering-add-route.html)
+- [Create an AWS Transit Gateway Flow Logs record that publishes to Amazon S3](https://docs.aws.amazon.com/vpc/latest/tgw/flowlog-s3-create.html)
+- [Manage subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/WorkWithRouteTables.html)
+- [Sharing your AWS resources (AWS RAM)](https://docs.aws.amazon.com/ram/latest/userguide/getting-started-sharing.html)
+- [Creating a resource share in AWS RAM](https://docs.aws.amazon.com/ram/latest/userguide/working-with-sharing-create.html)
 - [Terraform aws_ec2_transit_gateway resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_transit_gateway)

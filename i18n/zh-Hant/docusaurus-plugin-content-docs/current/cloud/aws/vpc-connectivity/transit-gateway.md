@@ -246,6 +246,19 @@ resource "aws_ec2_transit_gateway" "hub" {
 }
 ```
 
+#### 主控台步驟 {#console-create-tgw}
+
+1. 開啟 Amazon VPC 主控台 https://console.aws.amazon.com/vpc/ ，並在區域選擇器中選擇 Asia Pacific (Hong Kong) ap-east-1。
+2. 在導覽窗格中選擇 **Transit Gateways**，然後選擇 **Create transit gateway**（建立 transit gateway）。
+3. 在 **Name tag** 輸入 `tgw-hk-hub`。在 **Description** 輸入 `Hong Kong network hub`。
+4. 在 **Amazon side Autonomous System Number (ASN)** 輸入 `64600`。
+5. 保留選取 **DNS support** 及 **VPN ECMP support**。
+6. 清除 **Default route table association**（預設路由表關聯）及 **Default route table propagation**（預設路由表傳播）。主控台預設選取兩者，因此以預設值建立的 transit gateway 會形成上文所述的扁平互通網絡。
+7. 在 **Configure cross-account sharing options** 下，保持 **Auto accept shared attachments**（自動接受共用連接）未選取。
+8. 選擇 **Create transit gateway**。狀態最初為 `pending`，請等待它變為 `available`。
+
+如 transit gateway 由 Terraform 管理，請只用主控台檢視它。在主控台更改的設定會在下一次 `terraform plan` 顯示為偏移，並在 apply 時被還原。
+
 ### 3. VPC 連接
 
 ```hcl
@@ -277,6 +290,18 @@ resource "aws_ec2_transit_gateway_vpc_attachment" "shared" {
 ```
 
 如是檢查或出口 VPC 連接，請加入 `appliance_mode_support = "enable"`。
+
+#### 主控台步驟 {#console-create-tgw-vpc-attachment}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台，於導覽窗格選擇 **Transit Gateway Attachments**，然後選擇 **Create transit gateway attachment**（建立 transit gateway 連接）。
+2. 在 **Name tag** 輸入 `tgw-attach-prod`。
+3. 在 **Transit gateway ID** 選擇 `tgw-hk-hub` 的 ID。
+4. 在 **Attachment type**（連接類型）選擇 **VPC**。
+5. 保留選取 **DNS Support**。只有檢查或出口 VPC 連接才選取 **Appliance mode support**。
+6. 在 **VPC ID** 選擇 prod VPC。在 **Subnet IDs** 選取每個可用區域中專用的 /28 連接子網絡。
+7. 選擇 **Create transit gateway attachment**。
+8. 以名稱 `tgw-attach-shared` 為共用服務 VPC 重複以上步驟。
+9. 確認兩個連接均進入 `available` 狀態。由於 transit gateway 已關閉預設關聯及傳播，新連接暫時未與任何路由表關聯。
 
 ### 4. 路由表、關聯、傳播及 blackhole 路由
 
@@ -323,6 +348,16 @@ resource "aws_ec2_transit_gateway_route" "prod_block_nonprod" {
 
 在每個 VPC 中，為其他網絡加入以 transit gateway 為目標的子網絡路由（例如在 prod 加入 10.20.0.0/16），可使用帶 `transit_gateway_id` 的 `aws_route`。
 
+#### 主控台步驟 {#console-tgw-route-tables}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台，選擇 **Transit Gateway Route Tables**，然後選擇 **Create transit gateway route table**（建立 transit gateway 路由表）。
+2. 在 **Name tag** 輸入 `tgw-rt-prod`。在 **Transit gateway ID** 選擇 `tgw-hk-hub`。選擇 **Create transit gateway route table**。再以名稱 `tgw-rt-shared` 重複一次。
+3. 選取 `tgw-rt-prod`。在 **Associations**（關聯）分頁選擇 **Create association**，選擇 `tgw-attach-prod` 連接，再選擇 **Create association**。以相同方法把 `tgw-rt-shared` 與 `tgw-attach-shared` 關聯。
+4. 選取 `tgw-rt-prod`，選擇 **Actions**、**Create propagation**（建立傳播）。在 **Create propagation** 頁面選擇 `tgw-attach-shared` 連接，再選擇 **Create propagation**。然後選取 `tgw-rt-shared`，為 `tgw-attach-prod` 建立傳播。
+5. 選取 `tgw-rt-prod`，選擇 **Actions**、**Create static route**（建立靜態路由）。輸入 `10.30.0.0/16` 作為 CIDR，選擇 **Blackhole**，再選擇 **Create static route**。
+6. 再次選取 `tgw-rt-prod`，檢視其關聯、傳播及路由。應見到 10.20.0.0/16 的傳播路由及 10.30.0.0/16 的 blackhole 路由。
+7. 在 VPC 一方，於導覽窗格選擇 **Route tables**，選取 prod 工作負載子網絡的路由表。在 **Routes** 分頁選擇 **Edit routes**，再選擇 **Add route**。在 **Destination** 輸入 `10.20.0.0/16`。在 **Target** 選擇 transit gateway `tgw-hk-hub`。選擇 **Save changes**。以相同方法在共用服務 VPC 加入 10.10.0.0/16 的回程路由。
+
 ### 5. 與組織共用 transit gateway
 
 ```hcl
@@ -343,6 +378,17 @@ resource "aws_ram_principal_association" "org" {
 ```
 
 與組織共用需要在 AWS RAM 中啟用與 AWS Organizations 的資源共用。
+
+#### 主控台步驟 {#console-share-tgw}
+
+1. 在組織的管理帳戶開啟 AWS RAM 主控台 https://console.aws.amazon.com/ram/home 。在 **Settings** 頁面選取 **Enable sharing with AWS Organizations**，再選擇 **Save settings**。此步驟只需執行一次。
+2. 在網絡帳戶開啟 AWS RAM 主控台，並在右上角的區域選擇器選擇 Asia Pacific (Hong Kong) ap-east-1。
+3. 選擇 **Create resource share**（建立資源共用）。
+4. 在 **Step 1: Specify resource share details** 的 **Name** 輸入 `tgw-hk-hub`。在 **Resources** 下以 **Select resource type** 選擇 transit gateway，然後選取 `tgw-hk-hub`。選擇 **Next**。
+5. 在 **Step 2: Associate a managed permission with each resource type** 保留預設的受管權限，選擇 **Next**。
+6. 在 **Step 3: Grant access to principals** 選擇 **Allow sharing only within your organization**（只允許在組織內共用），這與 `allow_external_principals = false` 一致。在 **Principals** 下選擇主體類型 **Organization**，輸入組織 ID `o-exampleorgid`，再選擇 **Add**。確認它出現在 **Selected principals** 下，然後選擇 **Next**。
+7. 在 **Step 4: Review and create** 選擇 **Create resource share**。
+8. 在已啟用共用的組織內，spoke 帳戶不會收到邀請。它們會在 ap-east-1 的 VPC 主控台看到 `tgw-hk-hub`，並可建立連到它的 VPC 連接。
 
 ### 6. 跨區域對等互連至 ap-southeast-1
 
@@ -390,6 +436,18 @@ resource "aws_ec2_transit_gateway_route" "prod_to_sg" {
 
 在 ap-southeast-1 一方，把 peering 連接與路由表關聯，並加入指向 peering 連接的回程靜態路由（10.10.0.0/16 及 10.20.0.0/16）。在 ap-east-1 一方，把 peering 連接與一個知道如何連到本地 VPC 的路由表關聯。
 
+#### 主控台步驟 {#console-tgw-peering}
+
+1. 在 Amazon VPC 主控台的區域選擇器選擇 Asia Pacific (Singapore) ap-southeast-1。按照[建立 transit gateway 的主控台步驟](#console-create-tgw)建立 `tgw-sg-hub`，描述為 `Singapore network hub`，ASN 為 `64601`。複製其 transit gateway ID。
+2. 把區域選擇器切換回 ap-east-1。選擇 **Transit Gateway Attachments**，然後選擇 **Create transit gateway attachment**。
+3. 在 **Name tag** 輸入 `tgw-peer-hk-sg`。在 **Transit gateway ID** 選擇 `tgw-hk-hub`。在 **Attachment type** 選擇 **Peering Connection**。
+4. 在 **Account** 選擇 **My account**。在 **Region** 選擇 ap-southeast-1。在 **Transit gateway (accepter)** 輸入 `tgw-sg-hub` 的 ID。
+5. 選擇 **Create transit gateway attachment**。連接會停留在 `pendingAcceptance` 狀態，直至接受方接受為止。
+6. 切換到 ap-southeast-1。選擇 **Transit Gateway Attachments**，選取待處理的 peering 連接，再選擇 **Actions**、**Accept transit gateway attachment**（接受 transit gateway 連接）。
+7. 回到 ap-east-1，把 peering 連接與一個可連到本地 VPC 的路由表關聯。然後選取 `tgw-rt-prod`，選擇 **Actions**、**Create static route**，輸入 `10.64.0.0/16` 作為 CIDR，選擇 **Active**，選擇 peering 連接，再選擇 **Create static route**。
+8. 在 ap-southeast-1，把 peering 連接與路由表關聯，並加入指向 peering 連接的 10.10.0.0/16 及 10.20.0.0/16 靜態路由。
+9. 確認 peering 連接在兩個區域均為 `available`，而且雙方都有各自的靜態路由。
+
 ### 7. Transit gateway 流量日誌
 
 ```hcl
@@ -405,6 +463,17 @@ resource "aws_flow_log" "tgw" {
   max_aggregation_interval = 60   # must be 60 for transit gateway flow logs
 }
 ```
+
+#### 主控台步驟 {#console-tgw-flow-logs}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台，於導覽窗格選擇 **Transit gateways**，並選取 `tgw-hk-hub`。
+2. 選擇 **Actions**、**Create flow log**（建立流量日誌）。
+3. 在 **Destination** 選擇 **Send to an S3 bucket**。在 **S3 bucket ARN** 輸入 `arn:aws:s3:::example-network-logs-111122223333`。不要以 `AWSLogs` 作為子資料夾名稱，因為它是保留名稱。
+4. 在 **Log record format** 選擇 **AWS default format**。在 **Log file format** 選擇 **Text** 或 **Parquet**。
+5. 可選擇在 **Hive-compatible S3 prefix** 選取 **Enable**，並以 **Every 1 hour (60 mins)** 分割日誌。
+6. 選擇 **Create flow log**。確認數分鐘後日誌物件出現在 bucket 中。
+
+官方文件的主控台程序沒有 transit gateway 流量日誌的彙總間隔欄位。間隔為 60 秒，與 Terraform 範例相同。
 
 ### 8. 驗證
 
@@ -423,6 +492,12 @@ aws ec2 describe-transit-gateway-attachments \
 ```
 
 然後進行端到端測試：由 prod 到共用服務（應該成功）、由 prod 到 non-prod（應該失敗），以及由 prod 到 ap-southeast-1。
+
+#### 主控台步驟 {#console-verify-tgw}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台選擇 **Transit Gateway Attachments**。確認 `tgw-hk-hub` 的每個連接都處於 `available` 狀態。
+2. 選擇 **Transit Gateway Route Tables** 並選取 `tgw-rt-prod`。檢視其關聯、傳播及路由，並確認 10.30.0.0/16 的 blackhole 路由。
+3. 對 `tgw-rt-shared` 重複檢查，並在 ap-southeast-1 檢查與 peering 連接關聯的路由表。
 
 ## 配額與限制
 
@@ -541,4 +616,18 @@ Transit Gateway 按兩個維度收費，另加標準數據傳輸費：
 - [Centralized egress to internet (AWS whitepaper)](https://docs.aws.amazon.com/whitepapers/latest/building-scalable-secure-multi-vpc-network-infrastructure/centralized-egress-to-internet.html)
 - [Shareable AWS resources (AWS RAM)](https://docs.aws.amazon.com/ram/latest/userguide/shareable.html)
 - [Enable or disable AWS Regions in your account](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html)
+- [Create a transit gateway in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/create-tgw.html)
+- [Create a VPC attachment in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/create-vpc-attachment.html)
+- [Create a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/create-tgw-route-table.html)
+- [Associate a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/associate-tgw-route-table.html)
+- [Enable route propagation to a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/enable-tgw-route-propagation.html)
+- [Create a static route in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-create-static-route.html)
+- [View transit gateway route tables using AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/view-tgw-route-tables.html)
+- [Create a peering attachment in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering-create.html)
+- [Accept or reject a peering attachment request in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering-accept-reject.html)
+- [Add a route to a transit gateway route table using AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering-add-route.html)
+- [Create an AWS Transit Gateway Flow Logs record that publishes to Amazon S3](https://docs.aws.amazon.com/vpc/latest/tgw/flowlog-s3-create.html)
+- [Manage subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/WorkWithRouteTables.html)
+- [Sharing your AWS resources (AWS RAM)](https://docs.aws.amazon.com/ram/latest/userguide/getting-started-sharing.html)
+- [Creating a resource share in AWS RAM](https://docs.aws.amazon.com/ram/latest/userguide/working-with-sharing-create.html)
 - [Terraform aws_ec2_transit_gateway resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_transit_gateway)

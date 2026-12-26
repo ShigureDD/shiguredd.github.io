@@ -301,6 +301,24 @@ resource "aws_vpn_connection" "dc1" {
 }
 ```
 
+#### Console steps {#console-create-vpn-tgw}
+
+1. Open the Amazon VPC console at https://console.aws.amazon.com/vpc/ and choose Asia Pacific (Hong Kong) ap-east-1 in the Region selector.
+2. Choose **Customer gateways**, then **Create customer gateway**. For **Name tag**, enter `dc1-fw-01`. For **BGP ASN**, enter `65010`. For **IP address type**, choose IPv4, and for **IP address**, enter `203.0.113.10`. For **Device**, enter `dc1-fw-01`. Choose **Create customer gateway**.
+3. Open the CloudWatch console at https://console.aws.amazon.com/cloudwatch/ in ap-east-1. Choose **Log Management**, then **Actions**, **Create log group**. Enter `/aws/vendedlogs/vpn/dc1` and choose **Create log group**. In the **Retention** column of the new log group, choose the current setting, such as **Never expire**. In **Retention setting**, for **Expire events after**, choose 30 days and choose **Save**.
+4. Back in the VPC console, choose **Site-to-Site VPN connections**, then **Create VPN connection**.
+5. For **Name tag**, enter `vpn-dc1`. For **Target gateway type**, choose **Transit gateway** and choose your transit gateway.
+6. For **Customer gateway**, choose **Existing**, then choose `dc1-fw-01` from **Customer gateway ID**.
+7. For **Routing options**, choose **Dynamic (requires BGP)**.
+8. For the pre-shared key storage type, choose **Secrets Manager**.
+9. For **Tunnel inside IP version**, choose **IPv4**. For **Outside IP address type**, keep **PublicIpv4**.
+10. Under **Tunnel options**, choose **Edit tunnel options** for each tunnel. Restrict the IKE version to IKEv2, the phase 1 and phase 2 encryption to AES256, the integrity algorithms to SHA2-256, and the DH groups to 14, 19, and 20. Set the DPD timeout action to restart and the startup action to start. The official console procedure does not list the field names in this panel (not verified against the current console).
+11. In the same tunnel options, use the **VPN logging** options to send the tunnel activity log of both tunnels to `/aws/vendedlogs/vpn/dc1` in **json** format.
+12. Keep the standard tunnel bandwidth. The console field for large bandwidth tunnels is not covered here (not verified against the current console).
+13. Choose **Create VPN connection**. Creation can take a few minutes. The VPN attachment on the transit gateway is created with the connection.
+
+To change tunnel options or logging later, select the connection, choose **Actions**, **Modify VPN tunnel options**, and pick one tunnel under **VPN tunnel outside IP address**. Change one tunnel at a time, because the change interrupts that tunnel for several minutes. If Terraform manages the connection, make these changes in code instead, or the next `terraform apply` reverts them.
+
 ### 4. Wire the VPN attachment into the transit gateway route tables
 
 When the transit gateway has default association and propagation disabled (recommended), associate and propagate the VPN attachment explicitly.
@@ -319,6 +337,14 @@ resource "aws_ec2_transit_gateway_route_table_propagation" "dc1_to_prod" {
 ```
 
 Then make sure the VPC subnet route tables send on-premises CIDRs (for example 10.100.0.0/16) to the transit gateway.
+
+#### Console steps {#console-tgw-vpn-association}
+
+1. In the Amazon VPC console in ap-east-1, choose **Transit Gateway Attachments** and find the attachment whose resource is `vpn-dc1`.
+2. Choose **Transit Gateway Route Tables** and select the on-premises route table. On the **Associations** tab, choose **Create association**, choose the VPN attachment, and choose **Create association**.
+3. Select the prod route table and choose **Actions**, **Create propagation**. Choose the VPN attachment and choose **Create propagation**.
+4. Choose **Route tables** and select a VPC subnet route table. On the **Routes** tab, choose **Edit routes**, then **Add route**. For **Destination**, enter `10.100.0.0/16`. For **Target**, choose your transit gateway. Choose **Save changes**.
+5. After BGP comes up, select the prod transit gateway route table and check that the on-premises prefixes appear as propagated routes.
 
 ### 5. Alternative: a single VPC with a virtual private gateway and static routes
 
@@ -360,6 +386,16 @@ resource "aws_vpn_gateway_route_propagation" "private" {
 }
 ```
 
+#### Console steps {#console-vgw-static}
+
+1. In the Amazon VPC console in ap-east-1, choose **Virtual private gateways**, then **Create virtual private gateway**.
+2. For **Name tag**, enter `vgw-prod`. For **Autonomous System Number (ASN)**, choose **Custom ASN** and enter `64512`. Choose **Create virtual private gateway**.
+3. Select `vgw-prod` and choose **Actions**, **Attach to VPC**. For **Available VPCs**, choose your VPC, then choose **Attach to VPC**.
+4. Choose **Site-to-Site VPN connections**, then **Create VPN connection**. For **Target gateway type**, choose **Virtual private gateway** and choose `vgw-prod`. For **Customer gateway**, choose **Existing** and choose `dc1-fw-01`.
+5. For **Routing options**, choose **Static**. For **Static IP Prefixes**, enter `10.100.0.0/16`. Choose **Create VPN connection**.
+6. Choose **Route tables** and select the private route table. On the **Route propagation** tab, choose **Edit route propagation**. Select **Propagate** for `vgw-prod` and choose **Save**.
+7. After a tunnel is up, check that the private route table shows 10.100.0.0/16 with `vgw-prod` as the target.
+
 ### 6. Configure the on-premises device
 
 AWS publishes sample configurations for many vendors. Download one from the console (VPN connection, Download configuration) or with the CLI:
@@ -380,6 +416,14 @@ aws ec2 get-vpn-connection-device-sample-configuration \
 
 The sample includes the tunnel outside IPs, inside /30 addresses, and BGP neighbors. If you set custom tunnel options, edit the sample so the proposals match exactly.
 
+#### Console steps {#console-download-config}
+
+1. In the Amazon VPC console in ap-east-1, choose **Site-to-Site VPN connections** and select `vpn-dc1`.
+2. Choose **Download configuration**.
+3. Select the **Vendor**, **Platform**, **Software**, and **IKE version** of your device. If your device is not listed, choose **Generic**.
+4. Choose **Download**.
+5. Edit the file so its proposals match your tunnel options. The sample specifies AES128, SHA1, and DH group 2 in most Regions. The file also contains the pre-shared keys, so store it as a secret.
+
 ### 7. Verify
 
 ```bash
@@ -390,6 +434,12 @@ aws ec2 describe-vpn-connections \
 ```
 
 Both tunnels should show `UP` and, for BGP, a non-zero accepted route count. Then test end to end from an on-premises host to an instance in the VPC, with security groups and network ACLs allowing ICMP.
+
+#### Console steps {#console-verify-vpn}
+
+1. In the Amazon VPC console in ap-east-1, choose **Site-to-Site VPN connections** and select `vpn-dc1`. Check that both tunnels show the status `Up` in the tunnel details (not verified against the current console).
+2. Open the CloudWatch console in ap-east-1. Choose **Metrics**, **All metrics**, then the **VPN** namespace and **VPN Tunnel Metrics**. Check that `TunnelState` is 1 for both tunnel IP addresses.
+3. For BGP on a transit gateway, select the transit gateway route table that receives the propagation and check that the on-premises prefixes are present.
 
 ## Quotas and limits
 
@@ -465,6 +515,18 @@ resource "aws_cloudwatch_metric_alarm" "dc1_tunnel_down" {
 ```
 
 Tunnel logs in CloudWatch Logs show IKE negotiation, IPsec SA, DPD, and BGP events. There is no extra Site-to-Site VPN charge for logging; CloudWatch Logs charges apply. Also enable AWS Health notifications for tunnel endpoint maintenance.
+
+### Console steps {#console-tunnel-alarm}
+
+1. Open the CloudWatch console at https://console.aws.amazon.com/cloudwatch/ in ap-east-1.
+2. In the navigation pane, expand **Alarms** and choose **All alarms**. Choose **Create alarm**, then **Select metric**.
+3. Choose **VPN**, then **VPN Connection Metrics**. Select `vpn-dc1` and the **TunnelState** metric, then choose **Select metric**.
+4. For **Statistic**, choose **Minimum**. For **Period**, choose 5 minutes.
+5. For **Whenever**, choose **Lower/Equal** and enter `0.5`. For this metric the connection value is 0, 0.5, or 1, so this matches the Terraform threshold of less than 1.
+6. Under **Additional configuration**, set **Datapoints to alarm** to 2 out of 2. Treat missing data as breaching (not verified against the current console).
+7. Choose **Next**. Under **Select an SNS topic**, choose an existing list or **New list**, then choose **Next**.
+8. Enter `vpn-dc1-tunnel-down` as the alarm name and `At least one tunnel of vpn-dc1 is down` as the description. Choose **Next**.
+9. Check the settings and choose **Create alarm**.
 
 ## Failover testing
 
@@ -542,4 +604,14 @@ AWS periodically replaces tunnel endpoints as part of managed maintenance, which
 - [What is AWS Client VPN?](https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html)
 - [Enable or disable AWS Regions in your account](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html)
 - [get-vpn-connection-device-sample-configuration (AWS CLI)](https://docs.aws.amazon.com/cli/latest/reference/ec2/get-vpn-connection-device-sample-configuration.html)
+- [Get started with AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/SetUpVPNConnections.html)
+- [Modify AWS Site-to-Site VPN tunnel options](https://docs.aws.amazon.com/vpn/latest/s2svpn/modify-vpn-tunnel-options.html)
+- [Enable AWS Site-to-Site VPN logs](https://docs.aws.amazon.com/vpn/latest/s2svpn/enable-logs.html)
+- [Create Amazon CloudWatch alarms to monitor AWS Site-to-Site VPN tunnels](https://docs.aws.amazon.com/vpn/latest/s2svpn/creating-alarms-vpn.html)
+- [View Amazon CloudWatch Logs metrics for AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/viewing-metrics.html)
+- [Working with log groups and log streams](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html)
+- [AWS Site-to-Site VPN attachments in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-vpn-attachments.html)
+- [Associate a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/associate-tgw-route-table.html)
+- [Enable route propagation to a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/enable-tgw-route-propagation.html)
+- [Manage subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/WorkWithRouteTables.html)
 - [Terraform aws_vpn_connection resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpn_connection)
