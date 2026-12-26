@@ -33,6 +33,8 @@ Azure VM 上執行，亦是 Azure SQL Database 和 Azure SQL Managed Instance �
 - [複寫衝突](/docs/sql-server/replication-conflicts)
 - [資料核對](/docs/sql-server/data-reconciliation)
 - [財務對帳](/docs/sql-server/financial-reconciliation)
+- [效能調校](/docs/sql-server/performance-tuning)
+- [索引與統計資料維護](/docs/sql-server/index-statistics-maintenance)
 
 ## 版本與版次
 
@@ -375,6 +377,8 @@ CREATE NONCLUSTERED INDEX IX_Orders_CustomerId_CreatedAt
 -- Analytics table
 CREATE CLUSTERED COLUMNSTORE INDEX CCI_FactSales ON dbo.FactSales;
 ```
+
+有關碎片、索引重建及統計資料更新，請參閱[索引與統計資料維護](/docs/sql-server/index-statistics-maintenance)。
 
 ## 隔離等級與資料列版本控制
 

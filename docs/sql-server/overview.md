@@ -34,6 +34,8 @@ Related notes:
 - [Replication conflicts](/docs/sql-server/replication-conflicts)
 - [Data reconciliation](/docs/sql-server/data-reconciliation)
 - [Financial reconciliation](/docs/sql-server/financial-reconciliation)
+- [Performance tuning](/docs/sql-server/performance-tuning)
+- [Index and statistics maintenance](/docs/sql-server/index-statistics-maintenance)
 
 ## Versions and editions
 
@@ -388,6 +390,9 @@ CREATE NONCLUSTERED INDEX IX_Orders_CustomerId_CreatedAt
 -- Analytics table
 CREATE CLUSTERED COLUMNSTORE INDEX CCI_FactSales ON dbo.FactSales;
 ```
+
+For fragmentation, index rebuilds and statistics updates, see
+[Index and statistics maintenance](/docs/sql-server/index-statistics-maintenance).
 
 ## Isolation levels and row versioning
 
