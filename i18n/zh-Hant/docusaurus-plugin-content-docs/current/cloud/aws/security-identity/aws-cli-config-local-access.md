@@ -347,6 +347,45 @@ aws sso login --sso-session my-sso
 - `aws sso logout` 會移除所有設定檔中已快取的 Identity Center 權杖，以及用這些權杖
   取得的臨時憑證。
 
+#### 主控台步驟 {#console-identity-center-setup}
+
+管理員只需在主控台設定 IAM Identity Center 一次。`aws configure sso` 精靈只會讀取這些設定。
+以下步驟在 `ap-southeast-1`（即上文的 `sso_region`）建立執行個體、一個使用者、
+`DeveloperAccess` 權限集，並把它指派到帳戶 `111122223333`。
+
+1. 以管理員身分登入 AWS Management Console。在區域選擇器中選擇
+   **Asia Pacific (Singapore)**。執行個體只存在於一個區域，日後要搬遷便必須刪除並重新建立。
+2. 開啟 IAM Identity Center 主控台 https://console.aws.amazon.com/singlesignon/。在
+   **Enable IAM Identity Center** 下選擇 **Enable**。如果主控台顯示 **Instance
+   configuration** 選項，選擇 **Single-Region instance**，然後選擇 **Enable**。
+3. 如果帳戶尚未加入 AWS Organizations，會出現 **Enable IAM Identity Center with AWS
+   Organizations** 頁面。選擇 **Enable**。這會建立一個組織，並把此帳戶設為管理帳戶，而權限集
+   需要這個組織執行個體。AWS 提醒，免費方案帳戶建立組織後會升級為付費方案。
+4. 在導覽窗格中選擇 **Users**，然後選擇 **Add user**。輸入 **Username**，保留
+   **Send an email to this user with password setup instructions**，並填寫
+   **Email address**、**Confirm email address**、**First name**、**Last name** 與
+   **Display name**。選擇 **Next**，按需要選擇群組，再選擇 **Next**，然後選擇
+   **Add user**。邀請在 7 天後失效。
+5. 在 **Multi-account permissions** 下選擇 **Permission sets**，然後選擇 **Create
+   permission set**。在 **Select permission set type** 頁面選擇 **Predefined permission
+   set**。從 **Job function policies** 或 **Common permission policies** 清單中選擇
+   符合工作需要的政策，然後選擇 **Next**。
+6. 在 **Specify permission set details** 頁面，把 **Permission set name** 設為
+   `DeveloperAccess`。使用者在 `aws configure sso` 中選擇的角色就是這個名稱，它也會成為
+   `sso_role_name`。按需要調整 **Session duration**，選擇 **Next**，然後選擇
+   **Create**。
+7. 在 **Multi-account permissions** 下選擇 **AWS accounts**。勾選帳戶 `111122223333`
+   旁的核取方塊，然後選擇 **Assign users or groups**。
+8. 在 **Users** 分頁選擇該使用者，然後選擇 **Next**。選擇 `DeveloperAccess`，再選擇
+   **Next**。檢查頁面內容，然後選擇 **Submit**。指派需時數分鐘。
+9. 在導覽窗格中選擇 **Dashboard**。在 **Settings summary** 下複製 AWS 存取入口網站網址
+   （AWS access portal URL）。預設網址類似 `https://d-xxxxxxxxxx.awsapps.com/start`，而
+   `https://my-sso-portal.awsapps.com/start` 是自訂後的網址。這就是精靈要求的 SSO start
+   URL。**Customize** 只能使用一次，而且無法復原。
+
+檢查方法是以新使用者身分開啟入口網站網址，設定密碼，並確認帳戶 `111122223333` 顯示
+`DeveloperAccess` 角色。
+
 ### 4.2 使用主控台憑證的 aws login
 
 aws-cli 2.39.0 有 `aws login` 指令（`aws login help` 形容它為「Login for local
@@ -378,6 +417,20 @@ aws logout --profile console    # clear the cached session (aws logout --all for
 
 如果你的組織有 IAM Identity Center，請優先使用它。`aws login` 適合沒有 Identity Center 的
 個人或小型帳戶，而且遠比存取金鑰好。
+
+#### 主控台步驟 {#console-aws-login-policy}
+
+以下步驟把 `SignInLocalDevelopmentAccess` 附加到執行 `aws login` 的 IAM 身分。根使用者
+不需要此政策。IAM 是全域服務，所以區域選擇器並不適用。
+
+1. 開啟 IAM 主控台 https://console.aws.amazon.com/iam/。
+2. 在導覽窗格中選擇 **Policies**。在搜尋方塊輸入 `SignInLocalDevelopmentAccess`，並選取
+   該政策旁的選項按鈕。
+3. 選擇 **Actions**，然後選擇 **Attach**。
+4. 選取用來登入主控台的 IAM 使用者、群組或角色，然後選擇 **Attach policy**。
+
+檢查方法是在 IAM 中開啟該使用者、群組或角色，確認 `SignInLocalDevelopmentAccess` 出現在
+已附加的政策清單中。然後再次執行 `aws login`。
 
 ### 4.3 擔任角色設定檔
 
@@ -414,6 +467,61 @@ region = ap-southeast-1
 
 臨時角色憑證快取在 `.aws\cli\cache`，下一次呼叫時 `--debug` 輸出記錄了
 `Credentials for role retrieved from cache.`。我沒有測試 MFA 提示。
+
+#### 主控台步驟 {#console-create-assume-role}
+
+以下步驟建立信任政策要求 MFA 的 `my-app-deploy`，讓來源身分可以擔任它，並為 `mfa_serial`
+設定 `shiguredd-phone` 裝置。IAM 是全域服務，所以區域選擇器並不適用。
+
+1. 開啟 IAM 主控台 https://console.aws.amazon.com/iam/。
+2. 在導覽窗格中選擇 **Roles**，然後選擇 **Create role**。
+3. 選擇 **AWS account** 角色類型，然後選擇 **This account**。如果來源身分在另一個帳戶，
+   選擇 **Another AWS account** 並輸入其 **Account ID**。
+4. 選取 **Require MFA**。這會在信任政策中加入檢查 MFA 登入的條件。除非由第三方擔任角色，
+   否則不要選取 **Require external ID**。
+5. 選擇 **Next**。選取部署所需的權限政策，然後選擇 **Next**。
+6. 在 **Role name** 輸入 `my-app-deploy`。可選擇填寫 **Description**。檢查信任政策與權限，
+   然後選擇 **Create role**。
+7. 授權來源身分對該角色呼叫 `sts:AssumeRole`。對 IAM 使用者或群組，附加類似下面的政策。
+   對來自 IAM Identity Center 的 `dev-sg` 設定檔，則把相同的陳述式加入 `DeveloperAccess`
+   權限集。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::111122223333:role/my-app-deploy"
+    }
+  ]
+}
+```
+
+選擇 **This account** 時，主控台產生的信任政策會信任整個帳戶，並依賴第 7 步的身分政策。
+如果只想信任單一主體，請在建立角色後編輯其信任政策。
+
+**為 `mfa_serial` 指派 MFA 裝置**
+
+IAM MFA 裝置屬於 IAM 使用者。AWS 建議主控台登入使用通行金鑰或安全金鑰，但 CLI 提示要求的是
+一次性代碼，所以這個例子使用驗證器應用程式。
+
+1. 在 IAM 主控台的導覽窗格中選擇 **Users**，然後選擇該 IAM 使用者名稱。
+2. 選擇 **Security credentials** 分頁。在 **Multi-factor authentication (MFA)** 下選擇
+   **Assign MFA device**。
+3. 在 **Device name** 輸入 `shiguredd-phone`。選擇 **Authenticator app**，然後選擇
+   **Next**。
+4. 選擇 **Show QR code**，並用應用程式掃描。如果應用程式無法掃描，選擇
+   **Show secret key** 並手動輸入。
+5. 在 **MFA code 1** 與 **MFA code 2** 輸入兩個連續的代碼，然後選擇 **Add MFA**。
+6. 在 **Multi-factor authentication (MFA)** 下，把裝置 ARN
+   `arn:aws:iam::111122223333:mfa/shiguredd-phone` 複製到 `mfa_serial`。
+
+檢查方法是執行 `aws sts get-caller-identity --profile app-deploy`。CLI 會要求輸入 MFA 代碼，
+並傳回 `assumed-role/my-app-deploy` ARN。如果來源是 `dev-sg` 這個 Identity Center 設定檔，
+它本身沒有 IAM MFA 裝置。這類使用者的 MFA 在 IAM Identity Center 中設定，而我沒有驗證
+**Require MFA** 信任政策會如何處理這種工作階段。
 
 ### 4.4 credential_process
 
@@ -479,6 +587,26 @@ aws configure --profile sandbox
 - 絕不提交 credentials 檔案，絕不把金鑰放進被 Git 追蹤的 `.env` 檔案，
   也絕不用 `setx` 把它們設為永久環境變數。
 
+#### 主控台步驟 {#console-create-access-key}
+
+以下步驟為 `sandbox` 設定檔建立金鑰，並在之後淘汰舊金鑰。IAM 是全域服務，所以區域選擇器
+並不適用。不要為根使用者建立存取金鑰。
+
+1. 開啟 IAM 主控台 https://console.aws.amazon.com/iam/。
+2. 在導覽窗格中選擇 **Users**。選擇使用者名稱，然後選擇 **Security credentials** 分頁。
+3. 在 **Access keys** 區段選擇 **Create access key**。
+4. 在 **Access key best practices & alternatives** 頁面選擇 **Other**，然後選擇
+   **Next**。
+5. 可選擇輸入描述標籤值，然後選擇 **Create access key**。
+6. 在 **Retrieve access keys** 頁面選擇 **Show** 或 **Download .csv file**。這是唯一一次
+   顯示秘密存取金鑰的機會。把數值輸入
+   `aws configure --profile sandbox`，然後選擇 **Done**。
+7. 輪換時，用相同方法建立第二把金鑰，並把設定檔切換過去。查看舊金鑰的 **Last used** 數值，
+   然後選擇 **Actions** 與 **Deactivate**。之後再選擇 **Actions** 與 **Delete**。對話方塊會
+   先停用金鑰，然後要求你確認刪除。
+
+檢查方法是執行 `aws sts get-caller-identity --profile sandbox`。它會傳回 IAM 使用者的 ARN。
+
 ## 5. ap-east-1 是選擇加入區域
 
 亞太區（香港）`ap-east-1` 於 2019 年 3 月 20 日之後推出，所以是**選擇加入區域（opt-in Region）**：
@@ -496,6 +624,23 @@ aws account get-region-opt-status --region-name ap-east-1 --profile dev-sg
 
 AWS 表示大部分帳戶的啟用需時數分鐘，有時需要數小時；在狀態變為 `ENABLED` 之前，
 你無法使用該區域。
+
+### 主控台步驟 {#console-enable-opt-in-region}
+
+以下步驟為獨立帳戶啟用 `ap-east-1`。
+
+1. 以根使用者登入，或以擁有 `account:ListRegions` 與 `account:EnableRegion` 權限的
+   IAM 使用者或角色登入。
+2. 選擇視窗右上角的帳戶名稱，然後選擇 **Account**。
+3. 在 **Account** 頁面向下捲動到 **AWS Regions** 區段。
+4. 選擇 **Asia Pacific (Hong Kong)**，然後選擇 **Enable**。
+5. 檢查顯示的文字，然後選擇 **Enable region**。
+6. 等待區域啟用完成。通常需時數分鐘，有時需要數小時。
+
+檢查方法是開啟區域選擇器，確認清單中有 **Asia Pacific (Hong Kong)**，或執行上面的
+`get-region-opt-status` 指令並確認結果為 `ENABLED`。在組織中，管理帳戶也可以從
+AWS Organizations 主控台為成員帳戶完成相同操作（**AWS accounts**、該帳戶、
+**Account settings** 分頁，然後是 **Regions**）。
 
 **典型失敗情況。** 如果你的設定檔寫著 `region = ap-east-1`，但帳戶尚未啟用該區域
 （或啟用仍在進行中），呼叫會被當作身分驗證問題拒絕，而不是顯示「區域已停用」，通常是：
@@ -985,6 +1130,15 @@ AWS Toolkit 使用相同的設定檔，所以只需登入一次：
 - [IAM: Manage AWS STS in an AWS Region](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_region-endpoints.html)
 - [IAM: Manage access keys for IAM users](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html)
 - [IAM Identity Center: Set session duration](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtosessionduration.html)
+- [IAM Identity Center: Enable IAM Identity Center](https://docs.aws.amazon.com/singlesignon/latest/userguide/enable-identity-center.html)
+- [IAM Identity Center: Add users to your Identity Center directory](https://docs.aws.amazon.com/singlesignon/latest/userguide/addusers.html)
+- [IAM Identity Center: Create a permission set](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtocreatepermissionset.html)
+- [IAM Identity Center: Assign user or group access to AWS accounts](https://docs.aws.amazon.com/singlesignon/latest/userguide/assignusers.html)
+- [IAM Identity Center: Customizing the AWS access portal URL](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtochangeURL.html)
+- [IAM: Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
+- [IAM: Create a role to give permissions to an IAM user](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user.html)
+- [IAM: Assign a virtual MFA device in the AWS Management Console](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_enable_virtual.html)
+- [IAM: Update access keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html)
 - [Boto3: Credentials](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html)
 - [AWS SDK for .NET v4: Credential and profile resolution](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/creds-assign.html)
 - [AWS SDK for .NET v4: IAM Identity Center authentication](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/sso.html)

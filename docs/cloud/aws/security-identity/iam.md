@@ -126,6 +126,21 @@ aws iam enable-organizations-root-credentials-management
 aws iam enable-organizations-root-sessions
 ```
 
+#### Console steps {#console-enable-centralized-root-access}
+
+Sign in to the management account. IAM is global, so the Region selector does not apply.
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/.
+2. In the navigation pane, choose **Root access management**, and then choose **Enable**.
+   If the page shows **Root access management is disabled**, enable trusted access for IAM in
+   AWS Organizations first. This is the console form of `enable-aws-service-access`.
+3. In the Capabilities to enable section, select **Root credentials management** and
+   **Privileged root actions in member accounts**. They match the two `aws iam` commands above.
+4. (Optional) Enter the account ID of the **Delegated administrator**. AWS recommends an account
+   intended for security or management purposes.
+5. Choose **Enable**. Open **Root access management** again and check that both capabilities are
+   enabled.
+
 ## 3. Anatomy of a policy
 
 An IAM policy is a JSON document made of one or more statements
@@ -369,6 +384,35 @@ Always confirm which identity you ended up with:
 aws sts get-caller-identity --region ap-east-1
 ```
 
+#### Console steps {#console-create-cross-account-role}
+
+Sign in to account `123456789012`. IAM is global, so the Region selector does not apply. The
+**AWS account** role type only offers the **Require external ID** and **Require MFA** options,
+so use **Custom trust policy** to keep the `aws:PrincipalOrgID` condition.
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/.
+2. In the navigation pane, choose **Roles**, and then choose **Create role**.
+3. Choose the **Custom trust policy** role type.
+4. In the **Custom trust policy** section, paste the trust policy above. Replace
+   `TOOLING_ACCOUNT_ID` with the real tooling account ID.
+5. Resolve any security warnings, errors, or general warnings from policy validation, and then
+   choose **Next**.
+6. Select the permissions policies the deployer needs, for example a customer managed policy
+   built from the least-privilege example in section 3. Choose **Next**.
+7. For **Role name**, enter `my-app-deployer`. (Optional) Enter a **Description**.
+8. Check the **Step 1: Select trusted entities** section, and then choose **Create role**.
+9. Sign in to the tooling account and choose **Roles**, then `my-app-ci`. On the **Permissions**
+   tab, choose **Add permissions**, and then choose **Create inline policy**. Choose the **JSON**
+   option and allow `sts:AssumeRole` on `arn:aws:iam::123456789012:role/my-app-deployer`.
+   Choose **Next**, enter a policy name, and choose **Create policy**.
+10. Run the `aws sts assume-role` and `aws sts get-caller-identity` commands above from the CI job.
+    The trusted principal is a CI role, so the test belongs there.
+
+To test from the console instead, the trust policy must also trust a principal that signs in to
+the console. That principal chooses its user name on the navigation bar, then **Switch role**.
+On the **Switch Role** page, it enters `123456789012` and `my-app-deployer`, and then chooses
+**Switch Role**. The root user cannot switch roles.
+
 ### The confused deputy problem
 
 If you let a third party (or an AWS service) act in your account, make sure it cannot be tricked
@@ -421,6 +465,21 @@ This is where Hong Kong differs from Singapore
 aws iam set-security-token-service-preferences --global-endpoint-token-version v2Token
 ```
 
+#### Console steps {#console-sts-token-version}
+
+The setting applies to the whole account. IAM is global, so the Region selector does not apply.
+You need a policy that allows `iam:SetSecurityTokenServicePreferences`.
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/.
+2. In the navigation pane, choose **Account settings**.
+3. Find **Session Tokens from the STS endpoints** in the **Security Token Service (STS)**
+   section. The **Global endpoint** entry shows "Valid only in AWS Regions enabled by default".
+   Choose **Change**.
+4. In the **Change region compatibility** dialog box, select **All AWS Regions**. Then choose
+   **Save changes**.
+5. Check that the **Global endpoint** entry no longer says "Valid only in AWS Regions enabled by
+   default". Version 2 tokens are longer, so check any system that stores session tokens.
+
 - **Cross-account into ap-east-1:** when you assume a role and then call ap-east-1, the account that
   owns the role must also have ap-east-1 enabled.
 
@@ -445,6 +504,23 @@ aws ec2 modify-instance-metadata-options `
   --http-tokens required `
   --region ap-east-1
 ```
+
+### Console steps {#console-require-imdsv2}
+
+Before you require IMDSv2, check that the `MetadataNoToken` CloudWatch metric for the instance
+shows zero IMDSv1 calls.
+
+1. Open the Amazon EC2 console at https://console.aws.amazon.com/ec2/.
+2. In the Region selector on the navigation bar, choose Asia Pacific (Hong Kong) `ap-east-1`.
+   Choose Asia Pacific (Singapore) `ap-southeast-1` for instances there.
+3. In the navigation pane, choose **Instances**, and then select `i-0123456789abcdef0`.
+4. Choose **Actions**, **Instance settings**, **Modify instance metadata options**.
+5. For **Instance metadata service**, choose **Enable**. For **IMDSv2**, choose **Required**.
+6. Choose **Save**.
+7. Open **Modify instance metadata options** again and check that **IMDSv2** shows **Required**.
+
+If a declarative policy in AWS Organizations sets the metadata options, you cannot change them in
+the account, in the console or the CLI.
 
 ### GitHub Actions with OIDC
 
@@ -660,6 +736,96 @@ To scope a role to a GitHub environment instead of a branch, use a `sub` value s
 `repo:example-org/my-app:environment:production` (legacy format), and protect that environment
 with required reviewers.
 
+### Console steps {#console-github-oidc-role}
+
+These steps build the same provider, policies, and role by hand. IAM is global, so the Region
+selector does not apply. If Terraform already manages these resources, do not edit them in the
+console. Terraform reports the changes as drift and reverts them on the next `terraform apply`.
+
+Create the OIDC provider:
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/.
+2. In the navigation pane, choose **Identity providers**, and then choose **Add provider**.
+3. For **Configure provider**, choose **OpenID Connect**.
+4. For **Provider URL**, enter `https://token.actions.githubusercontent.com`. For **Audience**,
+   enter `sts.amazonaws.com`.
+5. Choose **Add provider**. Each provider URL can exist only once per account, so reuse an
+   existing GitHub provider if IAM reports one.
+
+Create the boundary and the permissions policy:
+
+6. In the navigation pane, choose **Policies**, and then choose **Create policy**.
+7. In the **Policy editor** section, choose the **JSON** option and paste the boundary policy
+   below. Resolve any validation findings, and then choose **Next**.
+8. On the **Review and create** page, enter `my-app-deploy-boundary` for **Policy Name**. Choose
+   **Create policy**.
+9. Repeat steps 6 to 8 with the least-privilege example from section 3 and the name
+   `my-app-github-deploy`. That JSON grants the same statements as `data.aws_iam_policy_document.deploy`.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowAppBucketOnly",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetObject", "s3:PutObject"],
+      "Resource": [
+        "arn:aws:s3:::my-bucket-example",
+        "arn:aws:s3:::my-bucket-example/*"
+      ]
+    },
+    {
+      "Sid": "DenyIamChanges",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+Create the role:
+
+10. In the navigation pane, choose **Roles**, and then choose **Create role**.
+11. Choose the **Custom trust policy** role type. In the **Custom trust policy** section, paste
+    the trust policy below. Keep the `sub` value in the format your repository emits.
+12. Resolve any validation findings, and then choose **Next**.
+13. Select `my-app-github-deploy`. Open the **Permissions boundary** section, choose **Use a
+    permissions boundary to control the maximum role permissions**, and select
+    `my-app-deploy-boundary`. Choose **Next**.
+14. For **Role name**, enter `my-app-github-deploy`. Choose **Create role**.
+15. Run the workflow from section 7. The `aws sts get-caller-identity` step prints an
+    `assumed-role/my-app-github-deploy` ARN when the trust policy matches.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "GitHubOidcMainBranch",
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:example-org@123456/my-app@456789:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+```
+
+The **Web identity** trusted entity type is an alternative. It asks for **Identity provider**,
+**Audience**, **GitHub organization**, **GitHub repository**, and **GitHub branch**, and the
+last two default to a wildcard when left empty. Always fill them, and check the generated `sub`
+condition against the format your repository emits. The console keeps the default maximum
+session duration of 1 hour, which matches `max_session_duration = 3600`.
+
 ## 10. CLI checks (PowerShell)
 
 The AWS CLI v2 commands I run most when debugging IAM. On Windows PowerShell, inline JSON is a
@@ -692,6 +858,43 @@ as a quick sanity check, not a replacement for testing the real call
 Validation via `validate-policy` accepts `IDENTITY_POLICY`, `RESOURCE_POLICY`,
 `SERVICE_CONTROL_POLICY`, and `RESOURCE_CONTROL_POLICY`
 ([validate-policy](https://awscli.amazonaws.com/v2/documentation/api/latest/reference/accessanalyzer/validate-policy.html)).
+
+### Console steps {#console-validate-and-simulate-policy}
+
+IAM is global, so the Region selector does not apply.
+
+Check who you are:
+
+1. Choose your user name on the navigation bar in the upper right. It typically looks like
+   `username@account_ID_number_or_alias`, which shows the identity and the account.
+
+Validate a policy:
+
+2. Open the IAM console at https://console.aws.amazon.com/iam/. Choose **Policies**, and then
+   choose **Create policy**. For an existing customer managed policy, choose its name, and then
+   choose **Edit**.
+3. In the policy editor, choose the **JSON** tab and paste the content of `policy.json`.
+4. In the policy validation pane below the policy, review the **Security**, **Errors**,
+   **Warnings**, and **Suggestions** tabs. Each tab name shows the number of findings. Choose
+   **Learn more** next to a finding for the cause and the fix.
+5. Leave without choosing **Create policy** if you only wanted the check. The console shows
+   these findings for managed policies and for user or role inline policies, but not for inline
+   group policies.
+
+Simulate a principal:
+
+6. In the navigation pane, choose **Policy simulator**. The standalone simulator at
+   https://policysim.aws.amazon.com/ is no longer maintained.
+7. In Principal mode, select the role `my-app-github-deploy`. The side panel lists its attached
+   policies and its permissions boundary.
+8. Add the actions `s3:PutObject` and `s3:DeleteObject`, and enter the resource ARN
+   `arn:aws:s3:::my-bucket-example/deploy/app.zip`.
+9. Run the simulation (not verified against the current console). Each result row shows allowed,
+   implicitly denied, or explicitly denied, with a short explanation. Expect `s3:PutObject`
+   allowed and `s3:DeleteObject` implicitly denied.
+
+Exclude the boundary in the side panel and run again to see whether the boundary causes a deny.
+Use Custom mode to test a draft policy before you attach it. Custom policies are not saved.
 
 ## 11. Common pitfalls
 
@@ -751,6 +954,16 @@ Validation via `validate-policy` accepts `IDENTITY_POLICY`, `RESOURCE_POLICY`,
 - [Enable MFA for the root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html)
 - [AWS Multi-factor authentication in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html)
 - [Enable centralized root access for member accounts](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html)
+- [Create a role using custom trust policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-custom.html)
+- [Create a role to give permissions to an IAM user](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user.html)
+- [Switch from a user to an IAM role (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html)
+- [Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
+- [Create IAM policies (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_create-console.html)
+- [Create an OpenID Connect (OIDC) identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+- [Create a role for OpenID Connect federation (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html)
+- [Validate policies with IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html)
+- [IAM policy testing with the IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)
+- [How to simulate policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/policies_policy-simulator-how-to.html)
 - [AssumeRoot API reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoot.html)
 - [IAM JSON policy elements reference](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements.html)
 - [IAM JSON policy elements: Version](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html)
@@ -775,6 +988,7 @@ Validation via `validate-policy` accepts `IDENTITY_POLICY`, `RESOURCE_POLICY`,
 - [AWS STS Regionalized endpoints (SDKs and Tools Reference)](https://docs.aws.amazon.com/sdkref/latest/guide/feature-sts-regionalized-endpoints.html)
 - [IAM Identity Center Region availability](https://docs.aws.amazon.com/singlesignon/latest/userguide/regions.html)
 - [Configure the Instance Metadata Service options](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html)
+- [Modify instance metadata options for existing instances](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-IMDS-existing-instances.html)
 - [Lambda execution role](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)
 - [Amazon ECS task IAM role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)
 - [Amazon ECS task execution IAM role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html)

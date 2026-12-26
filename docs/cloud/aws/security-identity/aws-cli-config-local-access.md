@@ -354,6 +354,48 @@ Useful details:
 - `aws sso logout` removes all cached Identity Center tokens and the temporary credentials
   retrieved with them, across all profiles.
 
+#### Console steps {#console-identity-center-setup}
+
+An administrator sets up IAM Identity Center once in the console. The `aws configure sso` wizard
+only reads that setup. These steps create an instance in `ap-southeast-1` (the `sso_region`
+above), a user, the `DeveloperAccess` permission set and an assignment to account `111122223333`.
+
+1. Sign in to the AWS Management Console as an administrator. In the Region selector, choose
+   **Asia Pacific (Singapore)**. An instance lives in one Region, and moving it later means
+   deleting it and creating it again.
+2. Open the IAM Identity Center console at https://console.aws.amazon.com/singlesignon/. Under
+   **Enable IAM Identity Center**, choose **Enable**. If the console shows **Instance
+   configuration** options, choose **Single-Region instance**, and then choose **Enable**.
+3. If the account is not in AWS Organizations yet, the **Enable IAM Identity Center with AWS
+   Organizations** page appears. Choose **Enable**. This creates an organization with this
+   account as the management account, and permission sets need that organization instance. AWS
+   warns that a free tier account is upgraded to a paid plan when it creates an organization.
+4. In the navigation pane, choose **Users**, and then choose **Add user**. Enter the
+   **Username**, keep **Send an email to this user with password setup instructions**, and fill
+   in **Email address**, **Confirm email address**, **First name**, **Last name** and **Display
+   name**. Choose **Next**, optionally select groups, choose **Next** again, and then choose
+   **Add user**. The invitation expires after 7 days.
+5. Under **Multi-account permissions**, choose **Permission sets**, and then choose **Create
+   permission set**. On the **Select permission set type** page, choose **Predefined permission
+   set**. Pick a policy from the **Job function policies** or **Common permission policies**
+   list that fits the work, and then choose **Next**.
+6. On the **Specify permission set details** page, set **Permission set name** to
+   `DeveloperAccess`. This is the role name the user picks in `aws configure sso`, and it becomes
+   `sso_role_name`. Adjust **Session duration** if needed, choose **Next**, and then choose
+   **Create**.
+7. Under **Multi-account permissions**, choose **AWS accounts**. Select the checkbox next to
+   account `111122223333`, and then choose **Assign users or groups**.
+8. On the **Users** tab, select the user, and then choose **Next**. Select `DeveloperAccess` and
+   choose **Next**. Review the page, and then choose **Submit**. The assignment takes a few
+   minutes.
+9. In the navigation pane, choose **Dashboard**. Under **Settings summary**, copy the AWS access
+   portal URL. The default looks like `https://d-xxxxxxxxxx.awsapps.com/start`, and
+   `https://my-sso-portal.awsapps.com/start` is a customized one. This is the SSO start URL the
+   wizard asks for. **Customize** works only once and cannot be undone.
+
+To check, open the portal URL as the new user, set the password, and confirm that account
+`111122223333` shows the `DeveloperAccess` role.
+
 ### 4.2 aws login with Console Credentials
 
 `aws login` exists in aws-cli 2.39.0 (`aws login help` describes it as "Login for local
@@ -385,6 +427,21 @@ According to the AWS documentation:
 
 Prefer IAM Identity Center when your organization has it. `aws login` is a good fit for personal
 or small accounts without Identity Center, and it is far better than access keys.
+
+#### Console steps {#console-aws-login-policy}
+
+These steps attach `SignInLocalDevelopmentAccess` to the IAM identity that runs `aws login`. The
+root user does not need it. IAM is global, so the Region selector does not apply.
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/.
+2. In the navigation pane, choose **Policies**. Type `SignInLocalDevelopmentAccess` in the search
+   box, and select the radio button next to the policy.
+3. Choose **Actions**, and then choose **Attach**.
+4. Select the IAM user, group or role that signs in to the console, and then choose **Attach
+   policy**.
+
+To check, open that user, group or role in IAM and confirm that `SignInLocalDevelopmentAccess`
+is in its list of attached policies. Then run `aws login` again.
 
 ### 4.3 Assume-Role Profiles
 
@@ -421,6 +478,63 @@ I ran a role profile like this against moto (with `source_profile = local` and
 
 The temporary role credentials were cached under `.aws\cli\cache`, and the next call logged
 `Credentials for role retrieved from cache.` in `--debug` output. I did not test the MFA prompt.
+
+#### Console steps {#console-create-assume-role}
+
+These steps create `my-app-deploy` with a trust policy that requires MFA, let the source identity
+assume it, and set up the `shiguredd-phone` device for `mfa_serial`. IAM is global, so the Region
+selector does not apply.
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/.
+2. In the navigation pane, choose **Roles**, and then choose **Create role**.
+3. Choose the **AWS account** role type, and then choose **This account**. For a source identity
+   in another account, choose **Another AWS account** and enter its **Account ID**.
+4. Select **Require MFA**. This adds a condition to the trust policy that checks for an MFA
+   sign-in. Leave **Require external ID** clear unless a third party assumes the role.
+5. Choose **Next**. Select the permissions policies that the deployment needs, and then choose
+   **Next**.
+6. For **Role name**, enter `my-app-deploy`. Optionally add a **Description**. Review the trust
+   policy and permissions, and then choose **Create role**.
+7. Give the source identity permission to call `sts:AssumeRole` on the role. For an IAM user or
+   group, attach a policy like the one below. For the `dev-sg` profile from IAM Identity Center,
+   add the same statement to the `DeveloperAccess` permission set instead.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::111122223333:role/my-app-deploy"
+    }
+  ]
+}
+```
+
+The console trust policy for **This account** trusts the whole account and relies on the identity
+policy from step 7. To trust only one principal, edit the role's trust policy after you create it.
+
+**Assign the MFA device for `mfa_serial`**
+
+An IAM MFA device belongs to an IAM user. AWS recommends passkeys or security keys for console
+sign-in, but the CLI prompt asks for a one-time code, so this example uses an authenticator app.
+
+1. In the IAM console navigation pane, choose **Users**, and then choose the IAM user name.
+2. Choose the **Security credentials** tab. Under **Multi-factor authentication (MFA)**, choose
+   **Assign MFA device**.
+3. For **Device name**, enter `shiguredd-phone`. Choose **Authenticator app**, and then choose
+   **Next**.
+4. Choose **Show QR code** and scan it with the app. If the app cannot scan, choose **Show secret
+   key** and type it in.
+5. Type two consecutive codes into **MFA code 1** and **MFA code 2**, and then choose **Add MFA**.
+6. Under **Multi-factor authentication (MFA)**, copy the device ARN
+   `arn:aws:iam::111122223333:mfa/shiguredd-phone` into `mfa_serial`.
+
+To check, run `aws sts get-caller-identity --profile app-deploy`. The CLI asks for an MFA code and
+returns the `assumed-role/my-app-deploy` ARN. If the source is the `dev-sg` Identity Center
+profile, it has no IAM MFA device of its own. MFA for those users is set in IAM Identity Center,
+and I did not verify how a **Require MFA** trust policy treats that session.
 
 ### 4.4 credential_process
 
@@ -487,6 +601,28 @@ Then keep the blast radius small:
 - Never commit the credentials file, never put keys in `.env` files that are tracked by Git, and
   never `setx` them as permanent environment variables.
 
+#### Console steps {#console-create-access-key}
+
+These steps create a key for the `sandbox` profile and later retire the old one. IAM is global,
+so the Region selector does not apply. Do not create access keys for the root user.
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/.
+2. In the navigation pane, choose **Users**. Choose the user name, and then choose the
+   **Security credentials** tab.
+3. In the **Access keys** section, choose **Create access key**.
+4. On the **Access key best practices & alternatives** page, choose **Other**, and then choose
+   **Next**.
+5. Optionally enter a description tag value, and then choose **Create access key**.
+6. On the **Retrieve access keys** page, choose **Show** or **Download .csv file**. This is the
+   only time the secret access key is shown. Enter the values in
+   `aws configure --profile sandbox`, and then choose **Done**.
+7. To rotate, create the second key the same way and switch the profile to it. Check the old
+   key's **Last used** value, and then choose **Actions** and **Deactivate**. Later, choose
+   **Actions** and **Delete**. The dialog deactivates the key first and then asks you to
+   confirm the deletion.
+
+To check, run `aws sts get-caller-identity --profile sandbox`. It returns the IAM user ARN.
+
 ## 5. ap-east-1 Is an Opt-in Region
 
 Asia Pacific (Hong Kong) `ap-east-1` launched after March 20, 2019, so it is an **opt-in Region**:
@@ -504,6 +640,23 @@ aws account get-region-opt-status --region-name ap-east-1 --profile dev-sg
 
 AWS notes that enabling takes a few minutes for most accounts and sometimes several hours; you
 cannot use the Region until the status is `ENABLED`.
+
+### Console steps {#console-enable-opt-in-region}
+
+These steps enable `ap-east-1` for a standalone account.
+
+1. Sign in as the root user, or as an IAM user or role with `account:ListRegions` and
+   `account:EnableRegion` permissions.
+2. Choose your account name at the top right of the window, and then choose **Account**.
+3. On the **Account** page, scroll down to the **AWS Regions** section.
+4. Choose **Asia Pacific (Hong Kong)**, and then choose **Enable**.
+5. Review the displayed text, and then choose **Enable region**.
+6. Wait until the Region is enabled. This usually takes minutes and sometimes hours.
+
+To check, open the Region selector and confirm that **Asia Pacific (Hong Kong)** is listed, or
+run the `get-region-opt-status` command above and look for `ENABLED`. In an organization, the
+management account can do the same for a member account from the AWS Organizations console
+(**AWS accounts**, the account, the **Account settings** tab, then **Regions**).
 
 **The classic failure.** If your profile says `region = ap-east-1` but the account has not enabled
 it (or enabling is still in progress), calls are rejected as an authentication problem rather
@@ -1007,6 +1160,15 @@ The AWS Toolkits use the same profiles, so you sign in once:
 - [IAM: Manage AWS STS in an AWS Region](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_region-endpoints.html)
 - [IAM: Manage access keys for IAM users](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html)
 - [IAM Identity Center: Set session duration](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtosessionduration.html)
+- [IAM Identity Center: Enable IAM Identity Center](https://docs.aws.amazon.com/singlesignon/latest/userguide/enable-identity-center.html)
+- [IAM Identity Center: Add users to your Identity Center directory](https://docs.aws.amazon.com/singlesignon/latest/userguide/addusers.html)
+- [IAM Identity Center: Create a permission set](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtocreatepermissionset.html)
+- [IAM Identity Center: Assign user or group access to AWS accounts](https://docs.aws.amazon.com/singlesignon/latest/userguide/assignusers.html)
+- [IAM Identity Center: Customizing the AWS access portal URL](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtochangeURL.html)
+- [IAM: Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
+- [IAM: Create a role to give permissions to an IAM user](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user.html)
+- [IAM: Assign a virtual MFA device in the AWS Management Console](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_enable_virtual.html)
+- [IAM: Update access keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html)
 - [Boto3: Credentials](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html)
 - [AWS SDK for .NET v4: Credential and profile resolution](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/creds-assign.html)
 - [AWS SDK for .NET v4: IAM Identity Center authentication](https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/sso.html)
