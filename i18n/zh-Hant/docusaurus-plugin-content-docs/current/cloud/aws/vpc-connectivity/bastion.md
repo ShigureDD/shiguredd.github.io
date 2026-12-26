@@ -1,6 +1,6 @@
 ---
 sidebar_position: 4
-description: 不開放公開 SSH 或 RDP，改用 Session Manager、EC2 Instance Connect Endpoint 或經強化的 bastion host 存取私有 EC2 執行個體和數據庫。
+description: 不開放公開 SSH 或 RDP，改用 Session Manager、EC2 Instance Connect Endpoint 或經強化的 bastion host 存取私有 EC2 執行個體和資料庫。
 author: ShigureDD
 tags:
   - AWS
@@ -25,7 +25,7 @@ last_update:
 
 # Bastion 與安全管理存取
 
-這是我讓工程師取得私有 EC2 執行個體 shell 存取權、以及通往私有數據庫路徑的做法，過程中不需要向互聯網開放 SSH (22) 或 RDP (3389)。我的預設選擇是 **AWS Systems Manager Session Manager**；需要原生 SSH 或 RDP 用戶端時，則用 **EC2 Instance Connect Endpoint (EICE)**；傳統 EC2 bastion 是最後手段。本頁建基於 [Amazon VPC](/docs/cloud/aws/vpc-connectivity/vpc) 的子網佈局。範例使用 **ap-east-1（香港）**。
+這是我讓工程師取得私有 EC2 執行個體 shell 存取權、以及通往私有資料庫路徑的做法，過程中不需要向互聯網開放 SSH (22) 或 RDP (3389)。我的預設選擇是 **AWS Systems Manager Session Manager**；需要原生 SSH 或 RDP 用戶端時，則用 **EC2 Instance Connect Endpoint (EICE)**；傳統 EC2 bastion 是最後手段。本頁建基於 [Amazon VPC](/docs/cloud/aws/vpc-connectivity/vpc) 的子網佈局。範例使用 **ap-east-1（香港）**。
 
 已於 2026 年 12 月對照官方文件核實。
 
@@ -65,7 +65,7 @@ flowchart TD
     D -->|No| VPN["Private network path such as Site-to-Site VPN"]
 ```
 
-很多團隊最終兩者並用：Session Manager（shell 和數據庫 tunnel 的預設方式），加上每個 VPC 一個 EICE（break-glass 用途，或堅持使用純 SSH 的工具）。
+很多團隊最終兩者並用：Session Manager（shell 和資料庫 tunnel 的預設方式），加上每個 VPC 一個 EICE（break-glass 用途，或堅持使用純 SSH 的工具）。
 
 ## Session Manager
 
@@ -235,7 +235,7 @@ resource "aws_ec2_instance_connect_endpoint" "this" {
 }
 ```
 
-給工程師的 IAM policy（僅供說明，帳戶和 endpoint ID 為佔位符）。它只允許在標記了 `Environment = prod` 的執行個體上使用 Session Manager、允許數據庫 port forwarding、只能結束自己的 session，以及經 EICE SSH 到應用子網，每次最多一小時。
+給工程師的 IAM policy（僅供說明，帳戶和 endpoint ID 為佔位符）。它只允許在標記了 `Environment = prod` 的執行個體上使用 Session Manager、允許資料庫 port forwarding、只能結束自己的 session，以及經 EICE SSH 到應用子網，每次最多一小時。
 
 如果工程師自備 key（即下面 `ssh -i ... open-tunnel` 的例子），只需要 `OpenTunnel`。若執行 `aws ec2-instance-connect ssh` 時不加 `--private-key-file`，CLI 會推送一個臨時 public key，這樣還需要 `ec2-instance-connect:SendSSHPublicKey`（以 `ec2:osuser` 限制範圍）及 `ec2:DescribeInstances`。`EiceSendSshPublicKey` 這個 statement 就是為此而設；如果工程師一律用自己的 key，可以刪去。
 
@@ -353,7 +353,7 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 
 - 移除所有來自 `0.0.0.0/0` 的 inbound 22 和 3389 規則。AWS Config managed rule 或 Security Hub control 可以標示出這些規則。
 - 以 resource tag 和允許的 document 限制 `ssm:StartSession`；不要授予 `ssm:*`。
-- 存取數據庫時優先使用 port forwarding，而不是在執行個體上運行數據庫用戶端。
+- 存取資料庫時優先使用 port forwarding，而不是在執行個體上運行資料庫用戶端。
 - 為 shell session 開啟 KMS 加密和 session 記錄；把記錄存放在管理員無法刪除的 bucket。
 - 以 `remotePort`、`privateIpAddress` 和 `maxTunnelDuration` 條件限制 EICE。
 - 保持 `AmazonSSMManagedInstanceCore` instance role 精簡；應用程式權限放在另一個 policy。
@@ -381,7 +381,7 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 | --- | --- | --- |
 | 建立 interface endpoint 但沒有開啟 `enableDnsHostnames` | Agent 仍然嘗試連到公有 endpoint | 開啟兩個 VPC DNS 屬性及 `private_dns_enabled` |
 | 忘記為較舊的 agent 建立 `ec2messages` | 部分執行個體從未註冊 | 建立它，或把 SSM Agent 升級到 3.3.40.0 或以上 |
-| 以為 port forwarding 會有 session 記錄 | 數據庫 tunnel 的記錄是空的 | 記錄只涵蓋 shell session；以 CloudTrail 和數據庫記錄審計 tunnel |
+| 以為 port forwarding 會有 session 記錄 | 資料庫 tunnel 的記錄是空的 | 記錄只涵蓋 shell session；以 CloudTrail 和資料庫記錄審計 tunnel |
 | Terraform `preserve_client_ip` 預設值 | 因執行個體 SG 不允許用戶端 IP 而連線失敗 | 設定 `preserve_client_ip = false`，並允許 endpoint SG |
 | 在同一 VPC 建立第二個 EICE | 建立失敗 | 每個 VPC 只限 1 個；共用它 |
 | 用 EICE 複製檔案 | 傳輸緩慢或被限速 | 大量數據用 S3 |

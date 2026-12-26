@@ -251,7 +251,7 @@ Microsoft.Identity.Web 也提供 `HttpContext.ValidateAppRole("Orders.Sync.All")
 ## 6. 在 Node.js 中強制檢查角色
 
 用 [jose](https://github.com/panva/jose)（v6，`createRemoteJWKSet` 與 `jwtVerify`）自行驗證 JWT，
-再檢查 `roles`。Express 中介軟體示意：
+再檢查 `roles`。Express 中介軟件示意：
 
 ```js
 import express from "express";

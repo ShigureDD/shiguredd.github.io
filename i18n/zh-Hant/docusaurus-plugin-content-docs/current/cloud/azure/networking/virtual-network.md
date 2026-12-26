@@ -113,14 +113,14 @@ NSG 是有狀態的允許/拒絕清單，按 5-tuple (來源、來源埠、目�
 
 每個 NSG 都包含的預設規則：
 
-| Direction | Name | Priority | Source | Destination | Access |
+| 方向 | 名稱 | 優先順序 | 來源 | 目的地 | 存取 |
 | --- | --- | --- | --- | --- | --- |
-| Inbound | AllowVNetInBound | 65000 | VirtualNetwork | VirtualNetwork | Allow |
-| Inbound | AllowAzureLoadBalancerInBound | 65001 | AzureLoadBalancer | Any | Allow |
-| Inbound | DenyAllInbound | 65500 | Any | Any | Deny |
-| Outbound | AllowVnetOutBound | 65000 | VirtualNetwork | VirtualNetwork | Allow |
-| Outbound | AllowInternetOutBound | 65001 | Any | Internet | Allow |
-| Outbound | DenyAllOutBound | 65500 | Any | Any | Deny |
+| 入站 | AllowVNetInBound | 65000 | VirtualNetwork | VirtualNetwork | 允許 |
+| 入站 | AllowAzureLoadBalancerInBound | 65001 | AzureLoadBalancer | Any | 允許 |
+| 入站 | DenyAllInbound | 65500 | Any | Any | 拒絕 |
+| 出站 | AllowVnetOutBound | 65000 | VirtualNetwork | VirtualNetwork | 允許 |
+| 出站 | AllowInternetOutBound | 65001 | Any | Internet | 允許 |
+| 出站 | DenyAllOutBound | 65500 | Any | Any | 拒絕 |
 
 注意 `VirtualNetwork` 包括已 peering 的 VNet 以及透過閘道學到的內部部署範圍，所以 `AllowVNetInBound` 比看上去寬鬆。需要分段隔離時，請在各層之間加上明確的拒絕規則。
 
