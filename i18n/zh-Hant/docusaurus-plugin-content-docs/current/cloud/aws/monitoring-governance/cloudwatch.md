@@ -244,6 +244,19 @@ aws logs start-live-tail \
   --log-event-filter-pattern "ERROR"
 ```
 
+#### 主控台步驟 {#console-live-tail}
+
+1. 開啟 [CloudWatch console](https://console.aws.amazon.com/cloudwatch/)。在右上角的區域選擇器選擇 **Asia Pacific (Hong Kong)**（ap-east-1）。
+2. 在導覽窗格選擇 **Logs**、**Live tail**。
+3. 在 **Select log groups** 選取 `/app/checkout`。最多可選取 10 個 log group。
+4. 選用步驟。只選取一個 log group 時，可在 **Select log streams** 選取 log stream，或在第二個方塊輸入 stream 名稱前綴。
+5. 在 **Add filter patterns** 輸入 `ERROR`。篩選條件區分大小寫。
+6. 選擇 **Apply filters**。符合的事件開始出現。計時器顯示 session 已執行的時間，**events/sec** 顯示每秒符合的事件數目。
+7. 在事件視窗任何位置點選即可暫停事件流。選擇事件旁的箭頭可展開該事件。
+8. 完成後選擇 **Stop**，因為 session 按分鐘計費。
+
+Live Tail 主控台需要 web socket。如網絡封鎖 web socket，請改用上面的 CLI 指令。
+
 ### Data protection（遮蔽）
 
 Data protection policy 會偵測電郵、信用卡號碼或 access key 等敏感資料，並在讀取時遮蔽。只有擁有 `logs:Unmask`
@@ -399,6 +412,62 @@ resource "aws_sns_topic_subscription" "email" {
 }
 ```
 
+#### 主控台步驟 {#console-kms-sns}
+
+1. 開啟 [AWS KMS console](https://console.aws.amazon.com/kms)。在區域選擇器選擇 **Asia Pacific (Hong Kong)**（ap-east-1）。
+2. 在導覽窗格選擇 **Customer managed keys**，然後選擇 **Create key**。
+3. **Key type** 選擇 **Symmetric**，**Key usage** 選擇 **Encrypt and decrypt**，然後選擇 **Next**。
+4. 輸入別名，例如 `observability`，以及描述 `CloudWatch Logs and alert topic encryption`。選擇 **Next**。
+5. 選擇管理此金鑰的 IAM 使用者及角色，然後選擇 **Next**。不要加入金鑰使用者（key users）。CloudWatch Logs 及 CloudWatch alarm 的存取權限來自金鑰政策。選擇 **Next**。
+6. 檢查設定，然後選擇 **Finish**。
+7. 選擇新的別名以開啟金鑰詳情。在 **Key policy** 部分選擇 **Switch to policy view**，再選擇 **Edit**。以下方的 JSON 取代整份政策，其陳述式與上面的 HCL 相同，然後選擇 **Save changes**。
+8. 選擇 **Key rotation** 分頁。在 **Automatic key rotation** 部分選擇 **Edit**，將 **Key rotation** 設為 **Enable**，然後選擇 **Save**。
+9. 在同一區域開啟 [Amazon SNS console](https://console.aws.amazon.com/sns/home)。選擇 **Topics**，然後選擇 **Create topic**。**Type** 選擇 **Standard**，**Name** 輸入 `ops-alerts`。
+10. 展開 **Encryption** 部分並選擇 **Enable encryption**。在 **KMS key** 欄位選擇 `observability` 金鑰。不要保留 **(Default) alias/aws/sns** 金鑰。選擇 **Create topic**。
+11. 選擇 **Subscriptions**，然後選擇 **Create subscription**。在 **Topic ARN** 選取 `ops-alerts` topic，**Protocol** 選擇 **Email**，在 **Endpoint** 輸入 `oncall@example.com`，然後選擇 **Create subscription**。
+12. 從 SNS 寄到 `oncall@example.com` 的電郵確認訂閱。
+13. 如要檢查，金鑰的政策檢視應顯示三個陳述式 ID，**Key rotation** 分頁應顯示已啟用自動輪替，topic 詳情應顯示 `observability` 金鑰。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AccountAdmin",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::111122223333:root" },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "AllowCloudWatchLogs",
+      "Effect": "Allow",
+      "Principal": { "Service": "logs.ap-east-1.amazonaws.com" },
+      "Action": [
+        "kms:Encrypt*",
+        "kms:Decrypt*",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*",
+        "kms:Describe*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnLike": { "kms:EncryptionContext:aws:logs:arn": "arn:aws:logs:ap-east-1:111122223333:log-group:*" }
+      }
+    },
+    {
+      "Sid": "AllowCloudWatchAlarmsToPublish",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudwatch.amazonaws.com" },
+      "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+這些資源只應選用一種管理方式。如金鑰或 topic 由 Terraform 管理，下一次 `terraform apply` 會還原在主控台所作的修改。
+
 ### 設定保留期及 KMS 的 log group，加上 metric filter
 
 ```hcl
@@ -424,6 +493,18 @@ resource "aws_cloudwatch_log_metric_filter" "app_errors" {
   }
 }
 ```
+
+#### 主控台步驟 {#console-log-group-metric-filter}
+
+1. 開啟 [CloudWatch console](https://console.aws.amazon.com/cloudwatch/)，區域為 **Asia Pacific (Hong Kong)**（ap-east-1）。在導覽窗格選擇 **Log Management**。
+2. 選擇 **Actions**，然後選擇 **Create log group**。名稱輸入 `/app/checkout`。
+3. 在同一頁面將保留期設為 30 日，保留 Standard log class，選取 `observability` 金鑰，並啟用刪除保護（欄位標籤 not verified against the current console）。選擇 **Create log group**。
+4. 金鑰及 log class 必須在建立時設定。主控台無法為現有 log group 關聯 KMS 金鑰，而 log class 在建立後不能更改。如漏設金鑰，請改為執行 `aws logs associate-kms-key`。
+5. 如漏設保留期，選擇該 log group 在 **Retention** 欄的值，例如 **Never Expire**。在 **Retention setting** 將 **Expire events after** 設為 30 日，然後選擇 **Save**。如漏設刪除保護，選取該 log group，然後選擇 **Actions**、**Edit deletion protection**。
+6. 選擇 `/app/checkout` log group 名稱。選擇 **Actions**，然後選擇 **Create metric filter**。
+7. 在 **Filter pattern** 輸入 `{ $.level = "error" }`。可在 **Test Pattern** 貼上一行 JSON 日誌範例進行測試。選擇 **Next**。
+8. Filter 名稱輸入 `checkout-errors`。在 **Metric details** 下，**Metric namespace** 設為 `App/checkout`（第一次需選擇 **Create new**），**Metric name** 設為 `ErrorCount`，**Metric value** 設為 `1`。將預設值設為 `0`（not verified against the current console）。選擇 **Create metric filter**。
+9. 如要檢查，log group 的 **Metric filters** 分頁應列出 `checkout-errors`。`ErrorCount` 指標要在第一個符合的事件出現後才會顯示。
 
 ### Alarm：static、metric math 及 composite
 
@@ -501,6 +582,25 @@ resource "aws_cloudwatch_composite_alarm" "checkout_user_impact" {
 }
 ```
 
+#### 主控台步驟 {#console-alarms}
+
+1. 開啟 [CloudWatch console](https://console.aws.amazon.com/cloudwatch/)，區域為 **Asia Pacific (Hong Kong)**（ap-east-1）。在導覽窗格選擇 **Alarms**、**All alarms**，然後選擇 **Create alarm**。
+2. 選擇 **Select Metric**。在 **Custom namespaces** 下開啟 `App/checkout` 命名空間並選取 `ErrorCount`。在 **Graphed metrics** 分頁將 **Statistic** 設為 Sum，**Period** 設為 5 分鐘。選擇 **Select metric**。
+3. 在 **Conditions** 下，**Whenever metric is** 選擇大於，並在 **than...** 輸入 `10`。選擇 **Additional configuration**。將 **Datapoints to alarm** 設為 1 out of 1，**Missing data treatment** 設為將缺失資料視為未違反閾值。選擇 **Next**。
+4. 在 **Notification** 下選擇 **Remove**，令此警報沒有任何動作。選擇 **Next**。名稱輸入 `checkout-errors-high`，描述輸入 `More than 10 application errors in 5 minutes`。選擇 **Next**，然後選擇 **Create alarm**。
+5. 再次選擇 **Create alarm**，然後選擇 **Select Metric**。在搜尋方塊輸入 `app/checkout-alb/0123456789abcdef`，並選取該 load balancer 的 `HTTPCode_Target_5XX_Count` 及 `RequestCount`。
+6. 在 **Graphed metrics** 分頁將兩個指標的 **Statistic** 設為 Sum，**Period** 設為 1 分鐘。
+7. 選擇 **Add math**，然後選擇 **Start with an empty expression**。輸入 `100 * errors / MAX([errors, requests])`，然後選擇 **Apply**。在 **ID** 欄選擇筆形圖示，把 `HTTPCode_Target_5XX_Count` 及 `RequestCount` 的 ID 分別改為 `errors` 及 `requests`。可選擇把運算式的標籤改為 `5XX rate (%)`。
+8. 取消勾選兩個指標，只保留運算式，然後選擇 **Select metric**。
+9. **Whenever expression is** 選擇大於，並在 **than...** 輸入 `5`。選擇 **Additional configuration**。將 **Datapoints to alarm** 設為 3 out of 5，**Missing data treatment** 設為將缺失資料視為未違反閾值。選擇 **Next**。
+10. 在 **Notification** 下選擇 **Remove**。選擇 **Next**。名稱輸入 `checkout-alb-5xx-rate`，描述輸入 `Target 5XX rate above 5 percent for 3 of 5 minutes`。選擇 **Next**，然後選擇 **Create alarm**。
+11. 在 **All alarms** 勾選 `checkout-alb-5xx-rate` 及 `checkout-errors-high`，然後選擇 **Create composite alarm**。
+12. 在 **Specify composite alarm conditions** 下，**Conditions** 方塊列出兩個警報，各自使用 `ALARM` 函數並以 `OR` 連接。將 `OR` 改為 `AND`。選擇 **Next**。
+13. 在 **Configure actions** 的 **Notification** 下，保留 In alarm 觸發，選擇使用現有 SNS topic，然後選擇 `ops-alerts`。選擇 **Add notification**，將觸發設為 OK，再次選擇 `ops-alerts`。選擇 **Next**。
+14. 在 **Add name and description** 下輸入 `checkout-user-impact` 及描述 `Page only when users see errors and the app logs errors`。選擇 **Next**。在 **Preview and create** 下選擇 **Create composite alarm**。
+15. AWS 文件中的主控台程序沒有涵蓋 actions suppressor。請在 composite alarm 的動作抑制設定中，將 `maintenance-window` 設為抑制警報，等待期為 120 秒，延長期為 300 秒（not verified against the current console）。`maintenance-window` 警報必須已經存在。
+16. 如要檢查，**All alarms** 應列出三個警報。只有 `checkout-user-impact` 設有動作，與 HCL 相同。
+
 ### Dashboard
 
 ```hcl
@@ -542,6 +642,18 @@ resource "aws_cloudwatch_dashboard" "checkout" {
 }
 ```
 
+#### 主控台步驟 {#console-dashboard}
+
+1. 開啟 [CloudWatch console](https://console.aws.amazon.com/cloudwatch/)，區域為 **Asia Pacific (Hong Kong)**（ap-east-1）。Dashboard 是全域資源，但新增的指標 widget 會使用你所選的區域。
+2. 在導覽窗格選擇 **Dashboards**，然後選擇 **Create dashboard**。在 **Create new dashboard** 對話方塊輸入 `checkout`，然後選擇 **Create dashboard**。
+3. 在 **Add to this dashboard** 對話方塊選擇 **Line**，然後選擇 **Configure**。在 **Add metric graph** 對話方塊搜尋 `app/checkout-alb/0123456789abcdef`，並選取 `RequestCount` 及 `HTTPCode_Target_5XX_Count`。將統計方式設為 Sum，週期設為 1 分鐘。選擇 **Create widget**。
+4. 將圖表重新命名為 `ALB requests and target 5XX`。
+5. 選擇 **+** 符號，然後選擇 **Alarm status**。勾選 `checkout-user-impact`，然後選擇 **Create widget**。選擇 **Add to dashboard**。
+6. 選擇 **Save dashboard**。
+7. 如要檢查，`checkout` dashboard 應顯示 ALB 圖表及 `checkout-user-impact` 的警報狀態。
+
+如此 dashboard 由 Terraform 管理，主控台的修改會在下一次 apply 時遺失，因為 Terraform 會重寫整個 `dashboard_body`。
+
 以 AWS CLI 作同樣的保留期更改，適合用來清理服務建立的 log group：
 
 ```bash
@@ -550,6 +662,14 @@ aws logs put-retention-policy \
   --log-group-name /aws/lambda/checkout-worker \
   --retention-in-days 30
 ```
+
+#### 主控台步驟 {#console-log-retention}
+
+1. 開啟 [CloudWatch console](https://console.aws.amazon.com/cloudwatch/)，區域為 **Asia Pacific (Hong Kong)**（ap-east-1）。
+2. 在導覽窗格選擇 **Logs**、**Log groups**。較新的版面將此頁面標示為 **Log Management**。
+3. 找出 `/aws/lambda/checkout-worker`。在其 **Retention** 欄選擇目前的設定，例如 **Never Expire**。
+4. 在 **Retention setting** 將 **Expire events after** 設為 30 日，然後選擇 **Save**。
+5. 如要檢查，該 log group 的 **Retention** 欄應顯示新的值。
 
 ## 入門 alarm 組合
 
@@ -648,3 +768,15 @@ aws logs put-retention-policy \
 - [Terraform aws_cloudwatch_log_group](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group)
 - [Terraform aws_cloudwatch_metric_alarm](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm)
 - [Terraform aws_cloudwatch_composite_alarm](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_composite_alarm)
+- [Encrypt log data in CloudWatch Logs using AWS Key Management Service](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html)
+- [Protecting log groups from deletion](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/protecting-log-groups-from-deletion.html)
+- [Create a metric filter for a log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CreateMetricFilterProcedure.html)
+- [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html)
+- [Create a CloudWatch alarm based on a metric math expression](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create-alarm-on-metric-math-expression.html)
+- [Creating a customized CloudWatch dashboard](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/create_dashboard.html)
+- [Adding an alarm status widget to a CloudWatch dashboard](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/add_alarm_widget_dashboard.html)
+- [Create a symmetric encryption KMS key](https://docs.aws.amazon.com/kms/latest/developerguide/create-symmetric-cmk.html)
+- [Change a key policy](https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying.html)
+- [Enable automatic key rotation](https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-enable.html)
+- [Creating an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html)
+- [Creating a subscription to an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-subscribe-endpoint-to-topic.html)

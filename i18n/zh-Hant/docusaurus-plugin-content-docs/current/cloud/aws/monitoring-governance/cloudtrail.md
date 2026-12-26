@@ -224,6 +224,63 @@ resource "aws_kms_key" "trail" {
 }
 ```
 
+#### 主控台步驟 {#console-kms-key}
+
+1. 登入日誌封存帳戶（444455556666），開啟 [AWS KMS console](https://console.aws.amazon.com/kms)。在右上角的區域選擇器選擇 **Asia Pacific (Singapore)**（ap-southeast-1）。
+2. 在導覽窗格選擇 **Customer managed keys**，然後選擇 **Create key**。
+3. **Key type** 選擇 **Symmetric**，**Key usage** 選擇 **Encrypt and decrypt**，然後選擇 **Next**。
+4. 輸入別名，例如 `org-cloudtrail`，以及描述 `CloudTrail organization trail logs`。主控台規定必須設定別名。選擇 **Next**。
+5. 選擇管理此金鑰的 IAM 使用者及角色，然後選擇 **Next**。不要加入金鑰使用者（key users）。CloudTrail 的存取權限來自金鑰政策。選擇 **Next**。
+6. 檢查設定，然後選擇 **Finish**。
+7. 選擇新的別名以開啟金鑰詳情。在 **Key policy** 部分選擇 **Switch to policy view**，再選擇 **Edit**。以下方的 JSON 取代整份政策，其陳述式與上面的 HCL 相同，然後選擇 **Save changes**。
+8. 選擇 **Key rotation** 分頁。在 **Automatic key rotation** 部分選擇 **Edit**，將 **Key rotation** 設為 **Enable**，保留預設的 365 日輪替週期，然後選擇 **Save**。
+9. 如要檢查，重新開啟金鑰。政策檢視應顯示四個陳述式 ID，**Key rotation** 分頁應顯示已啟用自動輪替。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EnableAccountAdministration",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::444455556666:root" },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "AllowCloudTrailEncryptLogs",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "kms:GenerateDataKey*",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail" },
+        "StringLike": { "kms:EncryptionContext:aws:cloudtrail:arn": "arn:aws:cloudtrail:*:111122223333:trail/*" }
+      }
+    },
+    {
+      "Sid": "AllowCloudTrailDescribeKey",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "kms:DescribeKey",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail" }
+      }
+    },
+    {
+      "Sid": "AllowAuditorsDecrypt",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::444455556666:role/SecurityAudit" },
+      "Action": "kms:Decrypt",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+主控台建立金鑰時沒有刪除等待期欄位。只有在排程刪除金鑰時才會選擇等待期。主控台寫入的預設金鑰政策亦與 HCL 政策不同，因此必須將其取代。
+
 ### 3. 日誌封存 bucket
 
 ```hcl
@@ -311,6 +368,21 @@ resource "aws_s3_bucket_lifecycle_configuration" "trail" {
   }
 }
 ```
+
+#### 主控台步驟 {#console-log-archive-bucket}
+
+1. 留在日誌封存帳戶，開啟 [Amazon S3 console](https://console.aws.amazon.com/s3/)。在導覽列的區域選擇器選擇 **Asia Pacific (Singapore)**（ap-southeast-1）。Bucket 必須與 KMS 金鑰位於同一區域。
+2. 選擇 **General purpose buckets**，然後選擇 **Create bucket**。
+3. **Bucket name** 輸入 `example-org-cloudtrail-444455556666`。
+4. 在 **Object Ownership** 下保留 **Bucket owner enforced (default)**。在 **Block Public Access settings for this bucket** 下保留全部四項設定開啟。
+5. 在 **Bucket Versioning** 下選擇 **Enable**。
+6. 在 **Default encryption** 下，**Encryption type** 選擇 **Server-side encryption with AWS Key Management Service keys (SSE-KMS)**。**AWS KMS key** 選擇 **Choose from your AWS KMS keys**，並選取 `org-cloudtrail` 金鑰。保留 **Bucket Key** 啟用。
+7. 展開 **Advanced settings**。在 Object Lock 下選擇 **Enable** 並確認警告。選擇 **Create bucket**。
+8. 開啟該 bucket，選擇 **Properties** 分頁。在 **Object Lock** 部分選擇 **Edit**。將 **Default retention** 設為 **Enable**，**Retention mode** 設為 **Governance mode**，**Default retention period** 設為 `365` 日。選擇 **Save changes**。
+9. 選擇 **Management** 分頁，然後選擇 **Create lifecycle rule**。**Lifecycle rule name** 輸入 `archive-then-expire`。選擇 **This rule applies to all objects in the bucket**，並勾選 **I acknowledge that this rule applies to all objects in the bucket**。
+10. 在 **Lifecycle rule actions** 下勾選 **Transition current versions of objects between storage classes**、**Expire current versions of objects** 及 **Permanently delete previous versions of objects**。
+11. 在 **Storage class transitions** 下選擇 **S3 Glacier Instant Retrieval**，並在 **Days after object creation** 輸入 `90`。在 **Expire current versions of objects** 下，於 **Number of days after object creation** 輸入 `2557`。在 **Permanently delete noncurrent versions of objects** 下，於 **Days after objects become noncurrent** 輸入 `30`。選擇 **Create rule**。
+12. 如要檢查，規則應出現在 **Lifecycle rules** 之下，**Properties** 分頁應顯示已啟用版本控制、使用該金鑰的 SSE-KMS，以及 Object Lock 預設保留設定。
 
 ### 4. Bucket 政策
 
@@ -407,6 +479,72 @@ resource "aws_s3_bucket_policy" "trail" {
 }
 ```
 
+#### 主控台步驟 {#console-bucket-policy}
+
+1. 在 S3 主控台選擇 **General purpose buckets**，開啟 `example-org-cloudtrail-444455556666`。
+2. 選擇 **Permissions** 分頁。在 **Bucket policy** 下選擇 **Edit**。
+3. 在 **Policy** 方塊貼上下方的 JSON。其四個陳述式與上面的 HCL 相同。選擇 **Save changes**。
+4. 如要檢查，**Permissions** 分頁的 **Bucket policy** 下應顯示該政策。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AWSCloudTrailAclCheck",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "s3:GetBucketAcl",
+      "Resource": "arn:aws:s3:::example-org-cloudtrail-444455556666",
+      "Condition": {
+        "StringEquals": { "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail" }
+      }
+    },
+    {
+      "Sid": "AWSCloudTrailWrite",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::example-org-cloudtrail-444455556666/AWSLogs/111122223333/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:x-amz-acl": "bucket-owner-full-control",
+          "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail"
+        }
+      }
+    },
+    {
+      "Sid": "AWSCloudTrailOrganizationWrite",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudtrail.amazonaws.com" },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::example-org-cloudtrail-444455556666/AWSLogs/o-exampleorgid/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:x-amz-acl": "bucket-owner-full-control",
+          "aws:SourceArn": "arn:aws:cloudtrail:ap-southeast-1:111122223333:trail/org-trail"
+        }
+      }
+    },
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": { "AWS": "*" },
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::example-org-cloudtrail-444455556666",
+        "arn:aws:s3:::example-org-cloudtrail-444455556666/*"
+      ],
+      "Condition": {
+        "Bool": { "aws:SecureTransport": "false" }
+      }
+    }
+  ]
+}
+```
+
+如果此 bucket 由 Terraform 管理，在主控台修改政策會造成漂移（drift）。下次執行 `terraform apply` 時，HCL 版本會將其覆寫。
+
 ### 5. 送往 CloudWatch Logs
 
 Log group 必須位於 trail 的主區域。見[把事件送往 CloudWatch Logs](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/send-cloudtrail-events-to-cloudwatch-logs.html)。
@@ -446,6 +584,8 @@ resource "aws_iam_role_policy" "trail_cwl" {
   policy = data.aws_iam_policy_document.trail_cwl.json
 }
 ```
+
+主控台沒有獨立的步驟處理這部分。下一步的追蹤精靈可以建立 log group 及 IAM 角色（**New**），或使用上面建立的資源（**Existing**）。
 
 ### 6. 組織追蹤
 
@@ -503,6 +643,22 @@ resource "aws_cloudtrail" "org" {
 }
 ```
 
+#### 主控台步驟 {#console-organization-trail}
+
+1. 登入管理帳戶（111122223333），開啟 [CloudTrail console](https://console.aws.amazon.com/cloudtrail/)。在區域選擇器選擇 **Asia Pacific (Singapore)**（ap-southeast-1）。建立追蹤時所在的區域會成為其主區域。
+2. 在導覽窗格選擇 **Trails**，然後選擇 **Create trail**。
+3. **Trail name** 輸入 `org-trail`。勾選 **Enable for all accounts in my organization**。
+4. **Storage location** 選擇 **Use existing S3 bucket**。在 **Trail log bucket name** 輸入 `example-org-cloudtrail-444455556666`。該 bucket 位於另一個帳戶，因此需要手動輸入名稱。
+5. **Log file SSE-KMS encryption** 保留 **Enabled**。選擇 **Existing**，並在 **AWS KMS Alias** 輸入日誌封存帳戶中 `org-cloudtrail` 金鑰的完整 ARN。位於另一個帳戶的金鑰必須使用 ARN。
+6. 在 **Additional settings** 下，將 **Log file validation** 設為 **Enabled**。
+7. **CloudWatch Logs** 選擇 **Enabled**。Log group 選擇 **Existing** 並輸入 `/aws/cloudtrail/org-trail`，或選擇 **New** 並使用相同名稱。IAM 角色選擇 **Existing** 並選取 `cloudtrail-to-cloudwatch-logs`，或選擇 **New** 並檢查 **Policy document**。在主控台中，只有管理帳戶可以為組織追蹤設定 CloudWatch Logs。
+8. 選擇 **Next**。在 **Choose log events** 頁面勾選 **Management events** 及 **Data events**。在 **Management events** 下，**API activity** 保留勾選 **Read** 及 **Write**。
+9. 在 **Data events** 下，**Resource type** 選擇 S3 物件資源類型。將日誌選擇器範本改為 **Custom**，並在 **Selector name** 輸入 `S3 data events for the sensitive bucket`。為 **resources.ARN** 欄位加入條件，運算子選擇「starts with」，值為 `arn:aws:s3:::example-sensitive-bucket/`。可在 **JSON view** 檢查結果。
+10. 不要勾選 **Insights events**。選擇 **Next**。在 **Review and create** 頁面選擇 **Create trail**。
+11. 如要檢查，**Trails** 頁面應列出 `org-trail`，並顯示為多區域組織追蹤。數分鐘後，bucket 的 `AWSLogs/o-exampleorgid/` 之下應出現物件。
+
+在主控台建立的追蹤一律是多區域追蹤，與 `is_multi_region_trail = true` 一致。如果 log group 選擇了 **New**，請在 CloudWatch 主控台開啟該 log group 並修改 **Retention**，將 **Expire events after** 設為 365 日，與 HCL 相同。
+
 ### 7. Metric filter 及警報
 
 模式取自 [Security Hub CloudWatch 控制項](https://docs.aws.amazon.com/securityhub/latest/userguide/cloudwatch-controls.html)（CIS 基準）。
@@ -551,6 +707,22 @@ resource "aws_cloudwatch_metric_alarm" "security" {
 }
 ```
 
+#### 主控台步驟 {#console-metric-filters-alarms}
+
+1. 在管理帳戶開啟 [Amazon SNS console](https://console.aws.amazon.com/sns/home)，區域為 **Asia Pacific (Singapore)**（ap-southeast-1）。選擇 **Topics**，然後選擇 **Create topic**。**Type** 選擇 **Standard**，**Name** 輸入 `cloudtrail-security-alerts`。選擇 **Create topic**。
+2. 選用步驟。選擇 **Subscriptions**，然後選擇 **Create subscription**。在 **Topic ARN** 選取該 topic，**Protocol** 選擇 **Email**，在 **Endpoint** 輸入安全團隊的郵箱，然後選擇 **Create subscription**。從電郵確認訂閱。
+3. 在同一區域開啟 [CloudWatch console](https://console.aws.amazon.com/cloudwatch/)。在導覽窗格選擇 **Logs**，再選擇 **Log groups**，然後選擇 `/aws/cloudtrail/org-trail`。
+4. 選擇 **Actions**，然後選擇 **Create metric filter**。在 **Filter pattern** 貼上上面 map 中 `root-account-usage` 的模式，並將每個 `\"` 改為普通的 `"`。可在 **Test Pattern** 貼上真實事件進行測試。選擇 **Next**。
+5. Filter 名稱輸入 `root-account-usage`。在 **Metric details** 下，**Metric namespace** 設為 `CloudTrailSecurity`（第一次需選擇 **Create new**），**Metric name** 設為 `root-account-usage`，**Metric value** 設為 `1`。選擇 **Create metric filter**。
+6. 為 `console-login-without-mfa`、`iam-policy-changes` 及 `cloudtrail-config-changes` 重複步驟 4 及 5。Log group 的 **Metric filters** 分頁應列出全部四個。
+7. 在導覽窗格選擇 **Alarms**、**All alarms**，然後選擇 **Create alarm**。選擇 **Select Metric**，開啟 `CloudTrailSecurity` 命名空間並選取 `root-account-usage` 指標。在 **Graphed metrics** 分頁將 **Statistic** 設為 Sum，**Period** 設為 5 分鐘。選擇 **Select metric**。
+8. 在 **Conditions** 下，**Whenever metric is** 選擇大於或等於，並在 **than...** 輸入 `1`。選擇 **Additional configuration**。將 **Datapoints to alarm** 設為 1 out of 1，**Missing data treatment** 設為將缺失資料視為未違反閾值。選擇 **Next**。
+9. 在 **Notification** 下保留 In alarm 狀態觸發，並選取 `cloudtrail-security-alerts`。選擇 **Next**。名稱輸入 `cloudtrail-root-account-usage`，然後選擇 **Next**。在 **Preview and create** 頁面選擇 **Create alarm**。
+10. 為其餘三個指標重複步驟 7 至 9，名稱分別為 `cloudtrail-console-login-without-mfa`、`cloudtrail-iam-policy-changes` 及 `cloudtrail-cloudtrail-config-changes`。
+11. 如要檢查，**All alarms** 應列出四個警報。
+
+新 filter 產生的指標在有資料點之前不會顯示。在主控台中，可能需要等到出現符合的事件，才能在步驟 7 選取指標。Terraform 以名稱建立警報，因此沒有這個問題。
+
 ### 8. 偵測篡改 trail 的 EventBridge 規則
 
 CloudTrail 把事件送往[預設 event bus](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html)，detail type 為 `AWS API Call via CloudTrail`。預設 `ENABLED` 狀態的規則會匹配寫入類管理事件；唯讀事件則需要 `ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS` 狀態。必須有一條已啟用記錄的 trail。
@@ -576,6 +748,39 @@ resource "aws_cloudwatch_event_target" "trail_tampering_sns" {
 
 SNS topic 需要 topic policy，允許 `events.amazonaws.com` 及 `cloudwatch.amazonaws.com` 發佈。
 
+#### 主控台步驟 {#console-eventbridge-rule}
+
+1. 在管理帳戶開啟 [EventBridge console](https://console.aws.amazon.com/events/)，區域為 **Asia Pacific (Singapore)**（ap-southeast-1）。
+2. 在導覽窗格選擇 **Event buses**，然後選擇預設 bus。選擇 **Rules**、**Create rule**，再選擇 **Advanced Builder**。
+3. **Name** 輸入 `cloudtrail-tampering`。**Event bus** 選擇 **AWS default event bus**。**Rule type** 選擇 **Rule with an event pattern**。選擇 **Next**。
+4. **Event source** 選擇 **AWS events or EventBridge partner events**。在 **Creation method** 下，**Method** 選擇 **Custom pattern (JSON editor)**。將下方的模式貼到 **Event pattern**，然後選擇 **Next**。
+5. **Target type** 選擇 **AWS service**。在 **Select a target** 下選擇 SNS topic 目標，選擇 **Target in this account**，並選取 `cloudtrail-security-alerts`。選擇 **Next**，在標籤頁面再選擇 **Next**，然後選擇 **Create rule**。
+6. 開啟 SNS 主控台，選擇 **Topics**，選取 `cloudtrail-security-alerts` 並選擇 **Edit**。在 **Access policy** 下，將下方的陳述式加入 `Statement` 陣列，然後選擇 **Save changes**。
+7. 如要檢查，預設 event bus 的 **Rules** 清單應出現該規則，topic 的存取政策應包含新的陳述式。
+
+```json
+{
+  "source": ["aws.cloudtrail"],
+  "detail-type": ["AWS API Call via CloudTrail"],
+  "detail": {
+    "eventSource": ["cloudtrail.amazonaws.com"],
+    "eventName": ["StopLogging", "DeleteTrail", "UpdateTrail", "PutEventSelectors"]
+  }
+}
+```
+
+```json
+{
+  "Sid": "AllowEventsAndAlarmsPublish",
+  "Effect": "Allow",
+  "Principal": {
+    "Service": ["events.amazonaws.com", "cloudwatch.amazonaws.com"]
+  },
+  "Action": "sns:Publish",
+  "Resource": "arn:aws:sns:ap-southeast-1:111122223333:cloudtrail-security-alerts"
+}
+```
+
 ### 驗證日誌檔案完整性（AWS CLI，示例）
 
 [`validate-logs`](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-cli.html) 會以每小時的摘要（digest）檔案核對日誌檔案。你需要 bucket 的讀取權限（以及 `kms:Decrypt`），而且檔案不能被移動過。
@@ -593,6 +798,16 @@ aws cloudtrail lookup-events \
   --lookup-attributes AttributeKey=EventName,AttributeValue=ConsoleLogin \
   --max-results 20
 ```
+
+#### 主控台步驟 {#console-event-history}
+
+主控台沒有與 `validate-logs` 相等的功能。只能使用 AWS CLI 或自行編寫的程式驗證日誌檔案。事件歷史查詢則可以在主控台進行。
+
+1. 開啟 [CloudTrail console](https://console.aws.amazon.com/cloudtrail/)。在區域選擇器選擇 **Asia Pacific (Hong Kong)**（ap-east-1）。
+2. 在導覽窗格選擇 **Event history**。選擇預設 **Read-only** 篩選條件旁的 **X** 將其移除。
+3. 選擇 **Event name** 查詢屬性，並輸入 `ConsoleLogin`。
+4. 選擇 **Relative range** 或 **Absolute range** 設定時間範圍，最多為過去 90 日。
+5. 選擇一個事件以開啟其 **Event record**。如要匯出結果，選擇 **Download events**，再選擇 **Download as CSV** 或 **Download as JSON**。
 
 ## 查詢日誌
 
@@ -733,3 +948,20 @@ LIMIT 50
 - [Athena CloudTrail table with partition projection](https://docs.aws.amazon.com/athena/latest/ug/create-cloudtrail-table-partition-projection.html)
 - [AWS CloudTrail pricing](https://aws.amazon.com/cloudtrail/pricing/)
 - [Terraform aws_cloudtrail resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudtrail)
+- [Creating a trail for your organization in the console](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-an-organizational-trail-in-the-console.html)
+- [Validating CloudTrail log file integrity](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html)
+- [Viewing recent management events with the console](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events-console.html)
+- [Create a symmetric encryption KMS key](https://docs.aws.amazon.com/kms/latest/developerguide/create-symmetric-cmk.html)
+- [Change a key policy](https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying.html)
+- [Enable automatic key rotation](https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-enable.html)
+- [Creating a general purpose bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html)
+- [Configuring S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-configure.html)
+- [Setting an S3 Lifecycle configuration on a bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/how-to-set-lifecycle-configuration-intro.html)
+- [Adding a bucket policy by using the Amazon S3 console](https://docs.aws.amazon.com/AmazonS3/latest/userguide/add-bucket-policy.html)
+- [Working with log groups and log streams](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html)
+- [Creating an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html)
+- [Creating a subscription to an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-subscribe-endpoint-to-topic.html)
+- [Create a metric filter for a log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CreateMetricFilterProcedure.html)
+- [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html)
+- [Creating rules using the Advanced Builder](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-wizard.html)
+- [Using resource-based policies for Amazon EventBridge](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-use-resource-based.html)

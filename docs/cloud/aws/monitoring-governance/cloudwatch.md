@@ -261,6 +261,19 @@ aws logs start-live-tail \
   --log-event-filter-pattern "ERROR"
 ```
 
+#### Console steps {#console-live-tail}
+
+1. Open the [CloudWatch console](https://console.aws.amazon.com/cloudwatch/). In the Region selector in the upper-right corner, choose **Asia Pacific (Hong Kong)** (ap-east-1).
+2. In the navigation pane, choose **Logs**, **Live tail**.
+3. For **Select log groups**, select `/app/checkout`. You can select up to 10 log groups.
+4. Optional. With only one log group selected, you can pick log streams under **Select log streams**, or enter a stream name prefix in the second box.
+5. In **Add filter patterns**, enter `ERROR`. The filter is case-sensitive.
+6. Choose **Apply filters**. Matching events start to appear. The timer shows how long the session has run, and **events/sec** shows how many events per second match.
+7. Choose anywhere in the events window to pause the flow. Choose the arrow next to an event to expand it.
+8. Choose **Stop** when you are done, because the session is billed per minute.
+
+The Live Tail console needs web sockets. If your network blocks them, use the CLI command above.
+
 ### Data protection (masking)
 
 A data protection policy detects sensitive data such as emails, credit card numbers or access keys
@@ -427,6 +440,62 @@ resource "aws_sns_topic_subscription" "email" {
 }
 ```
 
+#### Console steps {#console-kms-sns}
+
+1. Open the [AWS KMS console](https://console.aws.amazon.com/kms). In the Region selector, choose **Asia Pacific (Hong Kong)** (ap-east-1).
+2. In the navigation pane, choose **Customer managed keys**, then choose **Create key**.
+3. For **Key type**, choose **Symmetric**. For **Key usage**, choose **Encrypt and decrypt**. Choose **Next**.
+4. Enter an alias, for example `observability`, and the description `CloudWatch Logs and alert topic encryption`. Choose **Next**.
+5. Choose the IAM users and roles that administer the key and choose **Next**. Do not add key users. CloudWatch Logs and CloudWatch alarms get access from the key policy. Choose **Next**.
+6. Review the settings and choose **Finish**.
+7. Choose the new alias to open the key details. In the **Key policy** section, choose **Switch to policy view**, then choose **Edit**. Replace the policy with the JSON below, which has the same statements as the HCL above, and choose **Save changes**.
+8. Choose the **Key rotation** tab. In the **Automatic key rotation** section, choose **Edit**. Set **Key rotation** to **Enable** and choose **Save**.
+9. Open the [Amazon SNS console](https://console.aws.amazon.com/sns/home) in the same Region. Choose **Topics**, then **Create topic**. For **Type**, choose **Standard**. For **Name**, enter `ops-alerts`.
+10. Expand the **Encryption** section and choose **Enable encryption**. In the **KMS key** field, choose the `observability` key. Do not keep the **(Default) alias/aws/sns** key. Choose **Create topic**.
+11. Choose **Subscriptions**, then **Create subscription**. Select the `ops-alerts` topic in **Topic ARN**, choose **Email** for **Protocol**, enter `oncall@example.com` in **Endpoint**, and choose **Create subscription**.
+12. Confirm the subscription from the email that SNS sends to `oncall@example.com`.
+13. To check, the key policy view shows the three statement IDs, the **Key rotation** tab shows automatic rotation enabled, and the topic details show the `observability` key.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AccountAdmin",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::111122223333:root" },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "AllowCloudWatchLogs",
+      "Effect": "Allow",
+      "Principal": { "Service": "logs.ap-east-1.amazonaws.com" },
+      "Action": [
+        "kms:Encrypt*",
+        "kms:Decrypt*",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*",
+        "kms:Describe*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnLike": { "kms:EncryptionContext:aws:logs:arn": "arn:aws:logs:ap-east-1:111122223333:log-group:*" }
+      }
+    },
+    {
+      "Sid": "AllowCloudWatchAlarmsToPublish",
+      "Effect": "Allow",
+      "Principal": { "Service": "cloudwatch.amazonaws.com" },
+      "Action": ["kms:Decrypt", "kms:GenerateDataKey*"],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+Pick one path for these resources. If Terraform manages the key or the topic, the next `terraform apply` reverts edits made in the console.
+
 ### Log group with retention and KMS, plus a metric filter
 
 ```hcl
@@ -452,6 +521,18 @@ resource "aws_cloudwatch_log_metric_filter" "app_errors" {
   }
 }
 ```
+
+#### Console steps {#console-log-group-metric-filter}
+
+1. Open the [CloudWatch console](https://console.aws.amazon.com/cloudwatch/) in **Asia Pacific (Hong Kong)** (ap-east-1). In the navigation pane, choose **Log Management**.
+2. Choose **Actions**, then **Create log group**. Enter `/app/checkout` as the name.
+3. On the same page, set retention to 30 days, keep the Standard log class, select the `observability` key, and enable deletion protection (field labels not verified against the current console). Choose **Create log group**.
+4. Set the key and the log class at creation. The console cannot associate a KMS key with an existing log group, and the log class cannot change after creation. If you missed the key, run `aws logs associate-kms-key` instead.
+5. If you missed retention, choose the value in the **Retention** column of the log group, such as **Never Expire**. In **Retention setting**, set **Expire events after** to 30 days and choose **Save**. If you missed deletion protection, select the log group and choose **Actions**, **Edit deletion protection**.
+6. Choose the `/app/checkout` log group name. Choose **Actions**, then **Create metric filter**.
+7. For **Filter pattern**, enter `{ $.level = "error" }`. Optionally paste a sample JSON log line under **Test Pattern** to test it. Choose **Next**.
+8. Enter `checkout-errors` as the filter name. Under **Metric details**, set **Metric namespace** to `App/checkout` (choose **Create new** the first time), **Metric name** to `ErrorCount` and **Metric value** to `1`. Set the default value to `0` (not verified against the current console). Choose **Create metric filter**.
+9. To check, the **Metric filters** tab of the log group lists `checkout-errors`. The `ErrorCount` metric appears only after the first matching event.
 
 ### Alarms: static, metric math and composite
 
@@ -529,6 +610,25 @@ resource "aws_cloudwatch_composite_alarm" "checkout_user_impact" {
 }
 ```
 
+#### Console steps {#console-alarms}
+
+1. Open the [CloudWatch console](https://console.aws.amazon.com/cloudwatch/) in **Asia Pacific (Hong Kong)** (ap-east-1). In the navigation pane, choose **Alarms**, **All alarms**, then **Create alarm**.
+2. Choose **Select Metric**. Open the `App/checkout` namespace under **Custom namespaces** and select `ErrorCount`. On the **Graphed metrics** tab, set **Statistic** to Sum and **Period** to 5 minutes. Choose **Select metric**.
+3. Under **Conditions**, for **Whenever metric is**, choose greater than, and enter `10` under **than...**. Choose **Additional configuration**. Set **Datapoints to alarm** to 1 out of 1, and set **Missing data treatment** to treat missing data as not breaching. Choose **Next**.
+4. Under **Notification**, choose **Remove** so that this alarm has no actions. Choose **Next**. Enter `checkout-errors-high` as the name and `More than 10 application errors in 5 minutes` as the description. Choose **Next**, then **Create alarm**.
+5. Choose **Create alarm** again, then **Select Metric**. In the search box, enter `app/checkout-alb/0123456789abcdef` and select `HTTPCode_Target_5XX_Count` and `RequestCount` for that load balancer.
+6. On the **Graphed metrics** tab, set **Statistic** to Sum and **Period** to 1 minute for both metrics.
+7. Choose **Add math**, then **Start with an empty expression**. Enter `100 * errors / MAX([errors, requests])` and choose **Apply**. In the **ID** column, choose the pen icon and change the IDs of `HTTPCode_Target_5XX_Count` and `RequestCount` to `errors` and `requests`. Optionally change the expression label to `5XX rate (%)`.
+8. Clear the check boxes of both metrics so that only the expression is selected, and choose **Select metric**.
+9. For **Whenever expression is**, choose greater than, and enter `5` under **than...**. Choose **Additional configuration**. Set **Datapoints to alarm** to 3 out of 5, and set **Missing data treatment** to treat missing data as not breaching. Choose **Next**.
+10. Under **Notification**, choose **Remove**. Choose **Next**. Enter `checkout-alb-5xx-rate` as the name and `Target 5XX rate above 5 percent for 3 of 5 minutes` as the description. Choose **Next**, then **Create alarm**.
+11. In **All alarms**, select the check boxes next to `checkout-alb-5xx-rate` and `checkout-errors-high`, then choose **Create composite alarm**.
+12. Under **Specify composite alarm conditions**, the **Conditions** box lists both alarms with the `ALARM` function joined by `OR`. Change `OR` to `AND`. Choose **Next**.
+13. Under **Configure actions**, for **Notification**, keep the In alarm trigger, choose to select an existing SNS topic, and choose `ops-alerts`. Choose **Add notification**, set the trigger to OK, and choose `ops-alerts` again. Choose **Next**.
+14. Under **Add name and description**, enter `checkout-user-impact` and the description `Page only when users see errors and the app logs errors`. Choose **Next**. Under **Preview and create**, choose **Create composite alarm**.
+15. The console procedure in the AWS documentation does not cover the actions suppressor. Set `maintenance-window` as the suppressor alarm, with a wait period of 120 seconds and an extension period of 300 seconds, in the action suppression settings of the composite alarm (not verified against the current console). The `maintenance-window` alarm must already exist.
+16. To check, **All alarms** lists the three alarms. Only `checkout-user-impact` has actions, the same as in the HCL.
+
 ### Dashboard
 
 ```hcl
@@ -570,6 +670,18 @@ resource "aws_cloudwatch_dashboard" "checkout" {
 }
 ```
 
+#### Console steps {#console-dashboard}
+
+1. Open the [CloudWatch console](https://console.aws.amazon.com/cloudwatch/) in **Asia Pacific (Hong Kong)** (ap-east-1). Dashboards are global, but new metric widgets use the Region that you select.
+2. In the navigation pane, choose **Dashboards**, then choose **Create dashboard**. In the **Create new dashboard** dialog box, enter `checkout` and choose **Create dashboard**.
+3. In the **Add to this dashboard** dialog box, choose **Line**, then **Configure**. In the **Add metric graph** dialog box, search for `app/checkout-alb/0123456789abcdef` and select `RequestCount` and `HTTPCode_Target_5XX_Count`. Set the statistic to Sum and the period to 1 minute. Choose **Create widget**.
+4. Rename the graph to `ALB requests and target 5XX`.
+5. Choose the **+** symbol, then choose **Alarm status**. Select the check box next to `checkout-user-impact` and choose **Create widget**. Choose **Add to dashboard**.
+6. Choose **Save dashboard**.
+7. To check, the `checkout` dashboard shows the ALB graph and the alarm status of `checkout-user-impact`.
+
+If Terraform manages this dashboard, console edits are lost on the next apply, because Terraform rewrites the whole `dashboard_body`.
+
 The same retention change with the AWS CLI, useful for cleaning up service-created log groups:
 
 ```bash
@@ -578,6 +690,14 @@ aws logs put-retention-policy \
   --log-group-name /aws/lambda/checkout-worker \
   --retention-in-days 30
 ```
+
+#### Console steps {#console-log-retention}
+
+1. Open the [CloudWatch console](https://console.aws.amazon.com/cloudwatch/) in **Asia Pacific (Hong Kong)** (ap-east-1).
+2. In the navigation pane, choose **Logs**, **Log groups**. The newer layout labels this page **Log Management**.
+3. Find `/aws/lambda/checkout-worker`. In its **Retention** column, choose the current setting, such as **Never Expire**.
+4. In **Retention setting**, set **Expire events after** to 30 days and choose **Save**.
+5. To check, the **Retention** column of the log group shows the new value.
 
 ## Starter alarm set
 
@@ -682,3 +802,15 @@ for AWS Config and Security Hub.
 - [Terraform aws_cloudwatch_log_group](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group)
 - [Terraform aws_cloudwatch_metric_alarm](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_metric_alarm)
 - [Terraform aws_cloudwatch_composite_alarm](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_composite_alarm)
+- [Encrypt log data in CloudWatch Logs using AWS Key Management Service](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html)
+- [Protecting log groups from deletion](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/protecting-log-groups-from-deletion.html)
+- [Create a metric filter for a log group](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CreateMetricFilterProcedure.html)
+- [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html)
+- [Create a CloudWatch alarm based on a metric math expression](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create-alarm-on-metric-math-expression.html)
+- [Creating a customized CloudWatch dashboard](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/create_dashboard.html)
+- [Adding an alarm status widget to a CloudWatch dashboard](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/add_alarm_widget_dashboard.html)
+- [Create a symmetric encryption KMS key](https://docs.aws.amazon.com/kms/latest/developerguide/create-symmetric-cmk.html)
+- [Change a key policy](https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying.html)
+- [Enable automatic key rotation](https://docs.aws.amazon.com/kms/latest/developerguide/rotating-keys-enable.html)
+- [Creating an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html)
+- [Creating a subscription to an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-subscribe-endpoint-to-topic.html)

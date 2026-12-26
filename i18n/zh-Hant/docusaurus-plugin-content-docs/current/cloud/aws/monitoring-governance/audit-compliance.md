@@ -224,6 +224,8 @@ aws organizations register-delegated-administrator \
   --account-id 111122223333
 ```
 
+註冊 AWS Config 的 delegated administrator 沒有主控台途徑。AWS Config 指南指明這一步要使用 AWS CLI。
+
 ## 區域可用性
 
 | 服務 | ap-east-1（香港） | ap-southeast-1（新加坡） |
@@ -385,6 +387,31 @@ resource "aws_config_configuration_recorder_status" "this" {
 }
 ```
 
+#### 主控台步驟 {#console-config-recorder}
+
+主控台精靈會一次完成 role、bucket、recorder 及 delivery channel 的設定。如果這些資源由 Terraform 管理，在主控台修改就會造成漂移，
+下次執行 `terraform apply` 時會被還原。
+
+1. 開啟 [AWS Config 主控台](https://console.aws.amazon.com/config/home)。
+2. 在區域選擇器選擇 **Asia Pacific (Hong Kong)**（ap-east-1）。在每個使用的區域重複以下步驟。
+3. 選擇 **Get started**。這裏不要使用 **1-click setup**。它會以 continuous 方式記錄所有資源類型並排除 IAM 類型，
+   因此無法套用本例的每日覆寫。
+4. 在 **Settings** 頁面的 **Recording method** 部分，選擇 **All resource types with customizable overrides**。
+5. 在 **Default settings** 下保留 continuous recording。
+6. 在 **Override settings** 下加入 `AWS::EC2::NetworkInterface`，並設為每日記錄。
+7. 主控台會加入一個排除全域 IAM 資源類型的覆寫。只在 ap-east-1 對該覆寫選擇 **Remove**（移除），其他所有區域保留。
+8. **Data retention period**（資料保留期）可保留預設值或自行設定。**IAM role for AWS Config** 選擇 service-linked role
+   （建議）或現有的 role `aws-config-recorder`。
+9. **Delivery method** 選擇 **Choose a bucket from your account**，再選擇
+   `config-delivery-111122223333-ap-east-1`。如果 bucket 在 log archive 帳戶，則使用 **Choose a bucket from another account**。
+10. 如有需要，在 **Amazon SNS topic** 下選擇 **Stream configuration changes and notifications to an Amazon SNS topic**。
+    選擇 **Next**。
+11. 在 **Rules** 頁面不加入任何 rule，直接選擇 **Next**。下一節會加入 rule。
+12. 在 **Review** 頁面選擇 **Confirm**。
+13. 如要檢查，在導覽窗格選擇 **Settings**，確認記錄方式、覆寫及 bucket。
+
+主控台設定沒有 snapshot 交付頻率的欄位（上例的 `TwentyFour_Hours`）。請以 AWS CLI 或 Terraform 設定。
+
 ### 幾條 managed rule
 
 ```hcl
@@ -414,6 +441,16 @@ resource "aws_config_config_rule" "managed" {
 }
 ```
 
+#### 主控台步驟 {#console-managed-rule}
+
+1. 在 AWS Config 主控台（區域 ap-east-1）的導覽窗格選擇 **Rules**，再選擇 **Add rule**。
+2. 在 **Specify rule type** 頁面的搜尋欄輸入 `restricted-ssh`，選取該 managed rule 後繼續。
+3. 在 **Configure rule** 頁面檢查 **Name**（例如 `restricted-ssh`）及 **Description**。
+4. 在 **Evaluation mode** 下保留 **Turn on detective evaluation**。
+5. **Parameters** 保留預設值。在 **Review and create** 頁面檢查摘要，然後加入 rule。
+6. 為 `local.managed_rules` 中的每條 rule 重複以上步驟。
+7. 如要檢查，開啟 **Rules**。新 rule 會先顯示 **Evaluating...**，然後顯示合規結果。
+
 ### 一個小型 conformance pack
 
 ```hcl
@@ -441,6 +478,18 @@ resource "aws_config_conformance_pack" "baseline" {
   depends_on = [aws_config_configuration_recorder.this]
 }
 ```
+
+#### 主控台步驟 {#console-conformance-pack}
+
+1. 把 `template_body` 內的 YAML 儲存為本機檔案，不包括 `<<-EOT` 及 `EOT` 兩行。
+2. 在 AWS Config 主控台（區域 ap-east-1）選擇 **Conformance packs**，再選擇 **Deploy conformance pack**。
+3. **Conformance pack type** 選擇 **Custom conformance pack**。
+4. 在 **Specify template** 下選擇 **Template is ready**，然後上載檔案。大於 50 KB 的範本必須來自 S3 bucket。選擇 **Next**。
+5. 在 **Specify conformance pack details** 頁面輸入名稱 `baseline-storage-encryption`，然後選擇 **Next**。
+6. 在 **Review and deploy** 頁面選擇 **Deploy conformance pack**。
+7. 如要檢查，開啟 **Conformance packs**，等待套件完成部署。
+
+如要使用 AWS 範例套件，在第 3 步改選 **Managed conformance pack**，並在 **Managed conformance pack source** 下選取。
 
 ### Organization aggregator（security tooling 帳戶）
 
@@ -475,6 +524,21 @@ resource "aws_config_configuration_aggregator" "org" {
 }
 ```
 
+#### 主控台步驟 {#console-org-aggregator}
+
+登入 security tooling 帳戶（111122223333）。該帳戶必須已透過多帳戶設定一節的 CLI 註冊為 `config.amazonaws.com` 的
+delegated administrator。
+
+1. 開啟 AWS Config 主控台，選擇存放 aggregator 的區域，例如 ap-east-1。
+2. 選擇 **Aggregators**，再選擇 **Create aggregator**。
+3. 勾選 **Allow AWS Config to replicate data from source account(s)** 核取方塊，容許把資料複製到 aggregator 帳戶。
+4. **Aggregator name** 輸入 `organization`。
+5. 在 **Select source accounts** 下選擇 **Add my organization**。
+6. 選擇 **Choose a role from your account** 並選取 `aws-config-org-aggregator`，或選擇 **Create a role** 讓 AWS Config 建立。
+7. 在 **Regions** 下選取所有區域及 **Include future AWS Regions**。
+8. 選擇 **Save**。
+9. 如要檢查，開啟 **Aggregators**。AWS Config 會列出 `organization`，來源帳戶回報後其檢視便會出現資料。
+
 ### 明確指定標準的 Security Hub CSPM
 
 `enable_default_standards` 預設為 true，會開啟 FSBP 及舊版 CIS 1.2.0。把它關掉，再訂閱你選定的標準。
@@ -497,6 +561,23 @@ resource "aws_securityhub_standards_subscription" "cis" {
 }
 ```
 
+#### 主控台步驟 {#console-security-hub-cspm}
+
+1. 開啟 [Security Hub CSPM 主控台](https://console.aws.amazon.com/securityhub/)，在區域選擇器選擇
+   **Asia Pacific (Hong Kong)**（ap-east-1）。
+2. 首次使用時選擇 **Go to Security Hub CSPM**。
+3. 歡迎頁面的 **Security standards** 部分列出核取方塊。保留選取 AWS Foundational Security Best Practices，並取消選取
+   CIS AWS Foundations Benchmark v1.2.0。
+4. 選擇 **Enable Security Hub**。
+5. 在導覽窗格選擇 **Security standards**。在 CIS AWS Foundations Benchmark v3.0.0 的部分選擇 **Enable standard**。
+6. 選擇 **Settings**，再選擇 **General**。在 **Controls** 部分選擇 **Edit**，開啟 **Consolidated control findings**，
+   然後選擇 **Save**。變更最多需時 24 小時。
+7. 在每個使用的區域重複以上步驟。
+8. 如要檢查，開啟 **Summary** 或 **Security standards**。首次瀏覽後，安全分數通常在 30 分鐘內出現。
+
+主控台可在歡迎頁面選擇標準，而 API 及 Terraform 的預設會開啟 FSBP 及 CIS 1.2.0。如果 organization 使用 central
+configuration，請改為由 delegated administrator 在 configuration policy 中設定標準。
+
 在 management 帳戶把 security tooling 帳戶指定為 delegated administrator：
 
 ```hcl
@@ -509,6 +590,19 @@ resource "aws_organizations_delegated_administrator" "config" {
   service_principal = "config-multiaccountsetup.amazonaws.com"
 }
 ```
+
+#### 主控台步驟 {#console-securityhub-delegated-admin}
+
+1. 登入 management 帳戶，在 ap-east-1 開啟 Security Hub CSPM 主控台。
+2. 如果該處尚未啟用 Security Hub CSPM，選擇 **Go to Security Hub CSPM**。在 **Designate delegated administrator** 頁面的
+   **Delegated administrator account** 部分輸入 `111122223333`，然後選擇 **Set delegated administrator**。如果暫時不想開始
+   central configuration，在之後的提示選擇 **Cancel**。
+3. 如果 Security Hub CSPM 已經啟用，選擇 **Settings**，再選擇 **General**。在 **Delegated Administrator** 下輸入
+   `111122223333`，然後選擇 **Delegate**。
+4. 如要檢查，在 management 帳戶開啟 **Settings**，再選擇 **General**。**Delegated Administrator** 會顯示 111122223333。
+
+主控台只為目前的區域設定 delegated administrator。每個區域請使用同一個帳戶。這個區塊中的 AWS Config delegated administrator
+resource 沒有主控台途徑。
 
 我沒有核對新的統一版 Security Hub 或 Essentials 方案專用的 provider resource；請在 console 管理，或先查看 provider 的 changelog。
 
@@ -638,3 +732,12 @@ resource "aws_organizations_delegated_administrator" "config" {
 - [IAM Access Analyzer endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/access-analyzer.html)
 - [Terraform: aws_config_configuration_recorder](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/config_configuration_recorder)
 - [Terraform: aws_securityhub_standards_subscription](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/securityhub_standards_subscription)
+- [Manual setup for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/manual-setup.title.html)
+- [1-click setup for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/1-click-setup.html)
+- [Adding AWS Config Rules](https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_add-rules.html)
+- [Deploying Conformance Packs for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-deploy.html)
+- [Creating Aggregators for AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/aggregated-create.html)
+- [Enabling Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-settingup.html)
+- [Enabling a security standard](https://docs.aws.amazon.com/securityhub/latest/userguide/enable-standards.html)
+- [Generating and updating control findings](https://docs.aws.amazon.com/securityhub/latest/userguide/controls-findings-create-update.html)
+- [Integrating Security Hub CSPM with AWS Organizations](https://docs.aws.amazon.com/securityhub/latest/userguide/designate-orgs-admin-account.html)
