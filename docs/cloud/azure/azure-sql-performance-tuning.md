@@ -270,7 +270,7 @@ Viewing the charts needs Reader, Owner, Contributor, SQL DB Contributor or SQL S
 
 ### Alerts
 
-Microsoft publishes a set of recommended alert rules for Azure SQL Database as a starting point. Each rule below checks every 1 minute. Adjust the thresholds to your workload.
+Microsoft publishes a set of recommended alert rules for Azure SQL Database as a starting point. The CPU, workers, IO and tempdb rules check every 1 minute. The data space rule checks every 15 minutes. Adjust the thresholds to your workload.
 
 | Metric | Aggregation and threshold | Lookback |
 | --- | --- | --- |
@@ -279,6 +279,7 @@ Microsoft publishes a set of recommended alert rules for Azure SQL Database as a
 | Workers percentage | Minimum greater than 60 | 5 minutes |
 | Data IO percentage | Average greater than 90 | 15 minutes |
 | Tempdb Percent Log Used | Minimum greater than 60 | 5 minutes |
+| Data space used percent | Minimum greater than 95 | 15 minutes |
 
 1. In the Azure portal, open the database.
 2. Select **Monitoring** > **Alerts** (unconfirmed label).
@@ -314,7 +315,7 @@ Diagnostic settings stream metrics and resource logs out of the database.
 2. Open the **Diagnostic settings** page. Its menu group is unconfirmed.
 3. Add a diagnostic setting.
 4. Pick categories. Useful ones for tuning are **Basic metrics**, **QueryStoreRuntimeStatistics**, **QueryStoreWaitStatistics**, **DatabaseWaitStatistics**, **Timeouts**, **Blocks**, **Deadlocks**, **Errors**, **AutomaticTuning** and **SQLInsights**.
-5. Pick a destination. The choices are **Send to Log Analytics**, **Archive to a storage account** and **Stream to an event hub**.
+5. Pick a destination. The choices are **Send to Log Analytics**, **Archive to storage account** and **Stream to an event hub**.
 6. Save the setting.
 
 Intelligent Insights uses the **SQLInsights** category. It is in preview. It is not available in some regions, including West Europe, North Europe, West US 1 and East US 1.
@@ -534,7 +535,7 @@ Each round trip to Azure SQL crosses the network. An application that runs many 
 
 ### Connection policy
 
-The logical server connection policy is Redirect, Proxy or Default. With Redirect, the client connects directly to the database node after the first login. With Proxy, every packet goes through the gateway. Default means Redirect inside Azure and Proxy outside Azure. Microsoft recommends Redirect whenever possible because it gives lower latency. Redirect needs outbound ports 1433 to 65535. The port details are on [Azure SQL](/docs/cloud/azure/azure-sql#firewall-rules-vs-private-endpoint).
+The logical server connection policy is Redirect, Proxy or Default. With Redirect, the client connects directly to the database node after the first login. With Proxy, every packet goes through the gateway. Default means Redirect for clients inside Azure that use TDS 7.4 or later, and Proxy for clients outside Azure. Microsoft recommends Redirect whenever possible because it gives lower latency. Over the public endpoint, Redirect needs outbound TCP 1433 and 11000 to 11999 to the Azure SQL addresses of the region, which the Sql service tag for that region covers. Through a private endpoint, Redirect needs outbound 1433 to 65535. The full rules are in [Connection policy](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-connection-policy). The port details are on [Azure SQL](/docs/cloud/azure/azure-sql#firewall-rules-vs-private-endpoint).
 
 ## Index and statistics maintenance
 
@@ -593,6 +594,7 @@ Statistics still drive plan quality in Azure. Statistics updates, rebuild script
 - [Troubleshoot common connection issues](https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-common-errors-issues)
 - [Working with transient errors](https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-common-connectivity-issues)
 - [Connectivity architecture](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-architecture)
+- [Connection policy](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-connection-policy)
 - [Performance tuning guidance for applications and databases](https://learn.microsoft.com/en-us/azure/azure-sql/database/performance-guidance)
 - [Troubleshoot transaction log issues](https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-transaction-log-errors-issues)
 - [Query Store hints](https://learn.microsoft.com/en-us/sql/relational-databases/performance/query-store-hints)

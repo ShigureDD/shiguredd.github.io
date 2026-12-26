@@ -270,7 +270,7 @@ Query Performance Insight 適用於單一資料庫及集區資料庫。它需要
 
 ### 警示 {#alerts}
 
-Microsoft 為 Azure SQL Database 發佈了一組建議的警示規則，可作為起點。下列每條規則每 1 分鐘檢查一次。請按工作負載調整閾值。
+Microsoft 為 Azure SQL Database 發佈了一組建議的警示規則，可作為起點。CPU、背景工作角色、IO 及 tempdb 規則每 1 分鐘檢查一次，資料空間規則每 15 分鐘檢查一次。請按工作負載調整閾值。
 
 | 計量 | 彙總與閾值 | 回溯期間 |
 | --- | --- | --- |
@@ -279,6 +279,7 @@ Microsoft 為 Azure SQL Database 發佈了一組建議的警示規則，可作�
 | Workers percentage | 最小值大於 60 | 5 分鐘 |
 | Data IO percentage | 平均值大於 90 | 15 分鐘 |
 | Tempdb Percent Log Used | 最小值大於 60 | 5 分鐘 |
+| Data space used percent | 最小值大於 95 | 15 分鐘 |
 
 1. 在 Azure 入口網站開啟資料庫。
 2. 選取 **Monitoring** > **Alerts**（標籤未經確認）。
@@ -314,7 +315,7 @@ Microsoft 為 Azure SQL Database 發佈了一組建議的警示規則，可作�
 2. 開啟 **Diagnostic settings** 頁面。其所屬的選單群組未經確認。
 3. 新增診斷設定。
 4. 選擇類別。對調校有用的類別包括 **Basic metrics**、**QueryStoreRuntimeStatistics**、**QueryStoreWaitStatistics**、**DatabaseWaitStatistics**、**Timeouts**、**Blocks**、**Deadlocks**、**Errors**、**AutomaticTuning** 及 **SQLInsights**。
-5. 選擇目的地。選項包括 **Send to Log Analytics**、**Archive to a storage account** 及 **Stream to an event hub**。
+5. 選擇目的地。選項包括 **Send to Log Analytics**、**Archive to storage account** 及 **Stream to an event hub**。
 6. 儲存設定。
 
 Intelligent Insights 使用 **SQLInsights** 類別，目前仍屬預覽。部分區域不提供此功能，包括 West Europe、North Europe、West US 1 及 East US 1。
@@ -534,7 +535,7 @@ Microsoft 建議首次重試前至少等待 5 秒，然後以指數方式延長�
 
 ### 連線原則 {#connection-policy}
 
-邏輯伺服器的連線原則可設為 Redirect、Proxy 或 Default。使用 Redirect 時，用戶端在首次登入後會直接連接資料庫節點。使用 Proxy 時，每個封包都經過閘道。Default 在 Azure 內部代表 Redirect，在 Azure 外部代表 Proxy。由於延遲較低，Microsoft 建議盡可能使用 Redirect。Redirect 需要開放輸出連接埠 1433 至 65535，連接埠詳情請參閱 [Azure SQL](/docs/cloud/azure/azure-sql#firewall-rules-vs-private-endpoint)。
+邏輯伺服器的連線原則可設為 Redirect、Proxy 或 Default。使用 Redirect 時，用戶端在首次登入後會直接連接資料庫節點。使用 Proxy 時，每個封包都經過閘道。對於 Azure 內部且使用 TDS 7.4 或以上版本的用戶端，Default 代表 Redirect；對於 Azure 外部的用戶端，Default 代表 Proxy。由於延遲較低，Microsoft 建議盡可能使用 Redirect。經由公用端點時，Redirect 需要開放輸出 TCP 1433 及 11000 至 11999 至該區域的 Azure SQL 位址，該區域的 Sql 服務標記涵蓋這些位址。經由私人端點時，Redirect 需要開放輸出 1433 至 65535。完整規則請參閱[連線原則](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-connection-policy)。連接埠詳情請參閱 [Azure SQL](/docs/cloud/azure/azure-sql#firewall-rules-vs-private-endpoint)。
 
 ## 索引與統計資料維護 {#index-and-statistics-maintenance}
 
@@ -593,6 +594,7 @@ Microsoft 建議首次重試前至少等待 5 秒，然後以指數方式延長�
 - [Troubleshoot common connection issues](https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-common-errors-issues)
 - [Working with transient errors](https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-common-connectivity-issues)
 - [Connectivity architecture](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-architecture)
+- [Connection policy](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-connection-policy)
 - [Performance tuning guidance for applications and databases](https://learn.microsoft.com/en-us/azure/azure-sql/database/performance-guidance)
 - [Troubleshoot transaction log issues](https://learn.microsoft.com/en-us/azure/azure-sql/database/troubleshoot-transaction-log-errors-issues)
 - [Query Store hints](https://learn.microsoft.com/en-us/sql/relational-databases/performance/query-store-hints)
