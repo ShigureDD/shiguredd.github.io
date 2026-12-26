@@ -1,6 +1,6 @@
 ---
 sidebar_position: 1
-title: High availability on AWS
+title: AWS 上的高可用性
 description: 在 AWS 上設計高可用性工作負載：預設多可用區域、N+1 容量規劃、靜態穩定性、可用區域轉移（zonal shift）、多區域容錯移轉，以及定期韌性測試。
 author: ShigureDD
 tags:
@@ -99,7 +99,7 @@ AWS 提供多層隔離。HA 設計的重點，大多是把工作負載的副本�
 
 服務亦有其範圍，決定由誰負責備援：
 
-- **可用區域服務（zonal）** 位於單一 AZ：EC2 執行個體、子網路、EBS 磁碟區（預設情況）、RDS 單一可用區域執行個體。要達到 HA，就要在多個 AZ 執行副本。
+- **可用區域服務（zonal）** 位於單一 AZ：EC2 執行個體、子網絡、EBS 磁碟區（預設情況）、RDS 單一可用區域執行個體。要達到 HA，就要在多個 AZ 執行副本。
 - **區域服務（regional）** 由 AWS 分佈到多個 AZ：S3、DynamoDB、SQS、Lambda。只要不選單一 AZ 的選項，就能獲得多可用區域韌性，無需額外工作。
 - **全球服務（global）** 例如 IAM、Route 53 與 CloudFront，控制平面位於單一區域，資料平面則在該區域以外運作（IAM 在每個區域，Route 53 與 CloudFront 在邊緣節點）。根據 AWS 故障隔離邊界白皮書，IAM、Route 53 與 CloudFront 的控制平面位於 us-east-1，Amazon Application Recovery Controller（ARC）的控制平面位於 us-west-2。
 
@@ -120,11 +120,11 @@ AWS 提供多層隔離。HA 設計的重點，大多是把工作負載的副本�
 | --- | --- | --- | --- |
 | DNS | Route 53 | 全球資料平面。使用健康檢查配合容錯移轉或其他路由政策。 | SLA 賠償表從 DNS 查詢資料平面低於 100% 開始計算。記錄變更經由控制平面。 |
 | 邊緣 | CloudFront | 原始伺服器群組（origin group），包含主要與次要原始伺服器 | 只會為 `GET`、`HEAD` 與 `OPTIONS` 請求進行容錯移轉。 |
-| 負載平衡 | ALB、NLB | 在全部三個 AZ 啟用子網路 | ALB 的跨區域負載平衡在負載平衡器層級永遠開啟（可在目標群組層級關閉）。NLB 跨區域預設關閉。 |
+| 負載平衡 | ALB、NLB | 在全部三個 AZ 啟用子網絡 | ALB 的跨區域負載平衡在負載平衡器層級永遠開啟（可在目標群組層級關閉）。NLB 跨區域預設關閉。 |
 | 運算 | EC2 Auto Scaling | 一個群組橫跨三個 AZ，使用 balanced best effort | 若某個 AZ 啟動失敗，balanced best effort 會改在另一個 AZ 啟動。 |
 | 運算 | ECS | AZ 分散（spread）放置策略 | 自 2025 年 9 月 5 日起，符合資格的服務預設啟用 AZ 重新平衡。 |
 | 運算 | EKS | 節點群組分佈三個 AZ，加上拓撲分散約束（topology spread constraints） | 以 `topology.kubernetes.io/zone` 分散，不要只按主機名稱。 |
-| 運算 | Lambda | 自動在多個 AZ 運行 | 在 VPC 內時，為函數提供多個 AZ 的子網路。 |
+| 運算 | Lambda | 自動在多個 AZ 運行 | 在 VPC 內時，為函數提供多個 AZ 的子網絡。 |
 | 關聯式 | RDS 多可用區域資料庫執行個體 | 在另一個 AZ 有一個待命執行個體 | 容錯移轉通常需時 60 至 120 秒。 |
 | 關聯式 | RDS 多可用區域資料庫叢集 | 一個寫入器加兩個可讀待命執行個體，分佈三個 AZ | 容錯移轉通常少於 35 秒。 |
 | 關聯式 | Aurora | 儲存層在三個 AZ 保存副本。在另一個 AZ 加入複本。 | 有複本時，容錯移轉通常少於 60 秒，經常少於 30 秒。沒有複本時，復原通常少於 10 分鐘。 |
@@ -243,7 +243,7 @@ ap-east-1 提供可用區域轉移。兩項功能都假設你有 N+1 容量；�
 
 未經測試的容錯移轉只是希望，不是計劃。
 
-- **AWS FIS AZ Availability: Power Interruption。** 此情境模擬一個 AZ 完全斷電：該 AZ 的 EC2、EKS 與 ECS 運算停止，在該 AZ 的啟動會失敗，子網路失去連線，RDS 與 ElastiCache 進行容錯移轉，EBS 磁碟區停止回應。預設先注入 30 分鐘的斷電症狀，再注入 30 分鐘的復原期症狀，並以帶有 `AzImpairmentPower` 標籤的執行個體為目標。ap-east-1 與 ap-southeast-1 均提供 FIS。
+- **AWS FIS AZ Availability: Power Interruption。** 此情境模擬一個 AZ 完全斷電：該 AZ 的 EC2、EKS 與 ECS 運算停止，在該 AZ 的啟動會失敗，子網絡失去連線，RDS 與 ElastiCache 進行容錯移轉，EBS 磁碟區停止回應。預設先注入 30 分鐘的斷電症狀，再注入 30 分鐘的復原期症狀，並以帶有 `AzImpairmentPower` 標籤的執行個體為目標。ap-east-1 與 ap-southeast-1 均提供 FIS。
 - **演練日（game day）。** 寫好運作手冊，先在測試環境執行，再於低流量時段在生產環境執行。量度偵測時間與復原時間，並與 RTO 比較。
 - **可用區域自動轉移演練。** 設定後，每週都會證明你能承受失去一個 AZ。
 - **AWS Resilience Hub。** 為每個應用程式定義 RTO 與 RPO 目標，按目標評估架構並取得建議。ap-east-1 與 ap-southeast-1 均已提供。

@@ -334,5 +334,13 @@
   "sidebar.docs.category.Finance.link.generated-index.title": {
     "message": "金融基礎",
     "description": "The generated-index page title for category 'Finance' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Security & Identity": {
+    "message": "安全與身分",
+    "description": "The label for category 'Security & Identity' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Security & Identity.link.generated-index.description": {
+    "message": "以 IAM、臨時憑證與最小權限政策控制誰可以在 AWS 中做甚麼。",
+    "description": "The generated-index page description for category 'Security & Identity' in sidebar 'docs'"
   }
 }
