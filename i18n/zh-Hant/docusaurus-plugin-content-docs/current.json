@@ -251,6 +251,18 @@
     "message": "Google Cloud 筆記：平台概覽及 Google Analytics 4 (GA4) 與 BigQuery 匯出。",
     "description": "The generated-index page description for category 'GCP' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Vercel": {
+    "message": "Vercel",
+    "description": "The label for category 'Vercel' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Vercel.link.generated-index.title": {
+    "message": "Vercel",
+    "description": "The generated-index page title for category 'Vercel' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Vercel.link.generated-index.description": {
+    "message": "Vercel 筆記：以 Git 整合部署 Next.js、Vue 及 NestJS 應用程式，涵蓋預覽部署、環境變數、網域及 Vercel CLI。",
+    "description": "The generated-index page description for category 'Vercel' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Identity & Security": {
     "message": "身分與安全",
     "description": "The label for category 'Identity & Security' in sidebar 'docs'"
