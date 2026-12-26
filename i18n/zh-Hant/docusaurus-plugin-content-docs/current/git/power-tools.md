@@ -102,6 +102,8 @@ git worktree remove ../app-hotfix
 - 當 worktree 有未 commit 的改動時，`git worktree remove` 會拒絕執行。這是特性而不是問題。檢查過後才用 `--force`。
 - 把 worktree 放在主 clone 旁邊而不是裏面，免得工具和 `git status` 把它們當成未追蹤的資料夾。
 
+版面配置、每個 worktree 的獨立設定、依賴套件，以及每個 AI agent 一個 worktree 的做法，見 [Git Worktrees](/docs/git/worktrees)。
+
 ## 略過雜訊的 blame
 
 普通的 `git blame` 會停在最後一個改動該行的 commit，而那往往是一次格式化或檔案搬移。三個 flag 可以令它指向

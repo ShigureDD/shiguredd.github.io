@@ -279,6 +279,14 @@
     "message": "Git 筆記：Git 如何儲存歷史、分支、合併與 rebase、還原錯誤、團隊工作流程、進階工具及 Windows 設定。",
     "description": "The generated-index page description for category 'Git' in sidebar 'docs'"
   },
+  "sidebar.docs.category.GitHub": {
+    "message": "GitHub",
+    "description": "The label for category 'GitHub' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.GitHub.link.generated-index.description": {
+    "message": "儲存庫如何在 GitHub 上以 Actions、Issues、Pull Requests 及 Releases 運作。",
+    "description": "The generated-index page description for category 'GitHub' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Redis": {
     "message": "Redis",
     "description": "The label for category 'Redis' in sidebar 'docs'"

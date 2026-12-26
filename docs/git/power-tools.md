@@ -112,6 +112,8 @@ Gotchas:
 - Put worktrees next to the main clone, not inside it, so tools and `git status` do not see them as
   untracked folders.
 
+For layouts, per-worktree config, dependencies and one worktree per AI agent, see [Git Worktrees](/docs/git/worktrees).
+
 ## Blame that skips noise
 
 Plain `git blame` stops at the last commit that touched a line, which is often a reformat or a file move.
