@@ -15,7 +15,7 @@ keywords:
   - Fargate
   - p95 latency
 last_update:
-  date: 2026/12/17 GMT+8
+  date: 2026/12/26 GMT+8
   author: ShigureDD
 ---
 
@@ -92,6 +92,33 @@ aws ecs run-task \
 
 With `--count 5`, divide the target rate by 5 in the script (or pass it in as an env var).
 
+### Console steps {#console-run-task}
+
+The console cannot build the k6 image. Build and push it with Docker, and register the
+`k6-runner` task definition, before you start.
+
+1. Open the [Amazon ECS console](https://console.aws.amazon.com/ecs/v2).
+2. In the navigation bar, choose the Region **Asia Pacific (Hong Kong)** (`ap-east-1`), or the
+   Region where your test target runs.
+3. On the **Clusters** page, choose the `load-test` cluster.
+4. On the **Tasks** tab, choose **Run task**.
+5. In the **Compute options** section, select **Launch type**, and for **Launch type** choose
+   Fargate. Leave **Platform version** empty to use `LATEST`.
+6. Under **Deployment configuration**, for **Task definition** enter `k6-runner`, and for
+   **Desired tasks** enter `5`.
+7. Expand **Networking**. For **VPC**, choose the VPC that holds `subnet-aaa` and `subnet-bbb`.
+   For **Subnets**, select both subnets. For **Security group**, choose the existing group
+   `sg-k6`. Turn **Public IP** off to match `assignPublicIp=DISABLED`.
+8. Expand **Container Overrides**, and then expand the `k6` container. Choose
+   **Add Environment Variable**, enter `BASE_URL` for **Key** and `https://uat.example.com` for
+   **Value**.
+9. Choose **Create**.
+10. Back on the cluster's **Tasks** tab, check that five `k6-runner` tasks appear.
+
+The CLI command fixes the launch type with `--launch-type FARGATE`. The console also offers
+**Capacity provider strategy**, which places tasks on the providers that strategy names. Select
+**Launch type** to get the same result as the CLI.
+
 ## 3. Read the results
 
 | Symptom | Likely cause |
@@ -123,5 +150,6 @@ connections) next to the k6 output.
 - [k6 thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/)
 - [k6 dropped iterations](https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/dropped-iterations/)
 - [AWS CLI reference: aws ecs run-task](https://docs.aws.amazon.com/cli/latest/reference/ecs/run-task.html)
+- [Running an application as an Amazon ECS task](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/standalone-task-create.html)
 - [AWS penetration testing policy](https://aws.amazon.com/security/penetration-testing/)
 - [Amazon EC2 testing policy](https://aws.amazon.com/ec2/testing/)
