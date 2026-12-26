@@ -1,18 +1,24 @@
 ---
 sidebar_position: 3
-description: Azure SQL
+description: "Azure SQL Database 筆記，涵蓋部署選項、DTU 與 vCore、以 Azure CLI 及 Terraform 佈建、Microsoft Entra 驗證、防火牆規則與私人端點、高可用性與災難復原，以及 Elastic Jobs。"
+author: ShigureDD
 tags:
   - sql
   - database
   - serverless
   - Azure
+  - Terraform
 keywords:
   - sql
   - database
   - serverless
   - Azure
+  - azure sql database
+  - dtu vs vcore
+  - microsoft entra authentication
+  - failover groups
 last_update:
-  date: 2026/12/17 GMT+8
+  date: 2026/12/24 GMT+8
   author: ShigureDD
 ---
 
@@ -38,16 +44,43 @@ architecture-beta
 
 ```
 
-## Azure SQL Server 與 Microsoft SQL Server 的差異
+## 部署選項與購買模型
 
-Azure SQL Server 沒有內建 SQL Server Agent。\
-若要在 Azure SQL Server 實現相同功能，需在 Azure 建立 Elastic Job Agent，並授予該 Agent 作為 Worker 存取 Azure SQL Server 的權限。
+每個 Azure SQL Database 都位於一個邏輯伺服器（`<server>.database.windows.net`）之上。邏輯伺服器存放伺服器層級防火牆規則、Microsoft Entra 管理員及伺服器身分。它只是管理容器，並不是 SQL Server 執行個體，所以 SQL Server Agent 等執行個體層級功能並不存在。
 
-\*\* 若需要完整的 SQL Server 功能，大多數上雲遷移情境會建議使用 SQL Managed Instance。
+| 選項 | 說明 | 適用情境 |
+| --- | --- | --- |
+| Single database | 一個擁有獨立運算與儲存資源的資料庫，位於邏輯伺服器上。 | 一個應用程式對應一個資料庫，負載穩定。 |
+| Elastic pool | 同一伺服器上的資料庫共用一個 eDTU 或 vCore 資源池。按資源池小時計費，不另按資料庫收費。 | 大量平均用量低、尖峰時間各異的資料庫，例如 SaaS 每個租戶一個資料庫。 |
+| Hyperscale | vCore 服務層，儲存可由 10 GB 自動擴展至 128 TB，運算為 2 至 192 vCores。 | 大型或快速增長的資料庫、需要快速擴展及讀取擴展。 |
+| Serverless | vCore 模型中的運算層（General Purpose 與 Hyperscale）。運算在最小與最大 vCore 設定之間自動調整，按秒計費。 | 間歇性或難以預測的負載、開發與測試。 |
+
+Serverless 的 auto-pause 與 auto-resume 在 General Purpose 已正式推出，在 Hyperscale 仍屬預覽功能。資料庫暫停期間運算費用為零，只收取儲存費用。下一次登入會令資料庫恢復，因此應用程式應加入連線重試邏輯。
+
+| | DTU 模型 | vCore 模型 |
+| --- | --- | --- |
+| 購買方式 | 運算、記憶體與 I/O 綑綁成一個度量單位（DTU 或 eDTU）。 | 獨立選擇 vCores、硬件與儲存。 |
+| 服務層 | Basic、Standard、Premium | General Purpose、Business Critical、Hyperscale |
+| 最大資料大小（Single database） | Basic 2 GB、Standard 最多 1 TB、Premium 最多 4 TB | General Purpose 與 Business Critical 最多 4 TB、Hyperscale 最多 128 TB |
+| Serverless 運算 | 否 | 是（General Purpose、Hyperscale） |
+| Azure Hybrid Benefit | 未列出（購買模型文件把它列為 vCore 的優點） | 是，但新建的 Hyperscale 資料庫除外（自 2023 年 12 月起） |
+| Zone redundancy | 只限 Premium | General Purpose、Business Critical、Hyperscale |
+| 適用情境 | 想要固定組合的小型簡單工作負載 | 大部分新工作負載及遷移，可按地端 vCores 估算規模 |
+
+資料來源：[Purchasing models](https://learn.microsoft.com/en-us/azure/azure-sql/database/purchasing-models)、[DTU service tiers](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu)、[vCore service tiers](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-sql-database-vcore)、[Hyperscale](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale)、[Elastic pools](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-pool-overview)、[Serverless](https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview)。
+
+如要找出運行中資料庫的瓶頸並決定何時擴展，請參閱 [Azure SQL 效能調校](/docs/cloud/azure/azure-sql-performance-tuning)。
+
+## Azure SQL Database 與 SQL Server 的差異
+
+Azure SQL Database 沒有內建 SQL Server Agent。\
+若要執行排程 T-SQL 工作，需在 Azure 建立 Elastic Job Agent，並授予該 Agent 存取目標邏輯伺服器及資料庫的權限，讓它可以在上面執行工作。
+
+\*\* 若需要完整的 SQL Server 執行個體功能，大多數上雲遷移情境最適合使用 SQL Managed Instance。詳見 [何時改用 Managed Instance](#when-to-choose-managed-instance-instead)。
 
 ### 資料遷移
 
-若要將地端 SQL Server 資料遷移至 Azure，可使用 **[Microsoft Data Migration Assistant](https://www.microsoft.com/en-us/download/details.aspx?id=53595)**。
+若要將地端 SQL Server 資料遷移至 Azure，可使用 **[Microsoft Data Migration Assistant](https://learn.microsoft.com/en-us/sql/dma/dma-overview)**。
 
 > Data Migration Assistant 已於 2025 年 7 月 16 日退役。遷移至 Azure SQL 時，請使用 Azure Migrate 進行評估，並以 [Azure Database Migration Service](https://learn.microsoft.com/en-us/azure/dms/dms-overview) 搬移資料。
 
@@ -411,6 +444,184 @@ SET @info = JSON_MODIFY(@info, 'append $.skills', 'Azure');
 PRINT @info;
 ```
 
+## 以 Azure CLI 佈建 {#provision-with-azure-cli}
+
+以下腳本建立一個只接受 Microsoft Entra 驗證的邏輯伺服器，再建立一個 Serverless General Purpose 資料庫。請把群組名稱及物件 ID 換成真實的 Microsoft Entra 群組。本頁內容並未在 Azure 上實際執行。
+
+```bash
+RG="rg-sqldb-demo"
+LOCATION="eastasia"
+SERVER="sql-contoso-demo"
+DB="appdb"
+ADMIN_GROUP="sql-admins"
+ADMIN_GROUP_ID="00000000-0000-0000-0000-000000000000"
+
+az account set --subscription 00000000-0000-0000-0000-000000000000
+az group create -n "$RG" -l "$LOCATION"
+
+# Logical server with Microsoft Entra-only authentication (no SQL admin password)
+az sql server create -g "$RG" -n "$SERVER" -l "$LOCATION" \
+  --enable-ad-only-auth \
+  --external-admin-principal-type Group \
+  --external-admin-name "$ADMIN_GROUP" \
+  --external-admin-sid "$ADMIN_GROUP_ID" \
+  --minimal-tls-version 1.2
+
+# Serverless General Purpose database: 0.5 to 2 vCores, auto-pause after 60 idle minutes
+az sql db create -g "$RG" -s "$SERVER" -n "$DB" \
+  -e GeneralPurpose -f Gen5 -c 2 \
+  --compute-model Serverless \
+  --min-capacity 0.5 \
+  --auto-pause-delay 60 \
+  --zone-redundant true \
+  --backup-storage-redundancy Zone
+```
+
+注意事項：
+
+- `--enable-ad-only-auth` 配合 `--external-admin-*` 會在建立時設定 Microsoft Entra 管理員，因此毋須提供 SQL 管理員密碼。
+- `--min-capacity` 與 `--auto-pause-delay` 只在 `--compute-model Serverless` 時適用。使用 `--auto-pause-delay -1` 可停用 auto-pause。
+- `--backup-storage-redundancy` 接受 `Local`、`Zone`、`Geo` 或 `GeoZone`，請在建立時選定。
+
+## 以 Terraform 佈建 {#provision-with-terraform}
+
+以下是使用 `azurerm` provider 的相同設定。執行 `plan` 前先執行 `terraform fmt` 與 `terraform validate`。參數名稱取自 `azurerm_mssql_server` 與 `azurerm_mssql_database` 的 provider 文件。
+
+```hcl
+data "azurerm_client_config" "current" {}
+
+resource "azurerm_resource_group" "sql" {
+  name     = "rg-sqldb-demo"
+  location = "eastasia"
+}
+
+resource "azurerm_mssql_server" "main" {
+  name                          = "sql-contoso-demo"
+  resource_group_name           = azurerm_resource_group.sql.name
+  location                      = azurerm_resource_group.sql.location
+  version                       = "12.0"
+  minimum_tls_version           = "1.2"
+  public_network_access_enabled = false
+  connection_policy             = "Redirect"
+
+  # Entra-only: administrator_login and administrator_login_password are not needed
+  azuread_administrator {
+    login_username              = "sql-admins"
+    object_id                   = "00000000-0000-0000-0000-000000000000"
+    tenant_id                   = data.azurerm_client_config.current.tenant_id
+    azuread_authentication_only = true
+  }
+}
+
+resource "azurerm_mssql_database" "app" {
+  name                        = "appdb"
+  server_id                   = azurerm_mssql_server.main.id
+  sku_name                    = "GP_S_Gen5_2"
+  min_capacity                = 0.5
+  auto_pause_delay_in_minutes = 60
+  max_size_gb                 = 32
+  zone_redundant              = true
+  storage_account_type        = "Zone"
+
+  short_term_retention_policy {
+    retention_days = 14
+  }
+}
+```
+
+- `sku_name` 表示服務層、運算及大小：`GP_S_Gen5_2` 是最多 2 vCores 的 General Purpose Serverless Gen5，`GP_Gen5_2` 是佈建運算，`HS_Gen5_2` 是 Hyperscale，`S0` 與 `P1` 是 DTU。
+- `min_capacity` 與 `auto_pause_delay_in_minutes` 只適用於 Serverless SKU。
+- azurerm 文件指 `zone_redundant` 只可用於 Premium 及 Business Critical，但 Microsoft Learn 表示 General Purpose（包括 Serverless）及 Hyperscale 亦支援區域備援。依賴此設定前，請先用 `terraform plan` 確認你的 provider 版本。
+- 設定 `public_network_access_enabled = false` 後，必須先建立私人端點（見下文）才可以連線。
+
+## Microsoft Entra 驗證 {#microsoft-entra-authentication}
+
+盡可能以 Microsoft Entra ID 取代 SQL 登入。設定分為三部分：
+
+1. 在邏輯伺服器設定 Microsoft Entra 管理員（使用群組比單一用戶容易管理）。可選擇開啟 Microsoft Entra-only 驗證，此舉會停用該伺服器的 SQL 驗證。
+2. 以該管理員身分連線至用戶資料庫，並以 `FROM EXTERNAL PROVIDER` 為人員、群組及受控識別建立自主資料庫用戶（contained database user）。
+3. 讓應用程式以受控識別連線，設定中便不會有密碼。
+
+```sql
+-- Run in appdb (not master) while connected as the Microsoft Entra admin.
+CREATE USER [dba@contoso.com] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_owner ADD MEMBER [dba@contoso.com];
+
+-- Managed identity of an App Service or Function App, by its resource name.
+CREATE USER [app-contoso-api] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_datareader ADD MEMBER [app-contoso-api];
+ALTER ROLE db_datawriter ADD MEMBER [app-contoso-api];
+```
+
+`CREATE USER ... FROM EXTERNAL PROVIDER` 必須由 Microsoft Entra 主體執行，因為 Azure SQL 會代表已登入的用戶到 Microsoft Entra ID 查找該名稱。
+
+Microsoft.Data.SqlClient 使用系統指派受控識別的連線字串：
+
+```json
+{
+  "ConnectionStrings": {
+    "AppDb": "Server=tcp:sql-contoso-demo.database.windows.net,1433;Database=appdb;Authentication=Active Directory Managed Identity;Encrypt=True;TrustServerCertificate=False;"
+  }
+}
+```
+
+- 若使用用戶指派受控識別，加入 `User Id=<client-id>;` 並填入該識別的用戶端 ID。
+- 本機開發時，`Authentication=Active Directory Default` 會使用 Azure Identity 憑證鏈（DefaultAzureCredential）尋找可用的身分，因此同一份程式碼可在手提電腦及 Azure 上執行。Microsoft 指出這可能令首次連線較慢，正式環境應優先使用特定方式，例如受控識別。
+
+## 防火牆規則與私人端點 {#firewall-rules-vs-private-endpoint}
+
+連線至邏輯伺服器有兩種方式。
+
+| | IP 防火牆規則（公用端點） | 私人端點 |
+| --- | --- | --- |
+| 路徑 | 公用端點 `<server>.database.windows.net`，按用戶端 IP 過濾 | 經 Azure Private Link 取得虛擬網絡內的私人 IP |
+| 規則 | 伺服器層級（最多 256 條，存於 master）及資料庫層級（每個資料庫最多 256 條） | 核准私人端點連線，再加上網絡中的 NSG 與路由 |
+| 公用存取 | 對你允許的 IP 範圍開放 | 預設不會封鎖：須選取 **Deny public network access** 才會關閉公用端點 |
+| 適用情境 | 管理員工作站、快速測試 | 位於 Azure 或經 VPN、ExpressRoute 連接的正式環境應用程式 |
+
+```bash
+# Server-level rule for an admin workstation range (stored in master)
+az sql server firewall-rule create -g "$RG" -s "$SERVER" -n AllowAdminRange \
+  --start-ip-address 203.0.113.10 --end-ip-address 203.0.113.20
+```
+
+```sql
+-- Database-level rule, run in the user database. It moves with the database.
+EXECUTE sp_set_database_firewall_rule
+    @name = N'AppOutboundRange',
+    @start_ip_address = '203.0.113.30',
+    @end_ip_address = '203.0.113.40';
+
+SELECT name, start_ip_address, end_ip_address
+FROM sys.database_firewall_rules;
+```
+
+常見陷阱：
+
+- 資料庫層級規則只能以 T-SQL 建立及管理。應用程式存取應優先使用它，因為規則存於資料庫內，可攜性較高；伺服器層級規則留給管理員使用。
+- **Allow Azure services and resources to access this server** 會允許所有 Azure 服務連線，包括其他客戶訂用帳戶中的服務，不應視作安全邊界。
+- 使用私人端點時，可選 Redirect 連線原則以降低延遲（用戶端需要對私人 IP 開放輸出埠 1433 至 65535），若無法開放該範圍則用 Proxy。私人端點應避免使用 Default 原則。
+
+## 高可用性與災難復原 {#high-availability-and-disaster-recovery}
+
+- **內建高可用性**：每個資料庫都有本地 HA 架構及自動容錯移轉，毋須設定。
+- **Zone redundancy**：把複本分佈到區域內的多個可用性區域。適用於 General Purpose、Business Critical、Hyperscale 及 Premium，不適用於 Basic 或 Standard。以 `--zone-redundant` 或 `zone_redundant` 設定。
+- **Active geo-replication**：以資料庫為單位，最多四個位於其他區域的可讀取異地次要複本，並可串連。次要複本位於另一個邏輯伺服器，因此容錯移轉後連線端點會改變。
+- **Failover groups**：把一組資料庫由一個邏輯伺服器複寫到另一個，並提供穩定的接聽程式端點：讀寫用 `<fog-name>.database.windows.net`，唯讀用 `<fog-name>.secondary.database.windows.net`（`ApplicationIntent=ReadOnly`）。採用 Microsoft 管理的容錯移轉原則時，寬限期不能少於一小時。Failover group 名稱必須全域唯一。
+
+對大部分應用程式而言，failover group 是較好的預設選擇，因為容錯移轉後連線字串不需改變。
+
+## 何時改用 Managed Instance {#when-to-choose-managed-instance-instead}
+
+Azure SQL Database 以資料庫為範圍。若應用程式依賴執行個體範圍的功能，請選擇 [Azure SQL Managed Instance](/docs/cloud/azure/azure-sql-managed-instance)，例如：
+
+- SQL Server Agent 工作、Database Mail 或 Service Broker。
+- 以三部分名稱進行跨資料庫查詢，或使用 linked servers。
+- CLR 組件，或以發行者、散發者身分進行交易式複寫。
+- 從 Azure Blob Storage 原生還原 `.bak` 檔（`RESTORE ... FROM URL`），或以最少程式碼改動近乎原樣遷移。
+
+決定前請先查看完整的[功能比較](https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison)。若需要作業系統存取權，或兩種 PaaS 選項都沒有的功能，請使用 SQL Server on Azure Virtual Machines。
+
 ## 參考資料
 
 - [What is Azure SQL Database?](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview)
@@ -419,3 +630,23 @@ PRINT @info;
 - [Create and manage elastic jobs by using T-SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-tsql-create-manage)
 - [JSON data type](https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type)
 - [JSON_MODIFY (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/functions/json-modify-transact-sql)
+- [Compare vCore and DTU-based purchasing models of Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/purchasing-models)
+- [DTU-based purchasing model overview](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu)
+- [vCore purchasing model overview](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-sql-database-vcore)
+- [Elastic pools help you manage and scale multiple databases](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-pool-overview)
+- [Hyperscale service tier](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale)
+- [Features comparison: Azure SQL Database and Azure SQL Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison)
+- [az sql server (Azure CLI)](https://learn.microsoft.com/en-us/cli/azure/sql/server)
+- [az sql db (Azure CLI)](https://learn.microsoft.com/en-us/cli/azure/sql/db)
+- [Quickstart: Create a single database using Terraform](https://learn.microsoft.com/en-us/azure/azure-sql/database/single-database-create-terraform-quickstart)
+- [azurerm_mssql_server (Terraform Registry)](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mssql_server)
+- [azurerm_mssql_database (Terraform Registry)](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mssql_database)
+- [Configure and manage Microsoft Entra authentication with Azure SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure)
+- [Microsoft Entra-only authentication with Azure SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-azure-ad-only-authentication)
+- [Connect to Azure SQL with Microsoft Entra authentication and SqlClient](https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication)
+- [Azure SQL Database and Azure Synapse IP firewall rules](https://learn.microsoft.com/en-us/azure/azure-sql/database/firewall-configure)
+- [Azure Private Link for Azure SQL Database and Azure Synapse Analytics](https://learn.microsoft.com/en-us/azure/azure-sql/database/private-endpoint-overview)
+- [Azure SQL Database connectivity architecture](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-architecture)
+- [Availability through redundancy: Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/high-availability-sla-local-zone-redundancy)
+- [Active geo-replication](https://learn.microsoft.com/en-us/azure/azure-sql/database/active-geo-replication-overview)
+- [Failover groups overview and best practices (Azure SQL Database)](https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db)
