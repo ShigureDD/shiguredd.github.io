@@ -279,6 +279,18 @@
     "message": "基礎設施即程式碼筆記：Terraform 專案結構、State 管理、測試、CI/CD 及相關 Agent Skills。",
     "description": "The generated-index page description for category 'IaC' in sidebar 'docs'"
   },
+  "sidebar.docs.category.Git": {
+    "message": "Git",
+    "description": "The label for category 'Git' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Git.link.generated-index.title": {
+    "message": "Git",
+    "description": "The generated-index page title for category 'Git' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.Git.link.generated-index.description": {
+    "message": "Git 筆記：Git 如何儲存歷史、分支、合併與 rebase、還原錯誤、團隊工作流程、進階工具及 Windows 設定。",
+    "description": "The generated-index page description for category 'Git' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Redis": {
     "message": "Redis",
     "description": "The label for category 'Redis' in sidebar 'docs'"
