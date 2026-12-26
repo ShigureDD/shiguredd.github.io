@@ -207,6 +207,19 @@ resource "aws_acm_certificate_validation" "api" {
 
 在 HTTPS listener 引用 `aws_acm_certificate_validation.api.certificate_arn`，listener 便會等到憑證簽發後才建立。
 
+#### 主控台步驟 {#console-request-regional-certificate}
+
+1. 在 https://console.aws.amazon.com/acm/home 開啟 ACM 主控台，並把區域選擇器設為 Asia Pacific (Hong Kong)，即 ap-east-1。
+2. 選擇 **Request a certificate**（申請憑證）。
+3. 在 **Domain names** 區段輸入 `api.example.com`。選擇 **Add another name to this certificate**，再輸入 `api-v2.example.com`。
+4. 在 **Validation method** 區段選擇 **DNS validation**。
+5. **Key algorithm** 區段保留預設值。在 **Tags** 加入鍵 `Name`，值為 `api-example-com`。
+6. 選擇 **Request**。新憑證的狀態顯示為 **Pending validation**。
+7. 在憑證清單中選擇 **Certificate ID**。在 **Domains** 區段選擇 **Create records in Route 53**，再選擇 **Create records**。橫幅會顯示 **Successfully created DNS records**。
+8. 等待狀態變為 **Issued**。狀態可能維持 **Pending validation** 最多 30 分鐘。之後 **Domains** 中每個名稱的狀態會顯示 **Success**。
+
+Terraform 不會知道在主控台建立的憑證或驗證記錄。每張憑證只用一種工具管理，或先把主控台建立的資源匯入 Terraform state，才以程式碼管理。
+
 ### 3. us-east-1 中 CloudFront 使用的憑證
 
 ```hcl
@@ -246,6 +259,14 @@ resource "aws_acm_certificate_validation" "web" {
 
 Route 53 是全球服務，所以驗證記錄不需要 alias。
 
+#### 主控台步驟 {#console-request-cloudfront-certificate}
+
+1. 在 https://console.aws.amazon.com/acm/home 開啟 ACM 主控台，並把區域選擇器設為 US East (N. Virginia)，即 us-east-1。CloudFront 只提供此區域的憑證。
+2. 選擇 **Request a certificate**。在 **Domain names** 區段輸入 `www.example.com`。
+3. 在 **Validation method** 區段選擇 **DNS validation**，然後選擇 **Request**。
+4. 選擇 **Certificate ID**。在 **Domains** 區段選擇 **Create records in Route 53**，再選擇 **Create records**。由於 Route 53 是全球服務，記錄會寫入同一個 `example.com` 公開區域。
+5. 在 CloudFront 分發設定中選取憑證之前，先確認狀態為 **Issued**。
+
 ### 4. 選用：可匯出的憑證
 
 ```hcl
@@ -264,6 +285,16 @@ resource "aws_acm_certificate" "vm" {
 ```
 
 Provider 文件中 `export` 的說明仍提到額外收費；目前的收費模式請以 ACM 定價頁為準。
+
+#### 主控台步驟 {#console-request-exportable-certificate}
+
+1. 在 https://console.aws.amazon.com/acm/home 開啟 ACM 主控台，並把區域選擇器設為 Asia Pacific (Hong Kong)，即 ap-east-1。
+2. 選擇 **Request a certificate**。在 **Domain names** 區段輸入 `vm.example.com`。
+3. 勾選 **Enable export** 選項。提出申請後便不能再啟用。
+4. 在 **Validation method** 區段選擇 **DNS validation**，然後選擇 **Request**。按區域憑證的做法，以 **Create records in Route 53** 完成驗證。
+5. 狀態變為 **Issued** 後，選擇 **List certificates**，並勾選該憑證的核取方塊。選擇 **More actions**，再選擇 **Export**。亦可在憑證詳細資料頁直接選擇 **Export**。
+6. 輸入並確認私密金鑰的密碼短語（passphrase）。下載或複製 .pem 憑證檔案。
+7. 私密金鑰須像其他機密一樣妥善保存。每次續期都需要重新匯出及重新部署。
 
 ### 5. 到期警報及 EventBridge 規則
 
@@ -307,6 +338,50 @@ resource "aws_cloudwatch_event_target" "acm_expiry_sns" {
 
 SNS topic 亦需要 topic policy，允許 `events.amazonaws.com` 及 `cloudwatch.amazonaws.com` 發佈。由於 ACM 把事件發送到憑證所在區域的預設 event bus，CloudFront 憑證需要在 us-east-1 重複建立規則及警報。
 
+#### 主控台步驟 {#console-expiry-alarm-eventbridge}
+
+以下步驟先把區域選擇器設為 Asia Pacific (Hong Kong)，即 ap-east-1。之後在 US East (N. Virginia)，即 us-east-1，為 CloudFront 憑證重複一次。
+
+建立 SNS topic。
+
+1. 開啟 Amazon SNS 主控台。在導覽窗格選擇 **Topics**，然後選擇 **Create topic**。
+2. 在 **Details** 區段的 **Type** 選擇 **Standard**。**Name** 輸入 `acm-certificate-alerts`。
+3. 選擇 **Create topic**。
+
+建立 `DaysToExpiry` 警報。
+
+1. 在 https://console.aws.amazon.com/cloudwatch/ 開啟 CloudWatch 主控台。在導覽窗格選擇 **Alarms**、**All alarms**，然後選擇 **Create alarm**。
+2. 選擇 **Select Metric**。在搜尋方塊輸入 `DaysToExpiry`。逐層選擇結果直至出現指標清單，然後勾選 `api.example.com` 的 `CertificateArn` 核取方塊。
+3. 選擇 **Graphed metrics** 分頁。**Statistic** 選擇 Minimum，**Period** 選擇 1 day。選擇 **Select metric**。
+4. 在 **Specify metric and conditions** 頁面的 **Conditions** 下，把 **Whenever metric is** 設為低於閾值，並在 **than...** 輸入 30。
+5. 選擇 **Additional configuration**。把 **Datapoints to alarm** 設為 1 out of 1。**Missing data treatment** 選擇把缺漏資料視為違反閾值（breaching）的選項，與 Terraform 一致。選擇 **Next**。
+6. 在 **Notification** 下，為 ALARM 狀態選取 `acm-certificate-alerts` topic。選擇 **Next**。
+7. 輸入名稱 `acm-api-example-com-days-to-expiry`，然後選擇 **Next**。在 **Preview and create** 下選擇 **Create alarm**。
+
+建立 EventBridge 規則。
+
+1. 在 https://console.aws.amazon.com/events/ 開啟 EventBridge 主控台。在導覽窗格選擇 **Event buses**。選擇預設 event bus，然後選擇 **Rules**。
+2. 選擇 **Create rule**，然後選擇 **Advanced Builder**。
+3. **Name** 輸入 `acm-certificate-events`。**Event bus** 選取 **AWS default event bus**。**Rule type** 選擇 **Rule with an event pattern**。選擇 **Next**。
+4. **Event source** 選擇 **AWS events or EventBridge partner events**。在 **Creation method** 區段選擇 **Custom pattern (JSON editor)**，並把以下模式貼到 **Event pattern**。
+
+   ```json
+   {
+     "source": ["aws.acm"],
+     "detail-type": [
+       "ACM Certificate Approaching Expiration",
+       "ACM Certificate Renewal Action Required",
+       "ACM Certificate Expired"
+     ]
+   }
+   ```
+
+5. 可選擇以範例事件執行 **Test pattern**。選擇 **Next**。
+6. **Target type** 選取 **AWS service**。在 **Select a target** 選擇 SNS topic 目標（未經目前主控台核實），並選取 `acm-certificate-alerts`。選擇 **Next**。
+7. 視需要加入標籤，然後選擇 **Next**。檢視規則後選擇 **Create rule**。
+
+Topic 仍然需要上文所述的存取政策。如警報或事件一直沒有送達，請先檢查此政策。
+
 ### 對應的 AWS CLI（示例）
 
 ```bash
@@ -326,6 +401,14 @@ aws acm describe-certificate \
 # List certificates that will expire soon
 aws acm list-certificates --region ap-east-1 --certificate-statuses ISSUED
 ```
+
+#### 主控台步驟 {#console-view-certificate-status}
+
+1. 在 https://console.aws.amazon.com/acm/ 開啟 ACM 主控台，區域選擇器設為 Asia Pacific (Hong Kong)，即 ap-east-1。清單顯示每張憑證的 **Domain name**、**Type**、**Status**、**In use?** 及 **Renewal eligibility**。
+2. 選擇 **Certificate ID** 開啟詳細資料。
+3. 檢查 **Status**（應為 **Issued**）、**Domains** 中每個名稱的 **Status**（應為 **Success**）、**In use?**、**Renewal eligibility**、**Renewal status** 及 **Not after**。
+4. **Domains** 區段亦會顯示每個名稱的驗證 CNAME。續期失敗時，把它與 Route 53 中的記錄比對。
+5. 把區域選擇器切換至 US East (N. Virginia)，即 us-east-1，查看 CloudFront 憑證。主控台只列出所選區域的憑證。
 
 ## 配額
 
@@ -402,12 +485,19 @@ API 操作亦有每秒速率配額；在盤點腳本中請分批呼叫 `Describe
 - [Services integrated with ACM](https://docs.aws.amazon.com/acm/latest/userguide/acm-services.html)
 - [Validating domain ownership](https://docs.aws.amazon.com/acm/latest/userguide/domain-ownership-validation.html)
 - [DNS validation](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html)
+- [Request a public certificate](https://docs.aws.amazon.com/acm/latest/userguide/acm-public-certificates.html)
+- [Export a public certificate](https://docs.aws.amazon.com/acm/latest/userguide/export-public-certificate.html)
+- [View certificate details](https://docs.aws.amazon.com/acm/latest/userguide/gs-acm-describe.html)
+- [List certificates managed by ACM](https://docs.aws.amazon.com/acm/latest/userguide/gs-acm-list.html)
 - [Managed certificate renewal](https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html)
 - [Exportable public certificates](https://docs.aws.amazon.com/acm/latest/userguide/acm-exportable-certificates.html)
 - [Importing certificates into ACM](https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html)
 - [ACM quotas](https://docs.aws.amazon.com/acm/latest/userguide/acm-limits.html)
 - [Supported EventBridge events for ACM](https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html)
 - [ACM CloudWatch metrics](https://docs.aws.amazon.com/acm/latest/userguide/cloudwatch-metrics.html)
+- [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html)
+- [Creating EventBridge rules using the Advanced Builder](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-wizard.html)
+- [Creating an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html)
 - [Setting up ACM, including CAA records](https://docs.aws.amazon.com/acm/latest/userguide/setup.html#setup-caa)
 - [AWS Config rule acm-certificate-expiration-check](https://docs.aws.amazon.com/config/latest/developerguide/acm-certificate-expiration-check.html)
 - [Choosing a certificate for an API Gateway custom domain](https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-specify-certificate-for-custom-domain-name.html)
