@@ -1,6 +1,6 @@
 ---
 sidebar_position: 4
-description: 不開放公開 SSH 或 RDP，改用 Session Manager、EC2 Instance Connect Endpoint 或經強化的 bastion host 存取私有 EC2 執行個體和數據庫。
+description: 不開放公開 SSH 或 RDP，改用 Session Manager、EC2 Instance Connect Endpoint 或經強化的 bastion host 存取私有 EC2 執行個體和資料庫。
 author: ShigureDD
 tags:
   - AWS
@@ -25,7 +25,7 @@ last_update:
 
 # Bastion 與安全管理存取
 
-這是我讓工程師取得私有 EC2 執行個體 shell 存取權、以及通往私有數據庫路徑的做法，過程中不需要向互聯網開放 SSH (22) 或 RDP (3389)。我的預設選擇是 **AWS Systems Manager Session Manager**；需要原生 SSH 或 RDP 用戶端時，則用 **EC2 Instance Connect Endpoint (EICE)**；傳統 EC2 bastion 是最後手段。本頁建基於 [Amazon VPC](/docs/cloud/aws/vpc-connectivity/vpc) 的子網佈局。範例使用 **ap-east-1（香港）**。
+這是我讓工程師取得私有 EC2 執行個體 shell 存取權、以及通往私有資料庫路徑的做法，過程中不需要向互聯網開放 SSH (22) 或 RDP (3389)。我的預設選擇是 **AWS Systems Manager Session Manager**；需要原生 SSH 或 RDP 用戶端時，則用 **EC2 Instance Connect Endpoint (EICE)**；傳統 EC2 bastion 是最後手段。本頁建基於 [Amazon VPC](/docs/cloud/aws/vpc-connectivity/vpc) 的子網佈局。範例使用 **ap-east-1（香港）**。
 
 已於 2026 年 12 月對照官方文件核實。
 
@@ -65,7 +65,7 @@ flowchart TD
     D -->|No| VPN["Private network path such as Site-to-Site VPN"]
 ```
 
-很多團隊最終兩者並用：Session Manager（shell 和數據庫 tunnel 的預設方式），加上每個 VPC 一個 EICE（break-glass 用途，或堅持使用純 SSH 的工具）。
+很多團隊最終兩者並用：Session Manager（shell 和資料庫 tunnel 的預設方式），加上每個 VPC 一個 EICE（break-glass 用途，或堅持使用純 SSH 的工具）。
 
 ## Session Manager
 
@@ -235,7 +235,7 @@ resource "aws_ec2_instance_connect_endpoint" "this" {
 }
 ```
 
-給工程師的 IAM policy（僅供說明，帳戶和 endpoint ID 為佔位符）。它只允許在標記了 `Environment = prod` 的執行個體上使用 Session Manager、允許數據庫 port forwarding、只能結束自己的 session，以及經 EICE SSH 到應用子網，每次最多一小時。
+給工程師的 IAM policy（僅供說明，帳戶和 endpoint ID 為佔位符）。它只允許在標記了 `Environment = prod` 的執行個體上使用 Session Manager、允許資料庫 port forwarding、只能結束自己的 session，以及經 EICE SSH 到應用子網，每次最多一小時。
 
 如果工程師自備 key（即下面 `ssh -i ... open-tunnel` 的例子），只需要 `OpenTunnel`。若執行 `aws ec2-instance-connect ssh` 時不加 `--private-key-file`，CLI 會推送一個臨時 public key，這樣還需要 `ec2-instance-connect:SendSSHPublicKey`（以 `ec2:osuser` 限制範圍）及 `ec2:DescribeInstances`。`EiceSendSshPublicKey` 這個 statement 就是為此而設；如果工程師一律用自己的 key，可以刪去。
 
@@ -297,6 +297,30 @@ resource "aws_ec2_instance_connect_endpoint" "this" {
 }
 ```
 
+### 主控台步驟 {#console-setup-admin-access}
+
+1. 開啟 IAM 主控台 https://console.aws.amazon.com/iam/ 。選擇 **Roles**，然後選擇 **Create role**（建立角色）。
+2. 在 **Trusted entity type** 選擇 **AWS service**。在 **Use case** 下選擇 **EC2**，然後選擇 **Next**。
+3. 在 **Add permissions** 頁面，使用 **Search** 欄位找出 **AmazonSSMManagedInstanceCore**，並選取旁邊的核取方塊。選擇 **Next**。
+4. 在 **Role name** 輸入 `ssm-managed-instance`，然後選擇 **Create role**。主控台亦會建立同名的 instance profile（未按現行主控台核實）。啟動需要由 Systems Manager 管理的執行個體時，請選擇此角色。
+5. 開啟 Amazon EC2 主控台 https://console.aws.amazon.com/ec2/ ，並在區域選擇器中選擇 Asia Pacific (Hong Kong) ap-east-1。選擇 **Security Groups**，然後選擇 **Create security group**（建立 security group）。名稱輸入 `ssm-endpoints`，描述輸入 `HTTPS from the VPC to Systems Manager interface endpoints`。在 **VPC** 選擇你的 VPC。
+6. 在 **Inbound rules** 下選擇 **Add rule**。把 **Type** 設為 HTTPS，**Source** 設為 `10.20.0.0/16`。在 **Outbound rules** 下刪除允許所有對外流量的預設規則，令此群組與 Terraform 程式碼一致。選擇 **Create security group**。
+7. 在 ap-east-1 開啟 Amazon VPC 主控台 https://console.aws.amazon.com/vpc/ 。選擇 **Endpoints**，然後選擇 **Create endpoint**（建立端點）。
+8. 在 **Type** 選擇 **AWS services**。在 **Service name** 選擇 `com.amazonaws.ap-east-1.ssm`。在 **VPC** 選擇你的 VPC。
+9. 保持選取 **Additional settings** 中的 **Enable DNS name**。在 **Subnets** 選取每個 Availability Zone 的私有應用程式子網。在 **IP address type** 選擇 **IPv4**。在 **Security groups** 選擇 `ssm-endpoints`。**Policy** 保留 **Full access**。
+10. 選擇 **Add new tag**，加入鍵 `Name` 及值 `ssm-ssm`。選擇 **Create endpoint**。
+11. 為 `com.amazonaws.ap-east-1.ssmmessages` 及 `com.amazonaws.ap-east-1.ec2messages` 重複步驟 7 至 10。如把工作階段日誌傳送到 CloudWatch Logs，請同時加入 `com.amazonaws.ap-east-1.logs`。
+12. 在 EC2 主控台中，於你的 VPC 建立名為 `admin-target` 的 security group，描述為 `Attach to instances that accept SSH from the EICE`，不設任何對內規則。
+13. 建立名為 `eice` 的 security group，描述為 `EC2 Instance Connect Endpoint`。在 **Outbound rules** 下刪除預設規則。選擇 **Add rule**，把 **Type** 設為 **SSH**，並選擇 `admin-target` security group 作為目的地。選擇 **Create security group**。
+14. 選取 `admin-target`，加入一條對內規則，**Type** 設為 **SSH**，**Source** 為 `eice` security group。本文所用的程序沒有涵蓋編輯規則對話方塊的標籤（未按現行主控台核實）。
+15. 在 VPC 主控台選擇 **Endpoints**，然後選擇 **Create endpoint**。在 **Name tag** 輸入 `eice`。在 **Type** 選擇 **EC2 Instance Connect Endpoint**。
+16. 在 **Network settings** 下的 **VPC** 選擇你的 VPC。展開 **Additional settings**，保持 **Preserve Client IP** 未選取。在 **Security groups** 選擇 `eice`。在 **Subnet** 選擇第一個私有應用程式子網。在 **IP address type** 選擇 **IPv4**。選擇 **Create endpoint**。
+17. 等待端點狀態由 **Pending** 變為 **Available**。
+18. 在 IAM 主控台選擇 **Policies**，然後選擇 **Create policy**（建立政策）。在 **Policy editor** 區段選擇 **JSON**，貼上上文的工程師政策，並換上你自己的帳戶 ID 及端點 ID。選擇 **Next**。
+19. 輸入 **Policy Name**，例如 `engineer-admin-access`，以及 **Description**。選擇 **Create policy**，然後把政策附加到工程師使用的群組或角色。
+
+主控台預設不選取 **Preserve Client IP**，而 Terraform 資源的 `preserve_client_ip` 預設為 `true`。如這些資源由 Terraform 管理，請只用主控台檢視它們，因為在主控台作出的更改會在下一次 `terraform plan` 顯示為偏移。
+
 ## 連線（CLI）
 
 以下指令僅供說明，ID 為佔位符。Session Manager 需要在本機安裝 Session Manager plugin。
@@ -328,6 +352,20 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 
 在 Windows PowerShell 上，`--parameters` 中的 JSON 需要不同的引號寫法；用簡寫形式 `host="mydb.example.ap-east-1.rds.amazonaws.com",portNumber="5432",localPortNumber="5432"` 會比較容易。
 
+### 主控台步驟 {#console-connect}
+
+1. 如要以 Session Manager 開啟 shell，請在 ap-east-1 開啟 AWS Systems Manager 主控台 https://console.aws.amazon.com/systems-manager/ 。
+2. 選擇 **Session Manager**，然後選擇 **Start session**（開始工作階段）。
+3. 可選擇在 **Reason for session** 輸入描述。在 **Target instances** 選擇 `i-0123456789abcdef0` 旁邊的選項按鈕。
+4. 選擇 **Start session**。瀏覽器會開啟一個 shell。
+5. 如要改經 EC2 Instance Connect Endpoint 使用 SSH，請在 ap-east-1 開啟 Amazon EC2 主控台 https://console.aws.amazon.com/ec2/ ，並選擇 **Instances**。
+6. 選取執行個體，然後選擇 **Connect**。選擇 **EC2 Instance Connect** 分頁。
+7. 在 **Connection type** 選擇 **Connect using a Private IP**，然後選擇 **Private IPv4 address**。
+8. 在 **EC2 Instance Connect Endpoint** 選擇 `eice-0123456789abcdef0`。**Username** 保留 `ec2-user`，或輸入你的 AMI 所用的使用者名稱。
+9. 在 **Max tunnel duration (seconds)** 輸入 IAM 政策允許、不超過 `3600` 的數值。選擇 **Connect**。瀏覽器會開啟一個終端機。
+
+主控台無法轉送本機連接埠。資料庫連接埠轉送、以自備金鑰使用的普通 OpenSSH，以及經 `open-tunnel` 的 RDP，都需要使用上文的 CLI 指令。
+
 ## 配額
 
 | 項目 | 數值 | 可調整 |
@@ -353,7 +391,7 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 
 - 移除所有來自 `0.0.0.0/0` 的 inbound 22 和 3389 規則。AWS Config managed rule 或 Security Hub control 可以標示出這些規則。
 - 以 resource tag 和允許的 document 限制 `ssm:StartSession`；不要授予 `ssm:*`。
-- 存取數據庫時優先使用 port forwarding，而不是在執行個體上運行數據庫用戶端。
+- 存取資料庫時優先使用 port forwarding，而不是在執行個體上運行資料庫用戶端。
 - 為 shell session 開啟 KMS 加密和 session 記錄；把記錄存放在管理員無法刪除的 bucket。
 - 以 `remotePort`、`privateIpAddress` 和 `maxTunnelDuration` 條件限制 EICE。
 - 保持 `AmazonSSMManagedInstanceCore` instance role 精簡；應用程式權限放在另一個 policy。
@@ -381,7 +419,7 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 | --- | --- | --- |
 | 建立 interface endpoint 但沒有開啟 `enableDnsHostnames` | Agent 仍然嘗試連到公有 endpoint | 開啟兩個 VPC DNS 屬性及 `private_dns_enabled` |
 | 忘記為較舊的 agent 建立 `ec2messages` | 部分執行個體從未註冊 | 建立它，或把 SSM Agent 升級到 3.3.40.0 或以上 |
-| 以為 port forwarding 會有 session 記錄 | 數據庫 tunnel 的記錄是空的 | 記錄只涵蓋 shell session；以 CloudTrail 和數據庫記錄審計 tunnel |
+| 以為 port forwarding 會有 session 記錄 | 資料庫 tunnel 的記錄是空的 | 記錄只涵蓋 shell session；以 CloudTrail 和資料庫記錄審計 tunnel |
 | Terraform `preserve_client_ip` 預設值 | 因執行個體 SG 不允許用戶端 IP 而連線失敗 | 設定 `preserve_client_ip = false`，並允許 endpoint SG |
 | 在同一 VPC 建立第二個 EICE | 建立失敗 | 每個 VPC 只限 1 個；共用它 |
 | 用 EICE 複製檔案 | 傳輸緩慢或被限速 | 大量數據用 S3 |
@@ -419,4 +457,9 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 - [AWS Systems Manager endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ssm.html)
 - [EC2 Instance Connect endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ec2-instance-connect.html)
 - [AWS Systems Manager pricing](https://aws.amazon.com/systems-manager/pricing/)
+- [Create a role to delegate permissions to an AWS service](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-service.html)
+- [Create IAM policies (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_create-console.html)
+- [Create a security group for your Amazon EC2 instance](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/creating-security-group.html)
+- [Access an AWS service using an interface VPC endpoint](https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html)
+- [Create an EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/create-ec2-instance-connect-endpoints.html)
 - [Terraform: aws_ec2_instance_connect_endpoint](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_instance_connect_endpoint)

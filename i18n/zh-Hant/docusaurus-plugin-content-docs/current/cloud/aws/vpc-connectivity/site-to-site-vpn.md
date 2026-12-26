@@ -301,6 +301,24 @@ resource "aws_vpn_connection" "dc1" {
 }
 ```
 
+#### 主控台步驟 {#console-create-vpn-tgw}
+
+1. 開啟 Amazon VPC 主控台 https://console.aws.amazon.com/vpc/ ，並在區域選擇器中選擇 Asia Pacific (Hong Kong) ap-east-1。
+2. 選擇 **Customer gateways**，然後選擇 **Create customer gateway**（建立 customer gateway）。在 **Name tag** 輸入 `dc1-fw-01`。在 **BGP ASN** 輸入 `65010`。在 **IP address type** 選擇 IPv4，並在 **IP address** 輸入 `203.0.113.10`。在 **Device** 輸入 `dc1-fw-01`。選擇 **Create customer gateway**。
+3. 在 ap-east-1 開啟 CloudWatch 主控台 https://console.aws.amazon.com/cloudwatch/ 。選擇 **Log Management**，然後選擇 **Actions**、**Create log group**。輸入 `/aws/vendedlogs/vpn/dc1`，並選擇 **Create log group**。在新日誌群組的 **Retention** 欄中選擇目前的設定，例如 **Never expire**。在 **Retention setting** 的 **Expire events after** 選擇 30 天，然後選擇 **Save**。
+4. 返回 VPC 主控台，選擇 **Site-to-Site VPN connections**，然後選擇 **Create VPN connection**（建立 VPN 連線）。
+5. 在 **Name tag** 輸入 `vpn-dc1`。在 **Target gateway type** 選擇 **Transit gateway**，並選擇你的 transit gateway。
+6. 在 **Customer gateway** 選擇 **Existing**，然後在 **Customer gateway ID** 選擇 `dc1-fw-01`。
+7. 在 **Routing options** 選擇 **Dynamic (requires BGP)**。
+8. 在 pre-shared key 儲存類型選擇 **Secrets Manager**。
+9. 在 **Tunnel inside IP version** 選擇 **IPv4**。**Outside IP address type** 保留 **PublicIpv4**。
+10. 在 **Tunnel options** 下，為每條通道選擇 **Edit tunnel options**。把 IKE 版本限制為 IKEv2，phase 1 及 phase 2 加密限制為 AES256，完整性演算法限制為 SHA2-256，DH group 限制為 14、19 及 20。把 DPD 逾時動作設為 restart，啟動動作設為 start。官方主控台程序沒有列出此面板的欄位名稱（未按現行主控台核實）。
+11. 在同一組通道選項中，使用 **VPN logging** 選項，把兩條通道的通道活動日誌以 **json** 格式傳送到 `/aws/vendedlogs/vpn/dc1`。
+12. 保留標準通道頻寬。本文不涵蓋大頻寬通道的主控台欄位（未按現行主控台核實）。
+13. 選擇 **Create VPN connection**。建立過程可能需時數分鐘。Transit gateway 上的 VPN 附件會隨連線一併建立。
+
+如日後要更改通道選項或日誌設定，請選取該連線，選擇 **Actions**、**Modify VPN tunnel options**，並在 **VPN tunnel outside IP address** 下選擇一條通道。每次只更改一條通道，因為更改會令該通道中斷數分鐘。如連線由 Terraform 管理，請改在程式碼中作出這些更改，否則下一次 `terraform apply` 會把它們還原。
+
 ### 4. 把 VPN 附件接入 transit gateway 路由表
 
 當 transit gateway 停用了預設關聯及傳播（建議做法），請明確地關聯及傳播 VPN 附件。
@@ -319,6 +337,14 @@ resource "aws_ec2_transit_gateway_route_table_propagation" "dc1_to_prod" {
 ```
 
 然後確保 VPC 子網路由表把內部部署 CIDR（例如 10.100.0.0/16）送往 transit gateway。
+
+#### 主控台步驟 {#console-tgw-vpn-association}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台中，選擇 **Transit Gateway Attachments**，找出資源為 `vpn-dc1` 的附件。
+2. 選擇 **Transit Gateway Route Tables**，並選取內部部署路由表。在 **Associations** 分頁選擇 **Create association**，選擇該 VPN 附件，然後選擇 **Create association**。
+3. 選取 prod 路由表，選擇 **Actions**、**Create propagation**。選擇該 VPN 附件，然後選擇 **Create propagation**。
+4. 選擇 **Route tables**，並選取一個 VPC 子網路由表。在 **Routes** 分頁選擇 **Edit routes**，然後選擇 **Add route**。在 **Destination** 輸入 `10.100.0.0/16`。在 **Target** 選擇你的 transit gateway。選擇 **Save changes**。
+5. BGP 建立後，選取 prod transit gateway 路由表，確認內部部署前綴以傳播路由的形式出現。
 
 ### 5. 替代方案：單一 VPC 使用 virtual private gateway 及靜態路由
 
@@ -360,6 +386,16 @@ resource "aws_vpn_gateway_route_propagation" "private" {
 }
 ```
 
+#### 主控台步驟 {#console-vgw-static}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台中，選擇 **Virtual private gateways**，然後選擇 **Create virtual private gateway**（建立 virtual private gateway）。
+2. 在 **Name tag** 輸入 `vgw-prod`。在 **Autonomous System Number (ASN)** 選擇 **Custom ASN**，並輸入 `64512`。選擇 **Create virtual private gateway**。
+3. 選取 `vgw-prod`，選擇 **Actions**、**Attach to VPC**。在 **Available VPCs** 選擇你的 VPC，然後選擇 **Attach to VPC**。
+4. 選擇 **Site-to-Site VPN connections**，然後選擇 **Create VPN connection**。在 **Target gateway type** 選擇 **Virtual private gateway**，並選擇 `vgw-prod`。在 **Customer gateway** 選擇 **Existing**，並選擇 `dc1-fw-01`。
+5. 在 **Routing options** 選擇 **Static**。在 **Static IP Prefixes** 輸入 `10.100.0.0/16`。選擇 **Create VPN connection**。
+6. 選擇 **Route tables**，並選取私有路由表。在 **Route propagation** 分頁選擇 **Edit route propagation**。為 `vgw-prod` 選取 **Propagate**，然後選擇 **Save**。
+7. 通道建立後，確認私有路由表顯示 10.100.0.0/16，目標為 `vgw-prod`。
+
 ### 6. 設定內部部署裝置
 
 AWS 為多個廠商提供範例設定。可以從主控台下載（VPN connection，Download configuration），或使用 CLI：
@@ -380,6 +416,14 @@ aws ec2 get-vpn-connection-device-sample-configuration \
 
 範例包含通道外部 IP、內部 /30 位址及 BGP 鄰居。如果你設定了自訂通道選項，請修改範例，令提案完全相符。
 
+#### 主控台步驟 {#console-download-config}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台中，選擇 **Site-to-Site VPN connections**，並選取 `vpn-dc1`。
+2. 選擇 **Download configuration**（下載設定）。
+3. 選擇裝置的 **Vendor**、**Platform**、**Software** 及 **IKE version**。如裝置不在清單內，請選擇 **Generic**。
+4. 選擇 **Download**。
+5. 編輯檔案，令其提案與你的通道選項相符。在大部分區域，範例指定 AES128、SHA1 及 DH group 2。檔案亦包含 pre-shared key，因此請把它當作機密存放。
+
 ### 7. 驗證
 
 ```bash
@@ -390,6 +434,12 @@ aws ec2 describe-vpn-connections \
 ```
 
 兩條通道都應顯示 `UP`，而 BGP 連線的已接受路由數目應大於零。然後由內部部署主機到 VPC 內的執行個體進行端對端測試，並確保 security group 及 network ACL 允許 ICMP。
+
+#### 主控台步驟 {#console-verify-vpn}
+
+1. 在 ap-east-1 的 Amazon VPC 主控台中，選擇 **Site-to-Site VPN connections**，並選取 `vpn-dc1`。在通道詳細資料中確認兩條通道的狀態均為 `Up`（未按現行主控台核實）。
+2. 在 ap-east-1 開啟 CloudWatch 主控台。選擇 **Metrics**、**All metrics**，然後選擇 **VPN** 命名空間及 **VPN Tunnel Metrics**。確認兩個通道 IP 位址的 `TunnelState` 均為 1。
+3. 如在 transit gateway 上使用 BGP，請選取接收傳播的 transit gateway 路由表，確認內部部署前綴存在。
 
 ## 配額及限制
 
@@ -465,6 +515,18 @@ resource "aws_cloudwatch_metric_alarm" "dc1_tunnel_down" {
 ```
 
 CloudWatch Logs 中的通道日誌會顯示 IKE 協商、IPsec SA、DPD 及 BGP 事件。日誌功能不另收 Site-to-Site VPN 費用，但會產生 CloudWatch Logs 費用。另外請開啟 AWS Health 的通道端點維護通知。
+
+### 主控台步驟 {#console-tunnel-alarm}
+
+1. 在 ap-east-1 開啟 CloudWatch 主控台 https://console.aws.amazon.com/cloudwatch/ 。
+2. 在導覽窗格中展開 **Alarms**，並選擇 **All alarms**。選擇 **Create alarm**（建立警報），然後選擇 **Select metric**。
+3. 選擇 **VPN**，然後選擇 **VPN Connection Metrics**。選取 `vpn-dc1` 及 **TunnelState** 指標，然後選擇 **Select metric**。
+4. 在 **Statistic** 選擇 **Minimum**。在 **Period** 選擇 5 分鐘。
+5. 在 **Whenever** 選擇 **Lower/Equal**，並輸入 `0.5`。此指標在連線層面的值為 0、0.5 或 1，因此這與 Terraform 中小於 1 的閾值效果相同。
+6. 在 **Additional configuration** 下，把 **Datapoints to alarm** 設為 2 out of 2。把缺失數據視為違規（未按現行主控台核實）。
+7. 選擇 **Next**。在 **Select an SNS topic** 下，選擇現有清單或 **New list**，然後選擇 **Next**。
+8. 在警報名稱輸入 `vpn-dc1-tunnel-down`，在描述輸入 `At least one tunnel of vpn-dc1 is down`。選擇 **Next**。
+9. 檢查設定，然後選擇 **Create alarm**。
 
 ## 容錯移轉測試
 
@@ -542,4 +604,14 @@ AWS 會在受管維護中定期替換通道端點，所以必須設定兩條通�
 - [What is AWS Client VPN?](https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html)
 - [Enable or disable AWS Regions in your account](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html)
 - [get-vpn-connection-device-sample-configuration (AWS CLI)](https://docs.aws.amazon.com/cli/latest/reference/ec2/get-vpn-connection-device-sample-configuration.html)
+- [Get started with AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/SetUpVPNConnections.html)
+- [Modify AWS Site-to-Site VPN tunnel options](https://docs.aws.amazon.com/vpn/latest/s2svpn/modify-vpn-tunnel-options.html)
+- [Enable AWS Site-to-Site VPN logs](https://docs.aws.amazon.com/vpn/latest/s2svpn/enable-logs.html)
+- [Create Amazon CloudWatch alarms to monitor AWS Site-to-Site VPN tunnels](https://docs.aws.amazon.com/vpn/latest/s2svpn/creating-alarms-vpn.html)
+- [View Amazon CloudWatch Logs metrics for AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/viewing-metrics.html)
+- [Working with log groups and log streams](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html)
+- [AWS Site-to-Site VPN attachments in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-vpn-attachments.html)
+- [Associate a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/associate-tgw-route-table.html)
+- [Enable route propagation to a transit gateway route table in AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/enable-tgw-route-propagation.html)
+- [Manage subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/WorkWithRouteTables.html)
 - [Terraform aws_vpn_connection resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpn_connection)

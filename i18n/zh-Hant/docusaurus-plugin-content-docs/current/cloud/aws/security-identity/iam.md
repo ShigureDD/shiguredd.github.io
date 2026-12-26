@@ -28,7 +28,7 @@ last_update:
 
 AWS Identity and Access Management（IAM）為每一次 AWS API 呼叫回答兩個問題：
 **誰在呼叫**（身分驗證）以及**是否允許這個操作**（授權）。每個請求都會依據四件事評估：
-*誰*（主體）、*做什麼*（動作）、*哪個資源*，以及*在什麼條件下*（來源網路、MFA、標籤、區域等）。
+*誰*（主體）、*做什麼*（動作）、*哪個資源*，以及*在什麼條件下*（來源網絡、MFA、標籤、區域等）。
 
 以下幾個特性決定了你使用 IAM 的方式：
 
@@ -158,7 +158,7 @@ IAM 政策是由一個或多個陳述式（statement）組成的 JSON 文件
 
 - **`aws:PrincipalOrgID`**：比對呼叫者的 AWS Organizations ID，例如 `o-exampleorgid`。在以資源為基礎的政策中，這比逐一列出帳戶 ID 好維護得多，而且會自動涵蓋新帳戶。
 - **`aws:SourceVpce`**：要求請求必須經由特定的 VPC 端點。適合「這個儲存貯體只能從我們的 VPC 存取」的情境。
-- **`aws:SourceIp`**：只適用於公有 IP 範圍，而且請求經由 VPC 端點時**不會出現**。在服務對服務的呼叫中，網路相關內容會被遮蔽，因此針對此鍵的 `Deny` 可能會擋住代表你執行操作的 AWS 服務，除非你用 `aws:PrincipalIsAWSService` 將它們排除。請謹慎使用，私有流量請優先使用 `aws:SourceVpce` 或 `aws:VpcSourceIp`。
+- **`aws:SourceIp`**：只適用於公有 IP 範圍，而且請求經由 VPC 端點時**不會出現**。在服務對服務的呼叫中，網絡相關內容會被遮蔽，因此針對此鍵的 `Deny` 可能會擋住代表你執行操作的 AWS 服務，除非你用 `aws:PrincipalIsAWSService` 將它們排除。請謹慎使用，私有流量請優先使用 `aws:SourceVpce` 或 `aws:VpcSourceIp`。
 - **`aws:RequestedRegion`**：限制可以呼叫的區域。請記得 IAM 與其他全域服務一律在 `us-east-1` 被呼叫，所以一刀切地「拒絕 ap-east-1 與 ap-southeast-1 以外的所有操作」會讓 IAM 失效，除非你用 `NotAction` 豁免全域服務。
 - **`aws:MultiFactorAuthPresent`**：使用長期存取金鑰簽署的請求**不會帶有**這個鍵。AWS 建議使用 `BoolIfExists` 而非 `Bool`；例如
   `"Effect": "Deny"` 搭配 `"BoolIfExists": {"aws:MultiFactorAuthPresent": "false"}`，

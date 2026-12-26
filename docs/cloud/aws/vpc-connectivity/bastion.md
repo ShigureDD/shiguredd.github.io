@@ -341,6 +341,30 @@ use their own keys.
 }
 ```
 
+### Console steps {#console-setup-admin-access}
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/. Choose **Roles**, then **Create role**.
+2. For **Trusted entity type**, choose **AWS service**. Under **Use case**, choose **EC2**, then choose **Next**.
+3. On the **Add permissions** page, use the **Search** field to find **AmazonSSMManagedInstanceCore** and select the check box next to it. Choose **Next**.
+4. For **Role name**, enter `ssm-managed-instance`, then choose **Create role**. The console also creates an instance profile with the same name (not verified against the current console). Choose this role when you launch instances that Systems Manager should manage.
+5. Open the Amazon EC2 console at https://console.aws.amazon.com/ec2/ and choose Asia Pacific (Hong Kong) ap-east-1 in the Region selector. Choose **Security Groups**, then **Create security group**. Enter `ssm-endpoints` as the name and `HTTPS from the VPC to Systems Manager interface endpoints` as the description. For **VPC**, choose your VPC.
+6. Under **Inbound rules**, choose **Add rule**. Set **Type** to HTTPS and **Source** to `10.20.0.0/16`. Under **Outbound rules**, delete the default rule that allows all outbound traffic, so the group matches the Terraform code. Choose **Create security group**.
+7. Open the Amazon VPC console at https://console.aws.amazon.com/vpc/ in ap-east-1. Choose **Endpoints**, then **Create endpoint**.
+8. For **Type**, choose **AWS services**. For **Service name**, choose `com.amazonaws.ap-east-1.ssm`. For **VPC**, choose your VPC.
+9. Keep **Additional settings**, **Enable DNS name** selected. For **Subnets**, select the private app subnet in each Availability Zone. For **IP address type**, choose **IPv4**. For **Security groups**, choose `ssm-endpoints`. For **Policy**, keep **Full access**.
+10. Choose **Add new tag** and add the key `Name` with the value `ssm-ssm`. Choose **Create endpoint**.
+11. Repeat steps 7 to 10 for `com.amazonaws.ap-east-1.ssmmessages` and `com.amazonaws.ap-east-1.ec2messages`. Add `com.amazonaws.ap-east-1.logs` too if you send session logs to CloudWatch Logs.
+12. In the EC2 console, create a security group named `admin-target` with the description `Attach to instances that accept SSH from the EICE`, in your VPC, with no inbound rules.
+13. Create a security group named `eice` with the description `EC2 Instance Connect Endpoint`. Under **Outbound rules**, delete the default rule. Choose **Add rule**, set **Type** to **SSH**, and choose the `admin-target` security group as the destination. Choose **Create security group**.
+14. Select `admin-target` and add an inbound rule with **Type** set to **SSH** and the `eice` security group as the **Source**. The labels of the edit rules dialog are not covered by the procedure used here (not verified against the current console).
+15. In the VPC console, choose **Endpoints**, then **Create endpoint**. For **Name tag**, enter `eice`. For **Type**, choose **EC2 Instance Connect Endpoint**.
+16. Under **Network settings**, for **VPC**, choose your VPC. Expand **Additional settings** and leave **Preserve Client IP** cleared. For **Security groups**, choose `eice`. For **Subnet**, choose the first private app subnet. For **IP address type**, choose **IPv4**. Choose **Create endpoint**.
+17. Wait until the endpoint status changes from **Pending** to **Available**.
+18. In the IAM console, choose **Policies**, then **Create policy**. In the **Policy editor** section, choose **JSON** and paste the engineer policy above with your own account ID and endpoint ID. Choose **Next**.
+19. Type a **Policy Name**, for example `engineer-admin-access`, and a **Description**. Choose **Create policy**, then attach the policy to the group or role that your engineers use.
+
+The console leaves **Preserve Client IP** cleared by default, while the Terraform resource defaults `preserve_client_ip` to `true`. If Terraform manages these resources, use the console only to inspect them, because console changes show up as drift on the next `terraform plan`.
+
 ## Connecting (CLI)
 
 Illustrative commands with placeholder IDs. Session Manager needs the Session Manager plugin
@@ -373,6 +397,20 @@ aws ec2-instance-connect open-tunnel --region ap-east-1 \
 
 On Windows PowerShell, the JSON in `--parameters` needs different quoting; the shorthand form
 `host="mydb.example.ap-east-1.rds.amazonaws.com",portNumber="5432",localPortNumber="5432"` is easier.
+
+### Console steps {#console-connect}
+
+1. To open a shell with Session Manager, open the AWS Systems Manager console at https://console.aws.amazon.com/systems-manager/ in ap-east-1.
+2. Choose **Session Manager**, then **Start session**.
+3. Optionally enter a description in **Reason for session**. For **Target instances**, choose the option button next to `i-0123456789abcdef0`.
+4. Choose **Start session**. A shell opens in the browser.
+5. To use SSH through the EC2 Instance Connect Endpoint instead, open the Amazon EC2 console at https://console.aws.amazon.com/ec2/ in ap-east-1 and choose **Instances**.
+6. Select the instance and choose **Connect**. Choose the **EC2 Instance Connect** tab.
+7. For **Connection type**, choose **Connect using a Private IP**, then choose **Private IPv4 address**.
+8. For **EC2 Instance Connect Endpoint**, choose `eice-0123456789abcdef0`. For **Username**, keep `ec2-user` or enter the user name of your AMI.
+9. For **Max tunnel duration (seconds)**, enter a value up to `3600` that your IAM policy allows. Choose **Connect**. A terminal opens in the browser.
+
+The console cannot forward local ports. Database port forwarding, plain OpenSSH with your own key, and RDP through `open-tunnel` need the CLI commands above.
 
 ## Quotas
 
@@ -479,4 +517,9 @@ Troubleshooting `start-session`:
 - [AWS Systems Manager endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ssm.html)
 - [EC2 Instance Connect endpoints and quotas](https://docs.aws.amazon.com/general/latest/gr/ec2-instance-connect.html)
 - [AWS Systems Manager pricing](https://aws.amazon.com/systems-manager/pricing/)
+- [Create a role to delegate permissions to an AWS service](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-service.html)
+- [Create IAM policies (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_create-console.html)
+- [Create a security group for your Amazon EC2 instance](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/creating-security-group.html)
+- [Access an AWS service using an interface VPC endpoint](https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html)
+- [Create an EC2 Instance Connect Endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/create-ec2-instance-connect-endpoints.html)
 - [Terraform: aws_ec2_instance_connect_endpoint](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ec2_instance_connect_endpoint)

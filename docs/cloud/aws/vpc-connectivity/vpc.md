@@ -468,6 +468,45 @@ aws ec2 modify-vpc-block-public-access-options --region ap-east-1 \
   --internet-gateway-block-mode block-ingress
 ```
 
+### Console steps {#console-create-vpc}
+
+The **VPC and more** wizard builds most of this layout in one pass. It only knows public and private subnets, so the data tier is created as a second set of private subnets and then cut off from the NAT gateways by hand.
+
+1. Open the Amazon VPC console at https://console.aws.amazon.com/vpc/ and choose **Asia Pacific (Hong Kong) ap-east-1** in the Region selector. The same steps work in ap-southeast-1.
+2. On the VPC dashboard, choose **Create VPC**. For **Resources to create**, choose **VPC and more**.
+3. Keep **Name tag auto-generation** selected and enter `prod`. For **IPv4 CIDR block**, enter `10.20.0.0/16`. Leave **Tenancy** as **Default**.
+4. For **Number of Availability Zones (AZs)**, choose 3. Expand **Customize AZs** if you want specific zones.
+5. For **Number of public subnets**, choose 3. For **Number of private subnets**, choose 6, which gives two private subnets per AZ (not verified against the current console).
+6. Expand **Customize subnets CIDR blocks**. Enter `10.20.0.0/24`, `10.20.1.0/24` and `10.20.2.0/24` for the public subnets. For the private subnets, enter `10.20.16.0/20`, `10.20.32.0/20` and `10.20.48.0/20` for the app tier and `10.20.64.0/24`, `10.20.65.0/24` and `10.20.66.0/24` for the data tier, one of each per AZ.
+7. For **NAT gateways**, choose the option that creates a NAT gateway in each of the 3 AZs. Leave **Egress only internet gateway** off, because this page uses IPv4 only.
+8. For **VPC endpoints**, choose **S3 Gateway**. Leave both **DNS options** enabled. This matches `enable_dns_support` and `enable_dns_hostnames` in the Terraform.
+9. Check the **Preview** pane, then choose **Create VPC**. Wait for the creation to finish.
+10. In the navigation pane, choose **Subnets**. Select each data subnet (`10.20.64.0/24`, `10.20.65.0/24` and `10.20.66.0/24`) and open the **Route table** tab to see its route table.
+11. In the navigation pane, choose **Route tables**, select that route table and open the **Subnet associations** tab. Continue only if **Explicit subnet associations** lists data subnets alone. If an app subnet shares the table, create a separate route table for the data subnets first. Then, on each data subnet's **Route table** tab, choose **Edit route table association**, select it for **Route table ID** and choose **Save**.
+12. For each data route table, choose **Actions**, **Edit routes**. Choose **Remove** next to the `0.0.0.0/0` route that points to a NAT gateway, then choose **Save changes**. Keep the `local` route and the S3 prefix list route.
+13. In the navigation pane, choose **Endpoints** and select the S3 gateway endpoint. Choose **Actions**, **Manage route tables**. Make sure the three app route tables and the data route tables are selected, then choose **Modify route tables**.
+14. Open the CloudWatch console at https://console.aws.amazon.com/cloudwatch/ in the same Region. In the navigation pane, choose **Log Management**, then choose **Actions**, **Create log group**. Enter `/vpc/prod/flow-logs` and choose **Create log group**.
+15. In the log group list, find `/vpc/prod/flow-logs`. In the **Retention** column, choose the current setting, such as **Never Expire**. In **Retention setting**, for **Expire events after**, choose 30 days and then choose **Save**.
+16. Back in the VPC console, choose **Your VPCs** and select the checkbox for the new VPC. Choose **Actions**, **Create flow log**.
+17. For **Filter**, choose **All**. For **Maximum aggregation interval**, choose 1 minute (not verified against the current console). For **Destination**, choose **Send to CloudWatch Logs**. For **Destination log group**, choose `/vpc/prod/flow-logs`.
+18. For **Service access**, choose an existing IAM service role that can publish to CloudWatch Logs, such as `prod-vpc-flow-logs`, or choose to create a new service role. For **Log record format**, keep **AWS default format**. Choose **Create flow log**.
+19. Verify the result. Select the VPC in **Your VPCs** and open the **Resource map** tab. The public subnets should route to the internet gateway, each app subnet to the NAT gateway in its own AZ, and the data subnets nowhere outside the VPC except the S3 endpoint. In **NAT gateways**, all three gateways should be available.
+
+To use a Regional NAT gateway instead, choose **NAT gateways**, then **Create NAT gateway**. For **Availability mode**, choose **Regional**, which needs no subnet. Choose the `prod` VPC, name it `prod-nat-regional`, complete the remaining configuration and choose **Create NAT gateway**. Then use **Actions**, **Edit routes** on each app route table to point `0.0.0.0/0` at the new gateway before you delete the zonal ones.
+
+The wizard applies its own Name tags, and its route table layout can differ from the single `prod-data` table in the Terraform. A VPC built in the console is not in Terraform state. If Terraform manages the VPC, change the code instead, because console edits show up as drift on the next `terraform plan`.
+
+### Console steps {#console-block-public-access}
+
+1. Open the Amazon VPC console at https://console.aws.amazon.com/vpc/ in ap-east-1. BPA is set per Region, so repeat these steps in ap-southeast-1 if you use it.
+2. Create exclusions before you turn BPA on, so excluded VPCs keep working. In the navigation pane, choose **Settings**. In the **Block public access** tab, under **Exclusions**, choose **Create exclusions**.
+3. Choose a block direction. **Bidirectional** allows all internet traffic for the excluded VPC or subnet. **Egress-only** allows outbound traffic only, and it applies when the account mode is **Bidirectional**. Choose the VPC or subnet, then choose **Create exclusions**.
+4. Wait for the **Exclusion status** to change to **Active**. Refresh the table if needed.
+5. Choose **Edit public access settings**. Choose **Turn on block public access** and **Ingress-only**, then choose **Save changes**.
+6. Wait for the **Status** to change to **On**. It can take a few minutes.
+
+If the settings page shows **Managed by Declarative Policy**, an AWS Organizations declarative policy controls BPA and you cannot change it at the account level.
+
 ## Quotas
 
 Default values per account per Region unless noted. Check Service Quotas in your own account; some
@@ -589,5 +628,11 @@ ap-southeast-1.
 - [AWS PrivateLink pricing](https://aws.amazon.com/privatelink/pricing/)
 - [What's New: AWS NAT Gateway now supports regional availability (November 2025)](https://aws.amazon.com/about-aws/whats-new/2025/11/aws-nat-gateway-regional-availability/)
 - [What's New: VPC Block Public Access (November 2024)](https://aws.amazon.com/about-aws/whats-new/2024/11/block-public-access-amazon-virtual-private-cloud/)
+- [Create a VPC](https://docs.aws.amazon.com/vpc/latest/userguide/create-vpc.html)
+- [Manage subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/WorkWithRouteTables.html)
+- [Gateway endpoints for Amazon S3](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+- [Create a flow log that publishes to CloudWatch Logs](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-cwl-create-flow-log.html)
+- [Working with log groups and log streams](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html)
+- [VPC BPA basics](https://docs.aws.amazon.com/vpc/latest/userguide/security-vpc-bpa-basics.html)
 - [Terraform: aws_nat_gateway](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway)
 - [Terraform AWS provider 6.24.0 changelog (Regional NAT gateway support)](https://github.com/hashicorp/terraform-provider-aws/blob/v6.24.0/CHANGELOG.md)
