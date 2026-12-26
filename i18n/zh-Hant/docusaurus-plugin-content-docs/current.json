@@ -256,7 +256,7 @@
     "description": "The label for category 'Identity & Security' in sidebar 'docs'"
   },
   "sidebar.docs.category.Identity & Security.link.generated-index.description": {
-    "message": "Azure 上的 App Service 驗證、app registration、app role、redirect URI、Microsoft Graph 與 Zero Trust。",
+    "message": "Azure 上的 App Service 驗證、app registration、app role、redirect URI、Microsoft Graph、Zero Trust 與 Intune。",
     "description": "The generated-index page description for category 'Identity & Security' in sidebar 'docs'"
   },
   "sidebar.docs.category.Google Analytics 4 (GA4)": {
