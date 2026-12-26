@@ -289,6 +289,63 @@ helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
 `helm upgrade` **不會** 更新 controller 的 CRD：升級前請先套用 chart 的
 `crds.yaml`（若使用 Gateway API，亦需套用 `gateway-crds.yaml`）。
 
+### 主控台步驟 {#console-lbc-iam}
+
+主控台可完成步驟 1 與 2。主控台無法安裝 Helm chart，因此步驟 3 仍使用 Helm 或
+Terraform。如果這些資源由 Terraform 管理（如下方的設定），主控台的變更會成為漂移（drift），
+並在下次 `terraform apply` 時被還原，因此只使用一種工具。
+
+**IAM policy**（IAM 政策）
+
+1. 依你安裝的 controller 版本下載 `iam_policy.json`，做法與上方第一個指令相同。
+2. 開啟 IAM 主控台 [https://console.aws.amazon.com/iam/](https://console.aws.amazon.com/iam/)。IAM 是全球服務，因此無須選擇區域。
+3. 在導覽窗格選擇 **Policies**，然後選擇 **Create policy**。
+4. 在 **Policy editor** 區段選擇 **JSON** 選項，並貼上 `iam_policy.json` 的內容。
+5. 主控台會對 **ELB** 服務顯示警告，但不會對 **ELB v2** 顯示。可忽略 **ELB** 的警告。處理其他警告後選擇 **Next**。
+6. 在 **Review and create** 頁面的 **Policy Name** 輸入 `AWSLoadBalancerControllerIAMPolicy`。選擇 **Create policy**。
+
+**IAM role**（IAM 角色）
+
+1. 在 IAM 主控台選擇 **Roles**，然後選擇 **Create role**。
+2. 選擇 **Custom trust policy** 角色類型，並貼上 Pod Identity 信任政策。
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Service": "pods.eks.amazonaws.com"
+         },
+         "Action": [
+           "sts:AssumeRole",
+           "sts:TagSession"
+         ]
+       }
+     ]
+   }
+   ```
+
+3. 選擇 **Next**。略過權限步驟，再次選擇 **Next**。
+4. 在 **Role name** 輸入 `AmazonEKSLoadBalancerControllerRole`，然後選擇 **Create role**。
+5. 在導覽窗格選擇 **Policies**，並選取 `AWSLoadBalancerControllerIAMPolicy` 旁的選項按鈕。
+6. 選擇 **Actions**，然後選擇 **Attach**。選取 `AmazonEKSLoadBalancerControllerRole`，然後選擇 **Attach policy**。
+
+**Pod Identity association**（Pod Identity 關聯）
+
+1. 開啟 Amazon EKS 主控台，並在導覽列選擇區域 `ap-east-1`。
+2. 選擇 **Clusters**，然後選擇 `contoso-prod`。
+3. 在左側導覽窗格選擇 **Access**，然後選擇 **Pod Identity** 分頁。
+4. 在 **Pod Identity associations** 選擇 **Create**。
+5. 在 **IAM role** 選擇 `AmazonEKSLoadBalancerControllerRole`。在 **Kubernetes namespace** 輸入 `kube-system`。在 **Kubernetes service account** 輸入 `aws-load-balancer-controller`。
+6. 保持 **Disable session tags** 不勾選，然後選擇 **Create**。
+7. 確認關聯已出現在 **Pod Identity associations** 中。
+
+與加上 `--create-service-account` 的 `eksctl` 不同，主控台不會建立 Kubernetes service account。
+請以 `--set serviceAccount.create=true` 安裝 chart，由 chart 建立該 service account，做法與下方的
+Terraform `helm_release` 相同。
+
 ## EKS 附加元件與 Helm chart 比較
 
 | 元件 | 我的安裝方式 | 原因 |
@@ -468,6 +525,65 @@ jobs:
 Git 儲存庫中更新映像標籤；Argo CD 渲染 chart 並同步叢集。Argo CD 只用
 Helm 來渲染範本，因此在這個模式下不會使用 Helm release 歷史記錄（`helm history`）。
 
+#### 主控台步驟 {#console-github-oidc}
+
+主控台可完成步驟 1 至 3。Workflow 本身仍在 GitHub。如果 provider、角色或 access entry 由
+Terraform 管理，主控台的變更會成為漂移（drift），因此只使用一種工具。
+
+**OIDC identity provider**（OIDC 身分提供者）
+
+1. 開啟 IAM 主控台 [https://console.aws.amazon.com/iam/](https://console.aws.amazon.com/iam/)。IAM 是全球服務，因此無須選擇區域。
+2. 在導覽窗格選擇 **Identity providers**，然後選擇 **Add provider**。
+3. 在 **Configure provider** 選擇 **OpenID Connect**。
+4. 在 **Provider URL** 輸入 `https://token.actions.githubusercontent.com`。在 **Audience** 輸入 `sts.amazonaws.com`。
+5. 選擇 **Add provider**。
+
+**Deploy role**（部署角色）
+
+**Web identity** 角色精靈會要求填寫 **GitHub organization**、**GitHub repository** 與
+**GitHub branch**，並建立以分支為準的條件。本頁改為把角色限制於 `prod` 環境，因此請使用
+自訂信任政策。
+
+1. 在 IAM 主控台選擇 **Roles**，然後選擇 **Create role**。
+2. 選擇 **Custom trust policy** 角色類型，並貼上信任政策。
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+         },
+         "Action": "sts:AssumeRoleWithWebIdentity",
+         "Condition": {
+           "StringEquals": {
+             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+             "token.actions.githubusercontent.com:sub": "repo:contoso/web-api:environment:prod"
+           }
+         }
+       }
+     ]
+   }
+   ```
+
+3. 選擇 **Next**。略過權限步驟，再次選擇 **Next**。
+4. 在 **Role name** 輸入 `github-deploy-web-api`，然後選擇 **Create role**。
+5. Workflow 會執行 `aws eks update-kubeconfig`，而它會呼叫 `eks:DescribeCluster`。請以 **Policies**、**Actions** 與 **Attach** 附加一個允許此操作的受管政策，做法與 load balancer controller 的步驟相同。
+
+**EKS access entry**（EKS 存取項目）
+
+1. 開啟 Amazon EKS 主控台，並在導覽列選擇區域 `ap-east-1`。
+2. 選擇 **Clusters**，然後選擇 `contoso-prod`。
+3. 在左側導覽窗格選擇 **Access**，然後選擇 **Access entries** 分頁。
+4. 選擇 **Create access entry**。
+5. 在 **IAM principal** 選擇 `arn:aws:iam::111122223333:role/github-deploy-web-api`。保留預設的 **Type**，即 **Standard**。**Username** 與 **Groups** 留空，然後選擇 **Next**。
+6. 在 **Add access policy** 頁面的 **Policy name** 選擇 `AmazonEKSEditPolicy`。
+7. 選擇 **Kubernetes namespace**，在 **Namespace** 輸入 `web`，然後選擇 **Next**。
+8. 檢視設定，然後選擇 **Create**。
+9. 確認該角色已列在 **Access entries** 分頁。開啟該項目，確認 `AmazonEKSEditPolicy` 的範圍為命名空間 `web`。
+
 ## Secrets
 
 不要把 secret 放在 values 檔案或 `--set` 參數中：它們最終會出現在 release Secret、CI
@@ -584,6 +700,13 @@ PersistentVolumeClaim 產生的 EBS 磁碟區，以及 Pod 所需的節點。在
 - [Community add-ons for Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/community-addons.html)
 - [Grant IAM users access to Kubernetes with EKS access entries](https://docs.aws.amazon.com/eks/latest/userguide/access-entries.html)
 - [Use AWS Secrets Manager secrets in Amazon EKS pods (ASCP)](https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_ascp_irsa.html)
+- [Assign an IAM role to a Kubernetes service account](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-association.html)
+- [Create access entries](https://docs.aws.amazon.com/eks/latest/userguide/creating-access-entries.html)
+- [IAM: Create IAM policies (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_create-console.html)
+- [IAM: Create a role using custom trust policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-custom.html)
+- [IAM: Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
+- [IAM: Create an OpenID Connect (OIDC) identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+- [IAM: Create a role for OpenID Connect federation (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html)
 - [Helm: Overview](https://helm.sh/docs/overview/)
 - [Helm 4 released](https://helm.sh/blog/helm-4-released/)
 - [Helm: version support policy](https://helm.sh/docs/topics/version_skew/)

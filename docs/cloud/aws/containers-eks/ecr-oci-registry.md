@@ -129,6 +129,22 @@ helm install web-api oci://111122223333.dkr.ecr.ap-east-1.amazonaws.com/charts/w
 Always pass `--version` (or a digest): without it Helm resolves the latest semver tag, which makes
 deploys non-reproducible.
 
+### Console steps {#console-create-repository}
+
+The console can create the two repositories. Packaging, pushing and installing the chart stay in
+the Helm CLI.
+
+1. Open the Amazon ECR console at https://console.aws.amazon.com/ecr/repositories.
+2. In the navigation bar, choose the Region `ap-east-1` (Hong Kong).
+3. Choose **Private repositories**, then choose **Create repository**.
+4. For **Repository name**, enter `charts/web-api`.
+5. For **Image tag immutability**, choose **Immutable**. Leave the **Immutable tag exclusion** text box empty for chart repositories.
+6. For **Encryption configuration**, choose **AWS KMS** and keep the default AWS managed key (alias `aws/ecr`). This matches `encryption_type = "KMS"` in the Terraform below. Encryption is view only when you edit the repository later, so decide now.
+7. Skip **Image scanning settings**. The docs recommend configuring scanning at the registry level, which the setup section below does.
+8. Choose **Create**.
+9. Repeat for `web-api`. Choose **Immutable** and enter `latest` in **Immutable tag exclusion**.
+10. Check that both repositories appear under **Private repositories**. Select `web-api` and choose **View push commands** to see the login and push commands for `ap-east-1`.
+
 ## Tag immutability
 
 With `IMMUTABLE`, pushing an existing tag fails, so `1.4.2` always means the same image and
@@ -143,6 +159,17 @@ aws ecr put-image-tag-mutability --repository-name web-api \
   --image-tag-mutability-exclusion-filters filterType=WILDCARD,filter=latest \
   --region ap-east-1
 ```
+
+### Console steps {#console-tag-immutability}
+
+1. Open the Amazon ECR console at https://console.aws.amazon.com/ecr/repositories and choose the Region `ap-east-1` in the navigation bar.
+2. In the navigation pane, choose **Repositories** under **Private registry**.
+3. On the **Private repositories** page, choose the radio button next to `web-api`.
+4. Choose **Actions**, then choose **Repository** under **Edit**.
+5. For **Image tag immutability**, choose **Immutable**.
+6. In the exclusion text box, enter `latest`.
+7. Choose **Save**.
+8. Open the same page again and check that the setting and the `latest` exclusion were saved.
 
 ## Lifecycle policies
 
@@ -184,6 +211,29 @@ lower-cost archive storage class and must be restored before they can be pulled.
 Keep enough history to roll back: a Helm rollback re-applies an old revision, and that revision
 still points at an old image tag. If the lifecycle policy already deleted it, the rollback ends in
 `ImagePullBackOff`.
+
+### Console steps {#console-lifecycle-policy}
+
+The console builds the rules one at a time.
+
+1. Open the Amazon ECR console at https://console.aws.amazon.com/ecr/repositories and choose the Region `ap-east-1` in the navigation bar.
+2. In the navigation pane, under **Private registry**, choose **Repositories**.
+3. On the **Private repositories** page, select `web-api`. From the **Actions** drop down, choose **Lifecycle policies**.
+4. Choose **Create rule**.
+5. For **Rule priority**, enter `1`. For **Rule description**, enter `Expire untagged images after 7 days`.
+6. For **Image status**, choose **Untagged**. For **Match criteria**, choose **Days since image created** and enter `7`. For **Rule action**, choose **Expire**. Choose **Save**.
+7. Choose **Create rule** again. For **Rule priority**, enter `2`. For **Rule description**, enter `Keep the last 100 release images`.
+8. For **Image status**, choose **Tagged (wildcard matching)**. For **Specify tags for wildcard matching**, enter `1.*`. For **Match criteria**, choose **Image count** and enter `100`. For **Rule action**, choose **Expire**. Choose **Save**.
+9. Add a third rule with priority `3` for `2.*` in the same way.
+10. Check the rules on the lifecycle policy page. ECR applies them within 24 hours.
+
+The docs say that when a rule lists several tags, only images with all of those tags are selected.
+That is why I use one rule per pattern in the console. The same logic applies to `tagPatternList`
+in the JSON above.
+
+To test before applying, choose **Edit test rules** instead of creating rules directly. Create the
+same rules, choose **Save and run test**, review **Image matches for test lifecycle rules**, and
+then choose **Apply as lifecycle policy**.
 
 ## Scanning
 
@@ -391,6 +441,60 @@ aws ecr describe-pull-through-cache-rules --region ap-east-1
 aws ecr describe-image-scan-findings --repository-name web-api --image-id imageTag=1.4.2 --region ap-east-1
 ```
 
+### Console steps {#console-registry-setup}
+
+These steps create the same registry settings in the console. If Terraform already manages a
+setting, a console change shows up as drift and the next `terraform apply` reverts it, so use one
+tool per resource. Repositories, tag immutability and lifecycle rules are covered in the console
+steps of the earlier sections.
+
+**Enhanced scanning**
+
+1. Open the Amazon ECR console at https://console.aws.amazon.com/ecr/repositories and choose the Region `ap-east-1` in the navigation bar.
+2. In the navigation pane, choose **Private registry**, then choose **Settings**.
+3. On the **Scanning configuration** page, for **Scan type**, choose **Enhanced scanning**. Keep **Continuously scan all repositories** selected.
+4. Select **Scan on push all repositories**.
+5. Choose **Save**. The scanning configuration is per Region, so repeat it in `ap-southeast-1` for the DR registry.
+
+**Replication**
+
+1. In the navigation pane, choose **Private registry**.
+2. On the **Private registry** page, choose **Settings**, then choose **Edit** under **Replication configuration**.
+3. On the **Replication** page, choose **Add replication rule**.
+4. On the **Destination types** page, choose cross-Region replication, then choose **Next**.
+5. For **Destination regions**, choose `ap-southeast-1`, then choose **Next**.
+6. Skip the optional **Add filters** page so every repository replicates, then choose **Next**.
+7. On the **Review and submit** page, check the rule and choose **Submit rule**.
+
+**Pull through cache for ECR Public**
+
+1. Open the Amazon ECR console at https://console.aws.amazon.com/ecr/ in `ap-east-1`.
+2. In the navigation pane, choose **Private registry**, **Pull through cache**.
+3. On the **Pull through cache configuration** page, choose **Add rule**.
+4. On the source page, for **Registry**, choose Amazon ECR Public, then choose **Next**.
+5. On the destination page, for **Amazon ECR repository prefix**, enter `ecr-public`, then choose **Next**.
+6. On the review page, choose **Create**.
+
+**Pull through cache for Docker Hub**
+
+1. On the **Pull through cache configuration** page, choose **Add rule**.
+2. For **Registry**, choose **Docker Hub**, then choose **Next**.
+3. On the **Configure authentication** page, for **Upstream credentials**, choose **Use an existing AWS secret**. For **Secret name**, select `ecr-pullthroughcache/docker-hub`, then choose **Next**. The list only shows secrets whose names start with `ecr-pullthroughcache/`.
+4. If the secret does not exist yet, choose **Create an AWS secret** instead and fill in **Secret name**, **Docker Hub email** and **Docker Hub access token**. The console then stores the token in Secrets Manager for you.
+5. On the destination page, for **Amazon ECR repository prefix**, enter `docker-hub`, then choose **Next**.
+6. On the review page, choose **Create**.
+7. Check that both rules are listed on the **Pull through cache configuration** page.
+
+**Repository policy for cross-account pulls**
+
+1. In the navigation pane, choose **Repositories**, then choose `web-api`.
+2. In the repository navigation pane, choose **Permissions**, then choose **Edit**.
+3. On the **Edit permissions** page, choose **Add statement**.
+4. For **Statement name**, enter `AllowPullFromWorkloadAccount`. For **Effect**, choose Allow.
+5. For **Principal**, enter `111122223333` in **AWS Account IDs**.
+6. For **Actions**, select `ecr:BatchCheckLayerAvailability`, `ecr:BatchGetImage` and `ecr:GetDownloadUrlForLayer`.
+7. Choose **Save**, then check the new statement on the **Permissions** page.
+
 ## Limits
 
 Default quotas per Region from the ECR service quotas page (most are adjustable):
@@ -485,6 +589,13 @@ Default quotas per Region from the ECR service quotas page (most are adjustable)
 - [Signing an image stored in an Amazon ECR private repository](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-signing.html)
 - [Amazon ECR interface VPC endpoints (AWS PrivateLink)](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html)
 - [Amazon ECR service quotas](https://docs.aws.amazon.com/AmazonECR/latest/userguide/service-quotas.html)
+- [Creating an Amazon ECR private repository to store images](https://docs.aws.amazon.com/AmazonECR/latest/userguide/repository-create.html)
+- [Creating a lifecycle policy for a repository in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/lp_creation.html)
+- [Creating a lifecycle policy preview in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/lpp_creation.html)
+- [Configuring enhanced scanning for images in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced-enabling.html)
+- [Configuring private image replication in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/registry-settings-configure.html)
+- [Creating a pull through cache rule in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache-creating-rule.html)
+- [Setting a private repository policy statement in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/set-repository-policy.html)
 - [Helm: Use OCI-based registries](https://helm.sh/docs/topics/registries/)
 - [Terraform: aws_ecr_repository](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository)
 - [Terraform: aws_ecr_lifecycle_policy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_lifecycle_policy)

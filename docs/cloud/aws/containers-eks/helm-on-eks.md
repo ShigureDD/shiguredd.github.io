@@ -289,6 +289,63 @@ and `--set vpcId=...`. The upstream project has newer releases than the version 
 before you move. `helm upgrade` does **not** update the controller's CRDs: apply the chart's
 `crds.yaml` (and `gateway-crds.yaml` if you use the Gateway API) before upgrading.
 
+### Console steps {#console-lbc-iam}
+
+The console covers steps 1 and 2. It cannot install a Helm chart, so step 3 stays in Helm or
+Terraform. If Terraform manages these resources, as in the setup below, console changes show up as
+drift and the next `terraform apply` reverts them, so use one tool.
+
+**IAM policy**
+
+1. Download `iam_policy.json` for the controller version you install, as in the first command above.
+2. Open the IAM console at https://console.aws.amazon.com/iam/. IAM is global, so there is no Region to choose.
+3. In the navigation pane, choose **Policies**, then choose **Create policy**.
+4. In the **Policy editor** section, choose the **JSON** option and paste the content of `iam_policy.json`.
+5. The console shows warnings for the **ELB** service but not for **ELB v2**. You can ignore the **ELB** warnings. Resolve any other warnings and choose **Next**.
+6. On the **Review and create** page, for **Policy Name**, enter `AWSLoadBalancerControllerIAMPolicy`. Choose **Create policy**.
+
+**IAM role**
+
+1. In the IAM console, choose **Roles**, then choose **Create role**.
+2. Choose the **Custom trust policy** role type and paste the Pod Identity trust policy.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Service": "pods.eks.amazonaws.com"
+         },
+         "Action": [
+           "sts:AssumeRole",
+           "sts:TagSession"
+         ]
+       }
+     ]
+   }
+   ```
+
+3. Choose **Next**. Skip the permissions step and choose **Next** again.
+4. For **Role name**, enter `AmazonEKSLoadBalancerControllerRole`, then choose **Create role**.
+5. In the navigation pane, choose **Policies** and select the radio button next to `AWSLoadBalancerControllerIAMPolicy`.
+6. Choose **Actions**, then choose **Attach**. Select `AmazonEKSLoadBalancerControllerRole` and choose **Attach policy**.
+
+**Pod Identity association**
+
+1. Open the Amazon EKS console and choose the Region `ap-east-1` in the navigation bar.
+2. Choose **Clusters**, then choose `contoso-prod`.
+3. In the left navigation pane, choose **Access**, then choose the **Pod Identity** tab.
+4. In **Pod Identity associations**, choose **Create**.
+5. For **IAM role**, choose `AmazonEKSLoadBalancerControllerRole`. For **Kubernetes namespace**, enter `kube-system`. For **Kubernetes service account**, enter `aws-load-balancer-controller`.
+6. Leave **Disable session tags** cleared and choose **Create**.
+7. Check that the association appears in **Pod Identity associations**.
+
+Unlike `eksctl` with `--create-service-account`, the console creates no Kubernetes service account.
+Install the chart with `--set serviceAccount.create=true` so the chart creates it, as the Terraform
+`helm_release` below does.
+
 ## EKS add-ons vs Helm charts
 
 | Component | How I install it | Why |
@@ -468,6 +525,65 @@ jobs:
 the image tag in a Git repository; Argo CD renders the chart and syncs the cluster. Argo CD uses
 Helm only to template, so Helm release history (`helm history`) is not used in that model.
 
+#### Console steps {#console-github-oidc}
+
+The console covers steps 1 to 3. The workflow itself stays in GitHub. If Terraform manages the
+provider, role or access entry, console changes show up as drift, so use one tool.
+
+**OIDC identity provider**
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/. IAM is global, so there is no Region to choose.
+2. In the navigation pane, choose **Identity providers**, then choose **Add provider**.
+3. For **Configure provider**, choose **OpenID Connect**.
+4. For **Provider URL**, enter `https://token.actions.githubusercontent.com`. For **Audience**, enter `sts.amazonaws.com`.
+5. Choose **Add provider**.
+
+**Deploy role**
+
+The **Web identity** role wizard asks for **GitHub organization**, **GitHub repository** and
+**GitHub branch**, and builds a branch-based condition. This page limits the role to the `prod`
+environment instead, so use a custom trust policy.
+
+1. In the IAM console, choose **Roles**, then choose **Create role**.
+2. Choose the **Custom trust policy** role type and paste the trust policy.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+         },
+         "Action": "sts:AssumeRoleWithWebIdentity",
+         "Condition": {
+           "StringEquals": {
+             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+             "token.actions.githubusercontent.com:sub": "repo:contoso/web-api:environment:prod"
+           }
+         }
+       }
+     ]
+   }
+   ```
+
+3. Choose **Next**. Skip the permissions step and choose **Next** again.
+4. For **Role name**, enter `github-deploy-web-api`, then choose **Create role**.
+5. The workflow runs `aws eks update-kubeconfig`, which calls `eks:DescribeCluster`. Attach a managed policy that allows it with **Policies**, **Actions** and **Attach**, as in the load balancer controller steps.
+
+**EKS access entry**
+
+1. Open the Amazon EKS console and choose the Region `ap-east-1` in the navigation bar.
+2. Choose **Clusters**, then choose `contoso-prod`.
+3. In the left navigation pane, choose **Access**, then choose the **Access entries** tab.
+4. Choose **Create access entry**.
+5. For **IAM principal**, select `arn:aws:iam::111122223333:role/github-deploy-web-api`. Keep the default **Type**, **Standard**. Leave **Username** and **Groups** empty and choose **Next**.
+6. On the **Add access policy** page, for **Policy name**, choose `AmazonEKSEditPolicy`.
+7. Choose **Kubernetes namespace**, enter `web` for **Namespace** and choose **Next**.
+8. Review the configuration and choose **Create**.
+9. Check that the role is listed on the **Access entries** tab. Open the entry and confirm `AmazonEKSEditPolicy` with the `web` namespace scope.
+
 ## Secrets
 
 Do not put secrets in values files or `--set` arguments: they end up in the release Secret, in CI
@@ -584,6 +700,13 @@ See [Elastic Load Balancing pricing](https://aws.amazon.com/elasticloadbalancing
 - [Community add-ons for Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/community-addons.html)
 - [Grant IAM users access to Kubernetes with EKS access entries](https://docs.aws.amazon.com/eks/latest/userguide/access-entries.html)
 - [Use AWS Secrets Manager secrets in Amazon EKS pods (ASCP)](https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_ascp_irsa.html)
+- [Assign an IAM role to a Kubernetes service account](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-association.html)
+- [Create access entries](https://docs.aws.amazon.com/eks/latest/userguide/creating-access-entries.html)
+- [IAM: Create IAM policies (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_create-console.html)
+- [IAM: Create a role using custom trust policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-custom.html)
+- [IAM: Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
+- [IAM: Create an OpenID Connect (OIDC) identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+- [IAM: Create a role for OpenID Connect federation (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html)
 - [Helm: Overview](https://helm.sh/docs/overview/)
 - [Helm 4 released](https://helm.sh/blog/helm-4-released/)
 - [Helm: version support policy](https://helm.sh/docs/topics/version_skew/)
