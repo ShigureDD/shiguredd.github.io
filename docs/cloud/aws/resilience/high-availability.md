@@ -158,6 +158,8 @@ spec:
 
 `ScheduleAnyway` prefers balance but still schedules pods if an AZ is down. `DoNotSchedule` enforces the skew strictly and can leave pods pending during an AZ outage. See [EKS vs ECS](../compute/eks-vs-ecs.md) for choosing between the two orchestrators.
 
+AWS documents the EKS console **Resources** page for viewing Kubernetes resources only, so apply this manifest with `kubectl apply` or your deployment pipeline.
+
 A typical Multi-AZ layout in ap-east-1:
 
 ```mermaid
@@ -281,6 +283,7 @@ Release safety matters too: most incidents start with a change. See [zero-downti
 - [EC2 Auto Scaling AZ distribution](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-availability-zone-balanced.html)
 - [Balancing an Amazon ECS service across AZs](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-rebalancing.html)
 - [EKS best practices: applications](https://docs.aws.amazon.com/eks/latest/best-practices/application.html)
+- [View Kubernetes resources in the AWS Management Console](https://docs.aws.amazon.com/eks/latest/userguide/view-kubernetes-resources.html)
 - [Kubernetes topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/)
 - [Lambda resilience](https://docs.aws.amazon.com/lambda/latest/dg/security-resilience.html)
 - [RDS Multi-AZ DB instance failover](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html)

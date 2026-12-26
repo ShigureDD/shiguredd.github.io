@@ -158,6 +158,8 @@ spec:
 
 `ScheduleAnyway` 傾向保持平衡，但在某個 AZ 停擺時仍會排程 Pod。`DoNotSchedule` 嚴格執行偏差限制，在 AZ 故障期間可能令 Pod 一直處於 pending。如何在兩種編排器之間選擇，請參閱 [EKS vs ECS](../compute/eks-vs-ecs.md)。
 
+AWS 文件說明 EKS 主控台的 **Resources**（資源）頁面只用於檢視 Kubernetes 資源，因此請以 `kubectl apply` 或你的部署管線套用此 manifest。
+
 ap-east-1 上典型的多可用區域佈局：
 
 ```mermaid
@@ -281,6 +283,7 @@ ap-east-1 提供可用區域轉移。兩項功能都假設你有 N+1 容量；�
 - [EC2 Auto Scaling AZ distribution](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-availability-zone-balanced.html)
 - [Balancing an Amazon ECS service across AZs](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-rebalancing.html)
 - [EKS best practices: applications](https://docs.aws.amazon.com/eks/latest/best-practices/application.html)
+- [View Kubernetes resources in the AWS Management Console](https://docs.aws.amazon.com/eks/latest/userguide/view-kubernetes-resources.html)
 - [Kubernetes topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/)
 - [Lambda resilience](https://docs.aws.amazon.com/lambda/latest/dg/security-resilience.html)
 - [RDS Multi-AZ DB instance failover](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html)
