@@ -291,6 +291,18 @@
     "message": "Redis 筆記：資料結構、快取模式、限流與分散式鎖、持久化及高可用性。",
     "description": "The generated-index page description for category 'Redis' in sidebar 'docs'"
   },
+  "sidebar.docs.category.GraphQL": {
+    "message": "GraphQL",
+    "description": "The label for category 'GraphQL' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.GraphQL.link.generated-index.title": {
+    "message": "GraphQL",
+    "description": "The generated-index page title for category 'GraphQL' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.GraphQL.link.generated-index.description": {
+    "message": "GraphQL 筆記：Schema 設計、Query、Mutation 與 Subscription、Resolver 與 DataLoader、分頁、安全及 Federation，附 C#、Node.js、Python 和 Go 伺服器範例。",
+    "description": "The generated-index page description for category 'GraphQL' in sidebar 'docs'"
+  },
   "sidebar.docs.category.Terraform": {
     "message": "Terraform",
     "description": "The label for category 'Terraform' in sidebar 'docs'"
