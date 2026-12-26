@@ -207,6 +207,19 @@ resource "aws_acm_certificate_validation" "api" {
 
 Reference `aws_acm_certificate_validation.api.certificate_arn` from the HTTPS listener so the listener waits until the certificate is issued.
 
+#### Console steps {#console-request-regional-certificate}
+
+1. Open the ACM console at https://console.aws.amazon.com/acm/home and set the Region selector to Asia Pacific (Hong Kong), ap-east-1.
+2. Choose **Request a certificate**.
+3. In the **Domain names** section, enter `api.example.com`. Choose **Add another name to this certificate** and enter `api-v2.example.com`.
+4. In the **Validation method** section, choose **DNS validation**.
+5. Keep the default in the **Key algorithm** section. In **Tags**, add the key `Name` with the value `api-example-com`.
+6. Choose **Request**. The new certificate shows the status **Pending validation**.
+7. In the certificate list, choose the **Certificate ID**. In the **Domains** section, choose **Create records in Route 53**, then choose **Create records**. A banner reports **Successfully created DNS records**.
+8. Wait for the status to change to **Issued**. It can stay **Pending validation** for up to 30 minutes. Each name in **Domains** then shows the status **Success**.
+
+Terraform does not know about a certificate or a validation record created in the console. Use one tool per certificate, or import the console resources into Terraform state before you manage them in code.
+
 ### 3. Certificate for CloudFront in us-east-1
 
 ```hcl
@@ -246,6 +259,14 @@ resource "aws_acm_certificate_validation" "web" {
 
 Route 53 is global, so the validation records do not need the alias.
 
+#### Console steps {#console-request-cloudfront-certificate}
+
+1. Open the ACM console at https://console.aws.amazon.com/acm/home and set the Region selector to US East (N. Virginia), us-east-1. CloudFront only offers certificates from this Region.
+2. Choose **Request a certificate**. In the **Domain names** section, enter `www.example.com`.
+3. In the **Validation method** section, choose **DNS validation**, then choose **Request**.
+4. Choose the **Certificate ID**. In the **Domains** section, choose **Create records in Route 53**, then choose **Create records**. The records go into the same `example.com` public zone, because Route 53 is global.
+5. Check that the status is **Issued** before you select the certificate in the CloudFront distribution settings.
+
 ### 4. Optional: an exportable certificate
 
 ```hcl
@@ -264,6 +285,16 @@ resource "aws_acm_certificate" "vm" {
 ```
 
 The provider documentation for `export` still mentions additional charges; check the ACM pricing page for the current model.
+
+#### Console steps {#console-request-exportable-certificate}
+
+1. Open the ACM console at https://console.aws.amazon.com/acm/home and set the Region selector to Asia Pacific (Hong Kong), ap-east-1.
+2. Choose **Request a certificate**. In the **Domain names** section, enter `vm.example.com`.
+3. Select the **Enable export** option. You cannot turn it on after the request is made.
+4. In the **Validation method** section, choose **DNS validation**, then choose **Request**. Validate it with **Create records in Route 53** as for the regional certificate.
+5. When the status is **Issued**, choose **List certificates** and select the checkbox of the certificate. Choose **More actions**, then **Export**. On the certificate detail page you can also choose **Export** directly.
+6. Enter and confirm a passphrase for the private key. Download or copy the .pem certificate files.
+7. Store the private key like any other secret. Each renewal needs a new export and a new deployment.
 
 ### 5. Expiry alarm and EventBridge rule
 
@@ -307,6 +338,50 @@ resource "aws_cloudwatch_event_target" "acm_expiry_sns" {
 
 The SNS topic also needs a topic policy that lets `events.amazonaws.com` and `cloudwatch.amazonaws.com` publish. Repeat the rule and alarm in us-east-1 for CloudFront certificates, because ACM sends events to the default event bus in the Region of the certificate.
 
+#### Console steps {#console-expiry-alarm-eventbridge}
+
+Do these steps with the Region selector set to Asia Pacific (Hong Kong), ap-east-1. Then repeat them in US East (N. Virginia), us-east-1, for the CloudFront certificate.
+
+Create the SNS topic.
+
+1. Open the Amazon SNS console. In the navigation pane, choose **Topics**, then choose **Create topic**.
+2. In the **Details** section, for **Type**, choose **Standard**. Enter the **Name** `acm-certificate-alerts`.
+3. Choose **Create topic**.
+
+Create the `DaysToExpiry` alarm.
+
+1. Open the CloudWatch console at https://console.aws.amazon.com/cloudwatch/. In the navigation pane, choose **Alarms**, **All alarms**, then choose **Create alarm**.
+2. Choose **Select Metric**. In the search box, enter `DaysToExpiry`. Choose the results until the metric list appears, then select the check box for the `CertificateArn` of `api.example.com`.
+3. Choose the **Graphed metrics** tab. Under **Statistic**, choose Minimum. Under **Period**, choose 1 day. Choose **Select metric**.
+4. On the **Specify metric and conditions** page, under **Conditions**, set **Whenever metric is** to lower than the threshold and enter 30 under **than...**.
+5. Choose **Additional configuration**. Set **Datapoints to alarm** to 1 out of 1. For **Missing data treatment**, choose the option that treats missing data as breaching, to match the Terraform. Choose **Next**.
+6. Under **Notification**, select the `acm-certificate-alerts` topic for the ALARM state. Choose **Next**.
+7. Enter the name `acm-api-example-com-days-to-expiry` and choose **Next**. Under **Preview and create**, choose **Create alarm**.
+
+Create the EventBridge rule.
+
+1. Open the EventBridge console at https://console.aws.amazon.com/events/. In the navigation pane, choose **Event buses**. Choose the default event bus, then choose **Rules**.
+2. Choose **Create rule**, then choose **Advanced Builder**.
+3. Enter the **Name** `acm-certificate-events`. For **Event bus**, select **AWS default event bus**. For **Rule type**, choose **Rule with an event pattern**. Choose **Next**.
+4. For **Event source**, choose **AWS events or EventBridge partner events**. In the **Creation method** section, choose **Custom pattern (JSON editor)** and paste this pattern into **Event pattern**.
+
+   ```json
+   {
+     "source": ["aws.acm"],
+     "detail-type": [
+       "ACM Certificate Approaching Expiration",
+       "ACM Certificate Renewal Action Required",
+       "ACM Certificate Expired"
+     ]
+   }
+   ```
+
+5. Optionally choose **Test pattern** against a sample event. Choose **Next**.
+6. For **Target type**, select **AWS service**. For **Select a target**, choose the SNS topic target (not verified against the current console) and pick `acm-certificate-alerts`. Choose **Next**.
+7. Add tags if you want and choose **Next**. Review the rule and choose **Create rule**.
+
+The topic still needs the access policy described above. Check it first if alarms or events never arrive.
+
 ### Equivalent AWS CLI (illustrative)
 
 ```bash
@@ -326,6 +401,14 @@ aws acm describe-certificate \
 # List certificates that will expire soon
 aws acm list-certificates --region ap-east-1 --certificate-statuses ISSUED
 ```
+
+#### Console steps {#console-view-certificate-status}
+
+1. Open the ACM console at https://console.aws.amazon.com/acm/ with the Region selector set to Asia Pacific (Hong Kong), ap-east-1. The list shows **Domain name**, **Type**, **Status**, **In use?** and **Renewal eligibility** for each certificate.
+2. Choose the **Certificate ID** to open the details.
+3. Check **Status** (expect **Issued**), the per-name **Status** in **Domains** (expect **Success**), **In use?**, **Renewal eligibility**, **Renewal status** and **Not after**.
+4. The **Domains** section also shows the validation CNAME for each name. Compare it with the record in Route 53 when a renewal fails.
+5. Switch the Region selector to US East (N. Virginia), us-east-1, to see the CloudFront certificates. The console only lists certificates of the selected Region.
 
 ## Quotas
 
@@ -402,12 +485,19 @@ For dashboards and alarm routing in general, see [CloudWatch](/docs/cloud/aws/mo
 - [Services integrated with ACM](https://docs.aws.amazon.com/acm/latest/userguide/acm-services.html)
 - [Validating domain ownership](https://docs.aws.amazon.com/acm/latest/userguide/domain-ownership-validation.html)
 - [DNS validation](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html)
+- [Request a public certificate](https://docs.aws.amazon.com/acm/latest/userguide/acm-public-certificates.html)
+- [Export a public certificate](https://docs.aws.amazon.com/acm/latest/userguide/export-public-certificate.html)
+- [View certificate details](https://docs.aws.amazon.com/acm/latest/userguide/gs-acm-describe.html)
+- [List certificates managed by ACM](https://docs.aws.amazon.com/acm/latest/userguide/gs-acm-list.html)
 - [Managed certificate renewal](https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html)
 - [Exportable public certificates](https://docs.aws.amazon.com/acm/latest/userguide/acm-exportable-certificates.html)
 - [Importing certificates into ACM](https://docs.aws.amazon.com/acm/latest/userguide/import-certificate.html)
 - [ACM quotas](https://docs.aws.amazon.com/acm/latest/userguide/acm-limits.html)
 - [Supported EventBridge events for ACM](https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html)
 - [ACM CloudWatch metrics](https://docs.aws.amazon.com/acm/latest/userguide/cloudwatch-metrics.html)
+- [Create a CloudWatch alarm based on a static threshold](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ConsoleAlarms.html)
+- [Creating EventBridge rules using the Advanced Builder](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-rule-wizard.html)
+- [Creating an Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/sns-create-topic.html)
 - [Setting up ACM, including CAA records](https://docs.aws.amazon.com/acm/latest/userguide/setup.html#setup-caa)
 - [AWS Config rule acm-certificate-expiration-check](https://docs.aws.amazon.com/config/latest/developerguide/acm-certificate-expiration-check.html)
 - [Choosing a certificate for an API Gateway custom domain](https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-specify-certificate-for-custom-domain-name.html)
