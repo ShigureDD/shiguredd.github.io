@@ -1,0 +1,8 @@
+{
+  "label": "GitHub",
+  "position": 8,
+  "link": {
+    "type": "generated-index",
+    "description": "How a repository runs its work on GitHub with Actions, Issues, Pull Requests and Releases."
+  }
+}
