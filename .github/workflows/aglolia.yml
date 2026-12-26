@@ -2,61 +2,119 @@ name: Algolia Indexing
 run-name: Algolia Indexing bi-weekly
 on:
   schedule:
-    # At 04:00 on Monday
+    # 04:00 UTC every Monday. The job skips every other week (see FIRST_RUN_DATE).
     - cron: "0 4 * * 1"
-  workflow_dispatch: # Manual trigger
+  workflow_dispatch: # Manual trigger, always reindexes
 
-permissions:
-  contents: read
+# The job only calls the Algolia Crawler API. It does not check out the repo.
+permissions: {}
+
+concurrency:
+  group: algolia-reindex
+  cancel-in-progress: false
 
 env:
-  # The date of the first run of the action. It has to be set to a date that is on the same weekday as the cron.
-  # 12/08/2025 is Monday, so the cron is set to run on Monday.
-  # Every other week, the action is skipped.
-  # The cron time can be set to any time of the day.
+  # A Monday on which the bi-weekly cycle reindexes. It must be the same weekday as the cron.
+  # Weeks 0, 2, 4, ... after this date reindex; weeks 1, 3, 5, ... are skipped.
   FIRST_RUN_DATE: 2025-12-08
-jobs:
-  weekindex:
-    runs-on: ubuntu-latest
-    outputs:
-      weekindex: ${{ steps.calculate.outputs.weekindex }}
-    steps:
-      - name: Calculate weekdiff
-        id: calculate
-        run: |
-          current_date=$(date +%Y-%m-%d)
-          start=$(date -d ${{ env.FIRST_RUN_DATE }} +%s)
-          end=$(date -d $current_date +%s)
-          weekdiff=$(((end-start) / 60 / 60 / 24 / 7))
-          weekindex=$((weekdiff % 2))
-          echo "weekindex=$weekindex" >> "$GITHUB_OUTPUT"
-          echo "FIRST_RUN_DATE: ${{ env.FIRST_RUN_DATE }}" >> $GITHUB_STEP_SUMMARY
-          echo "current_date: $current_date" >> $GITHUB_STEP_SUMMARY
-          echo "weekdiff: $weekdiff" >> $GITHUB_STEP_SUMMARY
-          echo "weekindex: $weekindex" >> $GITHUB_STEP_SUMMARY
-          if [ $weekindex -eq 0 ]; then
-            echo "🟢 It's the first week of the bi-weekly cycle. The action is going to run." >> $GITHUB_STEP_SUMMARY
-          else
-            echo "🔴 It's the second week of the bi-weekly cycle. The action is going to be skipped." >> $GITHUB_STEP_SUMMARY
-          fi
-  # Replace with your real job name and steps
-  action:
-    if: ${{ needs.weekindex.outputs.weekindex == 0 }}
-    runs-on: ubuntu-latest
-    needs:
-      - weekindex
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
-      - name: Run the Docker container
-        uses: algolia/algoliasearch-crawler-github-actions@v1
-        id: crawler_push
-        with:
-          crawler-user-id: ${{ secrets.CRAWLER_USER_ID }}
-          crawler-api-key: ${{ secrets.CRAWLER_API_KEY }}
-          algolia-app-id: ${{ secrets.ALGOLIA_APP_ID }}
-          algolia-api-key: ${{ secrets.ALGOLIA_API_KEY }}
-          site-url: "https://shiguredd.github.io/"
-          override-config: true
-          crawler-name: "crawler_docusaurus-github-io"
+jobs:
+  reindex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Decide whether this is a reindex week
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          start=$(date -u -d "$FIRST_RUN_DATE" +%s)
+          today=$(date -u +%Y-%m-%d)
+          end=$(date -u -d "$today" +%s)
+          weekdiff=$(( (end - start) / 604800 ))
+          weekindex=$(( weekdiff % 2 ))
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$weekindex" -eq 0 ]; then
+            run=true
+          else
+            run=false
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          {
+            echo "FIRST_RUN_DATE: $FIRST_RUN_DATE"
+            echo "today (UTC): $today"
+            echo "weekdiff: $weekdiff, weekindex: $weekindex"
+            echo "event: $EVENT_NAME, reindex: $run"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$run" = false ]; then
+            echo "::notice::Off week of the bi-weekly cycle, reindex skipped."
+          fi
+
+      # Starts a recrawl with the configuration stored in the Algolia Crawler dashboard.
+      # It never sends a configuration, so the crawler's own Algolia API key, index name
+      # and selectors are left untouched.
+      - name: Trigger Algolia Crawler reindex
+        if: steps.decide.outputs.run == 'true'
+        env:
+          CRAWLER_USER_ID: ${{ secrets.CRAWLER_USER_ID }}
+          CRAWLER_API_KEY: ${{ secrets.CRAWLER_API_KEY }}
+          CRAWLER_ID: ${{ vars.ALGOLIA_CRAWLER_ID }}
+        run: |
+          for name in CRAWLER_USER_ID CRAWLER_API_KEY CRAWLER_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set. See the comments in .github/workflows/aglolia.yml."
+              exit 1
+            fi
+          done
+          base="https://crawler.algolia.com/api/1/crawlers/$CRAWLER_ID"
+
+          # api METHOD URL: writes the body to response.json and fails loudly on
+          # transport errors and non-2xx answers. No --retry: a retried POST could
+          # start a second crawl. Rerun the workflow by hand instead.
+          # The body is only printed on errors: logs are public and the crawler
+          # object can hold the crawler's own Algolia key, which GitHub cannot mask.
+          api() {
+            local status rc=0
+            rm -f response.json
+            status=$(curl --silent --show-error --max-time 60 \
+              --output response.json --write-out '%{http_code}' \
+              --user "$CRAWLER_USER_ID:$CRAWLER_API_KEY" \
+              --request "$1" "$2") || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "::error::curl $1 failed (exit $rc)"
+              echo "$1 request: curl exit $rc" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            echo "$1 HTTP $status"
+            echo "$1 request: HTTP $status" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+              cat response.json 2>/dev/null || true
+              echo
+              echo "::error::Algolia Crawler API $1 failed with HTTP $status"
+              exit 1
+            fi
+          }
+
+          # A blocked crawler (for example after a failed crawl) will not reindex.
+          api GET "$base?withConfig=false"
+          jq '{name, running, reindexing, blocked, blockingError, lastReindexStartedAt, lastReindexEndedAt}' response.json
+          if [ "$(jq -r '.blocked // false' response.json)" = true ]; then
+            echo "::error::Crawler is blocked: $(jq -c -r '.blockingError // "no detail" | if type == "string" then . else tojson end' response.json). Unblock it in the Algolia Crawler dashboard."
+            exit 1
+          fi
+
+          api POST "$base/reindex"
+          cat response.json 2>/dev/null || true
+          echo
+          {
+            echo ""
+            echo "Green means Algolia accepted the reindex request, not that the crawl finished."
+            echo "Check the result in the Algolia Crawler dashboard."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# Setup (repository Settings > Secrets and variables > Actions):
+# - Secret CRAWLER_USER_ID and secret CRAWLER_API_KEY: Algolia dashboard,
+#   Data sources > Crawler > Settings.
+# - Variable ALGOLIA_CRAWLER_ID: the crawler ID, the UUID in the crawler's dashboard URL
+#   (crawler.algolia.com/admin/crawlers/<id>/overview).
+# ALGOLIA_APP_ID and ALGOLIA_API_KEY are only used by the site build, where the key is
+# the public DocSearch search key. The crawler uses its own key, set in its dashboard config.
