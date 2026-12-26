@@ -411,6 +411,75 @@ aws eks create-pod-identity-association \
 aws eks list-pod-identity-associations --cluster-name contoso-prod --region ap-east-1
 ```
 
+#### 主控台步驟 {#console-pod-identity}
+
+主控台涵蓋步驟 1 中 AWS 方面的設定。如果這些資源已由 Terraform 管理，主控台的變更會成為
+漂移（drift），並在下次 `terraform apply` 時被還原，因此只使用一種工具。
+
+**Pod Identity Agent add-on**（EKS Auto Mode 可略過）
+
+1. 開啟 Amazon EKS 主控台，並在導覽列選擇區域 `ap-east-1`。
+2. 在左側導覽窗格選擇 **Clusters**，然後選擇 `contoso-prod`。
+3. 選擇 **Add-ons**，然後選擇 **Get more add-ons**。
+4. 勾選 EKS Pod Identity Agent 附加元件方塊右上角的方格，然後選擇 **Next**。
+5. 在 **Configure selected add-ons settings** 頁面，於 **Version** 選擇標示為 **latest** 的版本。選擇 **Next**。
+6. 在 **Review and add** 頁面選擇 **Create**。
+7. 確認該 agent 已列在 `contoso-prod` 的 **Add-ons** 中。
+
+**IAM role and inline policy**
+
+1. 開啟 IAM 主控台 [https://console.aws.amazon.com/iam/](https://console.aws.amazon.com/iam/)。IAM 是全球服務，因此無須選擇區域。
+2. 在導覽窗格選擇 **Roles**，然後選擇 **Create role**。
+3. 選擇 **Custom trust policy** 角色類型，並貼上 Pod Identity 信任政策。
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Service": "pods.eks.amazonaws.com"
+         },
+         "Action": [
+           "sts:AssumeRole",
+           "sts:TagSession"
+         ]
+       }
+     ]
+   }
+   ```
+
+4. 選擇 **Next**。略過權限步驟，再次選擇 **Next**。
+5. 在 **Role name** 輸入 `contoso-prod-web-api`，然後選擇 **Create role**。
+6. 開啟新角色。在 **Permissions** 分頁選擇 **Add permissions**，然後選擇 **Create inline policy**。
+7. 選擇 **JSON** 選項並貼上政策。
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "s3:GetObject",
+         "Resource": "arn:aws:s3:::contoso-web-assets/*"
+       }
+     ]
+   }
+   ```
+
+8. 選擇 **Next**，輸入 `s3-read` 作為政策名稱並建立政策。此最後一頁的標籤未經與目前主控台核對（not verified against the current console）。
+
+**Pod Identity association**
+
+1. 在 Amazon EKS 主控台選擇 **Clusters**，然後選擇 `contoso-prod`。
+2. 在左側導覽窗格選擇 **Access**，然後選擇 **Pod Identity** 分頁。
+3. 在 **Pod Identity associations** 選擇 **Create**。
+4. 在 **IAM role** 選擇 `contoso-prod-web-api`。清單只會顯示信任 `pods.eks.amazonaws.com` 的角色。
+5. 在 **Kubernetes namespace** 輸入 `web`。在 **Kubernetes service account** 輸入 `web-api`。兩者都無須預先存在。
+6. 保持 **Disable session tags** 不勾選，然後選擇 **Create**。
+7. 確認關聯已出現在 **Pod Identity associations** 中。它不會建立任何 Kubernetes 物件，因此 `kubectl` 不會顯示新內容。
+
 ### 3. 命名空間、manifest 與發佈
 
 ```bash
@@ -425,6 +494,9 @@ kubectl -n web exec deploy/web-api -- env | grep AWS_CONTAINER
 ```
 
 實際上我會把上述 manifest 打包成 Helm chart 發佈（見 [Amazon EKS 上的 Helm](/docs/cloud/aws/containers-eks/helm-on-eks)）。
+
+主控台無法完成步驟 3。叢集的 **Resources** 頁面只能檢視 **Deployments** 等物件，因此命名空間、
+manifest 與重新啟動發佈都需要 `kubectl` 或 Helm。
 
 ## 限制
 
@@ -505,6 +577,13 @@ kubectl -n web exec deploy/web-api -- env | grep AWS_CONTAINER
 
 - [Amazon EKS Kubernetes versions (standard and extended support)](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
 - [Learn how EKS Pod Identity grants pods access to AWS services](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html)
+- [Set up the Amazon EKS Pod Identity Agent](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-agent-setup.html)
+- [Create an Amazon EKS add-on](https://docs.aws.amazon.com/eks/latest/userguide/creating-an-add-on.html)
+- [Create IAM role with trust policy required by EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html)
+- [Assign an IAM role to a Kubernetes service account](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-association.html)
+- [View Kubernetes resources in the AWS Management Console](https://docs.aws.amazon.com/eks/latest/userguide/view-kubernetes-resources.html)
+- [IAM: Create a role using custom trust policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-custom.html)
+- [IAM: Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
 - [IAM roles for service accounts (IRSA)](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
 - [Assign more IP addresses to nodes with prefixes](https://docs.aws.amazon.com/eks/latest/userguide/cni-increase-ip-addresses.html)
 - [Assign security groups to individual pods](https://docs.aws.amazon.com/eks/latest/userguide/security-groups-for-pods.html)

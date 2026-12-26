@@ -129,6 +129,21 @@ helm install web-api oci://111122223333.dkr.ecr.ap-east-1.amazonaws.com/charts/w
 一律傳入 `--version`（或 digest）：否則 Helm 會解析最新的 semver 標籤，令
 部署無法重現。
 
+### 主控台步驟 {#console-create-repository}
+
+主控台可以建立這兩個儲存庫。打包、推送與安裝 chart 仍須使用 Helm CLI。
+
+1. 開啟 Amazon ECR 主控台 [https://console.aws.amazon.com/ecr/repositories](https://console.aws.amazon.com/ecr/repositories)。
+2. 在導覽列選擇區域 `ap-east-1`（香港）。
+3. 選擇 **Private repositories**（私有儲存庫），然後選擇 **Create repository**（建立儲存庫）。
+4. 在 **Repository name**（儲存庫名稱）輸入 `charts/web-api`。
+5. 在 **Image tag immutability**（映像標籤不可變性）選擇 **Immutable**。chart 儲存庫的 **Immutable tag exclusion** 文字方塊保持空白。
+6. 在 **Encryption configuration**（加密設定）選擇 **AWS KMS**，並保留預設的 AWS 受管金鑰（別名 `aws/ecr`）。這與下方 Terraform 中的 `encryption_type = "KMS"` 一致。之後編輯儲存庫時加密設定只供檢視，因此須在建立時決定。
+7. 略過 **Image scanning settings**（映像掃描設定）。官方文件建議在 registry 層級設定掃描，下方的逐步設定一節會處理。
+8. 選擇 **Create**。
+9. 以相同方式建立 `web-api`。選擇 **Immutable**，並在 **Immutable tag exclusion** 輸入 `latest`。
+10. 確認兩個儲存庫都出現在 **Private repositories** 中。選取 `web-api` 並選擇 **View push commands**（檢視推送指令），即可看到 `ap-east-1` 的登入與推送指令。
+
 ## 標籤不可變性
 
 設為 `IMMUTABLE` 時，推送已存在的標籤會失敗，因此 `1.4.2` 永遠代表同一個映像，
@@ -143,6 +158,17 @@ aws ecr put-image-tag-mutability --repository-name web-api \
   --image-tag-mutability-exclusion-filters filterType=WILDCARD,filter=latest \
   --region ap-east-1
 ```
+
+### 主控台步驟 {#console-tag-immutability}
+
+1. 開啟 Amazon ECR 主控台 [https://console.aws.amazon.com/ecr/repositories](https://console.aws.amazon.com/ecr/repositories)，並在導覽列選擇區域 `ap-east-1`。
+2. 在導覽窗格中，於 **Private registry** 下選擇 **Repositories**。
+3. 在 **Private repositories** 頁面，選擇 `web-api` 旁的選項按鈕。
+4. 選擇 **Actions**，然後在 **Edit** 下選擇 **Repository**。
+5. 在 **Image tag immutability** 選擇 **Immutable**。
+6. 在排除文字方塊輸入 `latest`。
+7. 選擇 **Save**。
+8. 再次開啟同一頁面，確認設定與 `latest` 排除項目已儲存。
 
 ## 生命週期政策
 
@@ -184,6 +210,28 @@ aws ecr put-image-tag-mutability --repository-name web-api \
 保留足夠的歷史以便回滾：Helm rollback 會重新套用舊的 revision，而該 revision
 仍然指向舊的映像標籤。如果生命週期政策已刪除它，回滾最終會變成
 `ImagePullBackOff`。
+
+### 主控台步驟 {#console-lifecycle-policy}
+
+主控台一次建立一條規則。
+
+1. 開啟 Amazon ECR 主控台 [https://console.aws.amazon.com/ecr/repositories](https://console.aws.amazon.com/ecr/repositories)，並在導覽列選擇區域 `ap-east-1`。
+2. 在導覽窗格中，於 **Private registry** 下選擇 **Repositories**。
+3. 在 **Private repositories** 頁面選取 `web-api`。在 **Actions** 下拉選單中選擇 **Lifecycle policies**（生命週期政策）。
+4. 選擇 **Create rule**（建立規則）。
+5. 在 **Rule priority**（規則優先順序）輸入 `1`。在 **Rule description**（規則描述）輸入 `Expire untagged images after 7 days`。
+6. 在 **Image status**（映像狀態）選擇 **Untagged**。在 **Match criteria**（比對條件）選擇 **Days since image created** 並輸入 `7`。在 **Rule action**（規則動作）選擇 **Expire**。選擇 **Save**。
+7. 再次選擇 **Create rule**。在 **Rule priority** 輸入 `2`。在 **Rule description** 輸入 `Keep the last 100 release images`。
+8. 在 **Image status** 選擇 **Tagged (wildcard matching)**。在 **Specify tags for wildcard matching** 輸入 `1.*`。在 **Match criteria** 選擇 **Image count** 並輸入 `100`。在 **Rule action** 選擇 **Expire**。選擇 **Save**。
+9. 以相同方式為 `2.*` 新增優先順序為 `3` 的第三條規則。
+10. 在生命週期政策頁面檢查規則。ECR 會在 24 小時內套用。
+
+官方文件指出，當一條規則列出多個標籤時，只有同時帶有所有這些標籤的映像才會被選取。
+因此我在主控台中每個模式各用一條規則。上方 JSON 中的 `tagPatternList` 也適用同一邏輯。
+
+如要在套用前測試，請改為選擇 **Edit test rules**（編輯測試規則），而非直接建立規則。建立相同的規則後，
+選擇 **Save and run test**，檢視 **Image matches for test lifecycle rules**，然後選擇
+**Apply as lifecycle policy**。
 
 ## 掃描
 
@@ -390,6 +438,59 @@ aws ecr describe-pull-through-cache-rules --region ap-east-1
 aws ecr describe-image-scan-findings --repository-name web-api --image-id imageTag=1.4.2 --region ap-east-1
 ```
 
+### 主控台步驟 {#console-registry-setup}
+
+以下步驟在主控台建立相同的 registry 設定。如果某項設定已由 Terraform 管理，主控台的變更會
+成為漂移（drift），並在下次 `terraform apply` 時被還原，因此每項資源只使用一種工具。儲存庫、
+標籤不可變性與生命週期規則已在前面各節的主控台步驟中說明。
+
+**Enhanced scanning**
+
+1. 開啟 Amazon ECR 主控台 [https://console.aws.amazon.com/ecr/repositories](https://console.aws.amazon.com/ecr/repositories)，並在導覽列選擇區域 `ap-east-1`。
+2. 在導覽窗格中選擇 **Private registry**，然後選擇 **Settings**。
+3. 在 **Scanning configuration** 頁面，於 **Scan type** 選擇 **Enhanced scanning**（增強掃描）。保持勾選 **Continuously scan all repositories**。
+4. 勾選 **Scan on push all repositories**。
+5. 選擇 **Save**。掃描設定按區域生效，因此須在 `ap-southeast-1` 為災難復原 registry 重複設定。
+
+**Replication**
+
+1. 在導覽窗格中選擇 **Private registry**。
+2. 在 **Private registry** 頁面選擇 **Settings**，然後在 **Replication configuration** 下選擇 **Edit**。
+3. 在 **Replication** 頁面選擇 **Add replication rule**（新增複寫規則）。
+4. 在 **Destination types** 頁面選擇跨區域複寫，然後選擇 **Next**。
+5. 在 **Destination regions** 選擇 `ap-southeast-1`，然後選擇 **Next**。
+6. 略過選用的 **Add filters** 頁面，讓所有儲存庫都被複寫，然後選擇 **Next**。
+7. 在 **Review and submit** 頁面檢查規則，然後選擇 **Submit rule**。
+
+**Pull through cache for ECR Public**
+
+1. 在 `ap-east-1` 開啟 Amazon ECR 主控台 [https://console.aws.amazon.com/ecr/](https://console.aws.amazon.com/ecr/)。
+2. 在導覽窗格中選擇 **Private registry**、**Pull through cache**。
+3. 在 **Pull through cache configuration** 頁面選擇 **Add rule**。
+4. 在來源頁面，於 **Registry** 選擇 Amazon ECR Public，然後選擇 **Next**。
+5. 在目標頁面，於 **Amazon ECR repository prefix** 輸入 `ecr-public`，然後選擇 **Next**。
+6. 在檢閱頁面選擇 **Create**。
+
+**Pull through cache for Docker Hub**
+
+1. 在 **Pull through cache configuration** 頁面選擇 **Add rule**。
+2. 在 **Registry** 選擇 **Docker Hub**，然後選擇 **Next**。
+3. 在 **Configure authentication** 頁面，於 **Upstream credentials** 選擇 **Use an existing AWS secret**。在 **Secret name** 選取 `ecr-pullthroughcache/docker-hub`，然後選擇 **Next**。清單只會顯示名稱以 `ecr-pullthroughcache/` 開頭的 secret。
+4. 如果 secret 尚未存在，請改為選擇 **Create an AWS secret**，並填寫 **Secret name**、**Docker Hub email** 與 **Docker Hub access token**。主控台會代你把 token 存放到 Secrets Manager。
+5. 在目標頁面，於 **Amazon ECR repository prefix** 輸入 `docker-hub`，然後選擇 **Next**。
+6. 在檢閱頁面選擇 **Create**。
+7. 確認兩條規則都列在 **Pull through cache configuration** 頁面。
+
+**Repository policy for cross-account pulls**
+
+1. 在導覽窗格中選擇 **Repositories**，然後選擇 `web-api`。
+2. 在儲存庫的導覽窗格中選擇 **Permissions**，然後選擇 **Edit**。
+3. 在 **Edit permissions** 頁面選擇 **Add statement**。
+4. 在 **Statement name** 輸入 `AllowPullFromWorkloadAccount`。在 **Effect** 選擇 Allow。
+5. 在 **Principal** 的 **AWS Account IDs** 輸入 `111122223333`。
+6. 在 **Actions** 選取 `ecr:BatchCheckLayerAvailability`、`ecr:BatchGetImage` 與 `ecr:GetDownloadUrlForLayer`。
+7. 選擇 **Save**，然後在 **Permissions** 頁面檢查新的陳述式。
+
 ## 限制
 
 來自 ECR service quotas 頁面的每區域預設配額（大部分可調整）：
@@ -484,6 +585,13 @@ aws ecr describe-image-scan-findings --repository-name web-api --image-id imageT
 - [Signing an image stored in an Amazon ECR private repository](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-signing.html)
 - [Amazon ECR interface VPC endpoints (AWS PrivateLink)](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html)
 - [Amazon ECR service quotas](https://docs.aws.amazon.com/AmazonECR/latest/userguide/service-quotas.html)
+- [Creating an Amazon ECR private repository to store images](https://docs.aws.amazon.com/AmazonECR/latest/userguide/repository-create.html)
+- [Creating a lifecycle policy for a repository in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/lp_creation.html)
+- [Creating a lifecycle policy preview in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/lpp_creation.html)
+- [Configuring enhanced scanning for images in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced-enabling.html)
+- [Configuring private image replication in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/registry-settings-configure.html)
+- [Creating a pull through cache rule in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache-creating-rule.html)
+- [Setting a private repository policy statement in Amazon ECR](https://docs.aws.amazon.com/AmazonECR/latest/userguide/set-repository-policy.html)
 - [Helm: Use OCI-based registries](https://helm.sh/docs/topics/registries/)
 - [Terraform: aws_ecr_repository](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository)
 - [Terraform: aws_ecr_lifecycle_policy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_lifecycle_policy)

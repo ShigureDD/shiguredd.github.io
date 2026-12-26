@@ -413,6 +413,75 @@ aws eks create-pod-identity-association \
 aws eks list-pod-identity-associations --cluster-name contoso-prod --region ap-east-1
 ```
 
+#### Console steps {#console-pod-identity}
+
+The console covers the AWS side of step 1. If Terraform already manages these resources, console
+changes show up as drift and the next `terraform apply` reverts them, so use one tool.
+
+**Pod Identity Agent add-on** (skip on EKS Auto Mode)
+
+1. Open the Amazon EKS console and choose the Region `ap-east-1` in the navigation bar.
+2. In the left navigation pane, choose **Clusters**, then choose `contoso-prod`.
+3. Choose **Add-ons**, then choose **Get more add-ons**.
+4. Select the box in the top right of the EKS Pod Identity Agent add-on, then choose **Next**.
+5. On the **Configure selected add-ons settings** page, for **Version**, choose the version marked **latest**. Choose **Next**.
+6. On the **Review and add** page, choose **Create**.
+7. Check that the agent is listed under **Add-ons** for `contoso-prod`.
+
+**IAM role and inline policy**
+
+1. Open the IAM console at https://console.aws.amazon.com/iam/. IAM is global, so there is no Region to choose.
+2. In the navigation pane, choose **Roles**, then choose **Create role**.
+3. Choose the **Custom trust policy** role type and paste the Pod Identity trust policy.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Service": "pods.eks.amazonaws.com"
+         },
+         "Action": [
+           "sts:AssumeRole",
+           "sts:TagSession"
+         ]
+       }
+     ]
+   }
+   ```
+
+4. Choose **Next**. Skip the permissions step and choose **Next** again.
+5. For **Role name**, enter `contoso-prod-web-api`, then choose **Create role**.
+6. Open the new role. On the **Permissions** tab, choose **Add permissions**, then choose **Create inline policy**.
+7. Choose the **JSON** option and paste the policy.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "s3:GetObject",
+         "Resource": "arn:aws:s3:::contoso-web-assets/*"
+       }
+     ]
+   }
+   ```
+
+8. Choose **Next**, enter `s3-read` as the policy name and create the policy. The labels on this last page are not verified against the current console.
+
+**Pod Identity association**
+
+1. In the Amazon EKS console, choose **Clusters**, then choose `contoso-prod`.
+2. In the left navigation pane, choose **Access**, then choose the **Pod Identity** tab.
+3. In **Pod Identity associations**, choose **Create**.
+4. For **IAM role**, choose `contoso-prod-web-api`. The list only shows roles that trust `pods.eks.amazonaws.com`.
+5. For **Kubernetes namespace**, enter `web`. For **Kubernetes service account**, enter `web-api`. Neither has to exist yet.
+6. Leave **Disable session tags** cleared and choose **Create**.
+7. Check that the association appears in **Pod Identity associations**. It creates no Kubernetes object, so `kubectl` shows nothing new.
+
 ### 3. Namespace, manifests and rollout
 
 ```bash
@@ -427,6 +496,9 @@ kubectl -n web exec deploy/web-api -- env | grep AWS_CONTAINER
 ```
 
 In practice I ship the manifests above as a Helm chart (see [Helm on Amazon EKS](/docs/cloud/aws/containers-eks/helm-on-eks)).
+
+The console cannot do step 3. The cluster **Resources** page only views objects such as
+**Deployments**, so the namespace, manifests and rollout restart need `kubectl` or Helm.
 
 ## Limits
 
@@ -507,6 +579,13 @@ In practice I ship the manifests above as a Helm chart (see [Helm on Amazon EKS]
 
 - [Amazon EKS Kubernetes versions (standard and extended support)](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
 - [Learn how EKS Pod Identity grants pods access to AWS services](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html)
+- [Set up the Amazon EKS Pod Identity Agent](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-agent-setup.html)
+- [Create an Amazon EKS add-on](https://docs.aws.amazon.com/eks/latest/userguide/creating-an-add-on.html)
+- [Create IAM role with trust policy required by EKS Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html)
+- [Assign an IAM role to a Kubernetes service account](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-association.html)
+- [View Kubernetes resources in the AWS Management Console](https://docs.aws.amazon.com/eks/latest/userguide/view-kubernetes-resources.html)
+- [IAM: Create a role using custom trust policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-custom.html)
+- [IAM: Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
 - [IAM roles for service accounts (IRSA)](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
 - [Assign more IP addresses to nodes with prefixes](https://docs.aws.amazon.com/eks/latest/userguide/cni-increase-ip-addresses.html)
 - [Assign security groups to individual pods](https://docs.aws.amazon.com/eks/latest/userguide/security-groups-for-pods.html)
