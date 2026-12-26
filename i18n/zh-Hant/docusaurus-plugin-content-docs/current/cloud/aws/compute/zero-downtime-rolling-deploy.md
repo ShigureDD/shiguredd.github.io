@@ -70,6 +70,8 @@ spec:
 - `terminationGracePeriodSeconds` 必須大於 `preStop` 睡眠時間加上應用程式排空時間。
 - 若搭配 AWS Load Balancer Controller 使用 IP Target，亦請調整 Target Group 的 **deregistration delay**（預設 300 秒對一般網頁應用通常過長）。
 
+EKS 主控台只能檢視 Kubernetes 資源，因此請以 `kubectl` 或 GitOps 工具套用上述設定。若 Target Group 由 AWS Load Balancer Controller 建立，請以 `alb.ingress.kubernetes.io/target-group-attributes` annotation 設定 deregistration delay，而非使用 EC2 主控台。
+
 ## ECS
 
 ```json
@@ -87,6 +89,32 @@ spec:
 - 設定容器的 `stopTimeout`（`SIGTERM` 與 `SIGKILL` 之間的秒數）以涵蓋排空時間。Fargate 預設為 30 秒，上限為 120 秒。
 - 將 ALB **deregistration delay** 設為略高於正常請求的最長耗時。
 - 除了滾動更新，ECS deployment controller 現在也內建 blue/green、linear 與 canary 策略，支援 ALB 流量切換與依 CloudWatch 警示自動回滾，有需要時可以採用。
+
+### 主控台步驟 {#console-ecs-rolling-deploy}
+
+先在新的任務定義修訂版本中設定停止逾時，再讓服務改用該修訂版本。
+
+1. 開啟 Amazon ECS 主控台 https://console.aws.amazon.com/ecs/v2 。在導覽列的 Region 選擇器中選擇 **Asia Pacific (Hong Kong)**（`ap-east-1`）。
+2. 在導覽窗格中選擇 **Task definitions**（任務定義）。選擇您的任務定義，選取目前的修訂版本，然後選擇 **Create new revision**、**Create new revision**。
+3. 選取 `web` 容器。展開 **Container timeouts**（容器逾時），在 **Stop timeout**（停止逾時）輸入足以涵蓋排空時間的值，例如 `60` 秒。Fargate 上限為 120。
+4. 核對資料後，選擇 **Update** 建立修訂版本。
+5. 在導覽窗格中選擇 **Clusters**（叢集），然後選擇您的叢集。在 **Services** 區段中勾選該服務旁的核取方塊，然後選擇 **Update**。
+6. 在 **Task definition** 選擇任務定義系列及新的修訂版本。
+7. 展開 **Deployment options**（部署選項）。在 **Deployment strategy** 選擇 **Rolling update**。在 **Min running tasks %** 輸入 `100`，在 **Max running tasks %** 輸入 `200`。
+8. 展開 **Deployment failure detection**（部署失敗偵測）。勾選 **Use the Amazon ECS deployment circuit breaker** 及 **Rollback on failures**。
+9. 選擇 **Update**。
+10. 觀察服務，直至新 Task 以新修訂版本執行，且舊 Task 已全部停止。部署期間執行的負載測試應顯示 0 錯誤。
+
+依照以下步驟，為服務所用的 Target Group 設定 deregistration delay。
+
+1. 在同一區域開啟 Amazon EC2 主控台 https://console.aws.amazon.com/ec2/ 。
+2. 在導覽窗格的 **Load Balancing** 下，選擇 **Target Groups**（目標群組）。
+3. 選擇 Target Group 名稱以開啟其詳細資料頁面。
+4. 在 **Attributes**（屬性）分頁中選擇 **Edit**。
+5. 在 **Target deregistration management** 窗格中，為 **Deregistration delay** 輸入新值。請使用略高於正常請求最長耗時的值，例如 `30` 秒。
+6. 選擇 **Save changes**。確認 **Attributes** 分頁顯示新值。
+
+若服務或 Target Group 由 Terraform 或 CloudFormation 管理，請改在程式碼中修改。主控台的變更會形成偏移（drift），下次執行 `terraform apply` 時會改回程式碼中的值。
 
 ## 應用程式端（NestJS 範例）
 
@@ -125,3 +153,8 @@ export class DatabaseService implements OnApplicationShutdown {
 - [Amazon ECS 部署斷路器](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
 - [Amazon ECS 藍綠部署](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
 - [編輯 Application Load Balancer 目標群組屬性（Deregistration Delay）](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)
+- [更新 Amazon ECS 服務](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/update-service-console-v2.html)
+- [使用主控台更新 Amazon ECS 任務定義](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/update-task-definition-console-v2.html)
+- [使用主控台建立 Amazon ECS 任務定義（Container timeouts）](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-task-definition.html)
+- [在 AWS Management Console 檢視 Kubernetes 資源](https://docs.aws.amazon.com/eks/latest/userguide/view-kubernetes-resources.html)
+- [AWS Load Balancer Controller Ingress annotation（target-group-attributes）](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/ingress/annotations/)
