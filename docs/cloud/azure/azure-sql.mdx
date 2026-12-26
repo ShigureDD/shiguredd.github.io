@@ -1,18 +1,24 @@
 ---
 sidebar_position: 3
-description: Azure SQL
+description: "Azure SQL Database notes. Deployment options, DTU vs vCore, provisioning with Azure CLI and Terraform, Microsoft Entra authentication, firewall rules vs private endpoint, HA and DR, and elastic jobs."
+author: ShigureDD
 tags:
   - sql
   - database
   - serverless
   - Azure
+  - Terraform
 keywords:
   - sql
   - database
   - serverless
   - Azure
+  - azure sql database
+  - dtu vs vcore
+  - microsoft entra authentication
+  - failover groups
 last_update:
-  date: 2026/12/17 GMT+8
+  date: 2026/12/24 GMT+8
   author: ShigureDD
 ---
 
@@ -38,17 +44,42 @@ architecture-beta
 
 ```
 
-## Different between Azure SQL Server and Microsoft SQL Server
+## Deployment options and purchasing models
 
-Azure SQL Server do not have SQL Server Agent.
-To have a same function in Azure SQL server need to create a Elastic Job Agent on Azure.
-Grant access for the Agent to the azure sql server as a worker.
+Every Azure SQL Database lives on a logical server (`<server>.database.windows.net`). The logical server holds the server-level firewall rules, the Microsoft Entra admin and the server identity. It is a management container, not a SQL Server instance, so instance-level features such as SQL Server Agent are not there.
 
-\*\* If you want all sql server function, SQL managed instances is best for most migrations to the cloud.
+| Option | What it is | Good fit |
+| --- | --- | --- |
+| Single database | One database with its own compute and storage on a logical server. | One application per database with a steady load. |
+| Elastic pool | Databases on one server share a pool of eDTUs or vCores. You pay per pool hour, with no per-database charge. | Many databases with low average use and peaks at different times, for example one database per SaaS tenant. |
+| Hyperscale | A vCore service tier with autoscaling storage from 10 GB to 128 TB and 2 to 192 vCores. | Large or fast-growing databases, fast scaling, read scale-out. |
+| Serverless | A compute tier in the vCore model (General Purpose and Hyperscale). Compute scales between a minimum and maximum vCore setting and is billed per second. | Intermittent or unpredictable load, development and test. |
+
+Serverless auto-pause and auto-resume are generally available in General Purpose and a preview feature in Hyperscale. While a database is paused, compute cost is zero and only storage is billed. The next login resumes it, so add connection retry logic to the application.
+
+| | DTU model | vCore model |
+| --- | --- | --- |
+| How you buy | A bundled measure of compute, memory and I/O (DTUs or eDTUs). | Choose vCores, hardware and storage independently. |
+| Service tiers | Basic, Standard, Premium | General Purpose, Business Critical, Hyperscale |
+| Max data size (single database) | Basic 2 GB, Standard up to 1 TB, Premium up to 4 TB | General Purpose and Business Critical up to 4 TB, Hyperscale up to 128 TB |
+| Serverless compute | No | Yes (General Purpose, Hyperscale) |
+| Azure Hybrid Benefit | Not listed (the purchasing models page names it as a vCore benefit) | Yes, except new Hyperscale databases (since December 2023) |
+| Zone redundancy | Premium only | General Purpose, Business Critical, Hyperscale |
+| Good fit | Small, simple workloads that want a fixed bundle | Most new workloads and migrations, where you size from on-premises vCores |
+
+Sources: [Purchasing models](https://learn.microsoft.com/en-us/azure/azure-sql/database/purchasing-models), [DTU service tiers](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu), [vCore service tiers](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-sql-database-vcore), [Hyperscale](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale), [Elastic pools](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-pool-overview), [Serverless](https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview).
+
+## Differences between Azure SQL Database and SQL Server
+
+Azure SQL Database does not have SQL Server Agent.
+To run scheduled T-SQL jobs, create an Elastic Job Agent in Azure.
+Grant the agent access to the target logical servers and databases so it can run jobs on them.
+
+\*\* If you need the full set of SQL Server instance features, SQL Managed Instance is the best fit for most migrations to the cloud. See [When to choose Managed Instance instead](#when-to-choose-managed-instance-instead).
 
 ### Data Migration
 
-To migrate the Data from on-premises SQL Server to Azure, you can use **[Microsoft Data Migration Assistant](https://www.microsoft.com/en-us/download/details.aspx?id=53595)**.
+To migrate the Data from on-premises SQL Server to Azure, you can use **[Microsoft Data Migration Assistant](https://learn.microsoft.com/en-us/sql/dma/dma-overview)**.
 
 > Data Migration Assistant was retired on July 16, 2025. For migrations to Azure SQL, use Azure Migrate for assessment and [Azure Database Migration Service](https://learn.microsoft.com/en-us/azure/dms/dms-overview) for the data movement.
 
@@ -147,7 +178,7 @@ Exec jobs.sp_update_job @job_name='job_name_1', @enabled = 1, @schedule_interval
 
 ```
 
-## Json dataType
+## JSON data type
 
 The native `json` data type and its `modify` method are generally available in Azure SQL Database. Use `modify` on `json` columns; use `JSON_MODIFY` for JSON stored as `nvarchar`. See [JSON data type](https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type).
 
@@ -412,6 +443,184 @@ SET @info = JSON_MODIFY(@info, 'append $.skills', 'Azure');
 PRINT @info;
 ```
 
+## Provision with Azure CLI
+
+The script creates a logical server that accepts only Microsoft Entra authentication, then a serverless General Purpose database. Replace the group name and object ID with a real Microsoft Entra group. Nothing on this page was run against Azure.
+
+```bash
+RG="rg-sqldb-demo"
+LOCATION="eastasia"
+SERVER="sql-contoso-demo"
+DB="appdb"
+ADMIN_GROUP="sql-admins"
+ADMIN_GROUP_ID="00000000-0000-0000-0000-000000000000"
+
+az account set --subscription 00000000-0000-0000-0000-000000000000
+az group create -n "$RG" -l "$LOCATION"
+
+# Logical server with Microsoft Entra-only authentication (no SQL admin password)
+az sql server create -g "$RG" -n "$SERVER" -l "$LOCATION" \
+  --enable-ad-only-auth \
+  --external-admin-principal-type Group \
+  --external-admin-name "$ADMIN_GROUP" \
+  --external-admin-sid "$ADMIN_GROUP_ID" \
+  --minimal-tls-version 1.2
+
+# Serverless General Purpose database: 0.5 to 2 vCores, auto-pause after 60 idle minutes
+az sql db create -g "$RG" -s "$SERVER" -n "$DB" \
+  -e GeneralPurpose -f Gen5 -c 2 \
+  --compute-model Serverless \
+  --min-capacity 0.5 \
+  --auto-pause-delay 60 \
+  --zone-redundant true \
+  --backup-storage-redundancy Zone
+```
+
+Notes:
+
+- `--enable-ad-only-auth` with `--external-admin-*` sets the Microsoft Entra admin at creation time, so you do not have to supply a SQL admin password.
+- `--min-capacity` and `--auto-pause-delay` only apply with `--compute-model Serverless`. Use `--auto-pause-delay -1` to disable auto-pause.
+- `--backup-storage-redundancy` accepts `Local`, `Zone`, `Geo` or `GeoZone`. Pick it at creation time.
+
+## Provision with Terraform
+
+The same setup with the `azurerm` provider. Run `terraform fmt` and `terraform validate` before `plan`. Argument names come from the provider documentation for `azurerm_mssql_server` and `azurerm_mssql_database`.
+
+```hcl
+data "azurerm_client_config" "current" {}
+
+resource "azurerm_resource_group" "sql" {
+  name     = "rg-sqldb-demo"
+  location = "eastasia"
+}
+
+resource "azurerm_mssql_server" "main" {
+  name                          = "sql-contoso-demo"
+  resource_group_name           = azurerm_resource_group.sql.name
+  location                      = azurerm_resource_group.sql.location
+  version                       = "12.0"
+  minimum_tls_version           = "1.2"
+  public_network_access_enabled = false
+  connection_policy             = "Redirect"
+
+  # Entra-only: administrator_login and administrator_login_password are not needed
+  azuread_administrator {
+    login_username              = "sql-admins"
+    object_id                   = "00000000-0000-0000-0000-000000000000"
+    tenant_id                   = data.azurerm_client_config.current.tenant_id
+    azuread_authentication_only = true
+  }
+}
+
+resource "azurerm_mssql_database" "app" {
+  name                        = "appdb"
+  server_id                   = azurerm_mssql_server.main.id
+  sku_name                    = "GP_S_Gen5_2"
+  min_capacity                = 0.5
+  auto_pause_delay_in_minutes = 60
+  max_size_gb                 = 32
+  zone_redundant              = true
+  storage_account_type        = "Zone"
+
+  short_term_retention_policy {
+    retention_days = 14
+  }
+}
+```
+
+- `sku_name` encodes tier, compute and size: `GP_S_Gen5_2` is General Purpose serverless Gen5 with 2 max vCores, `GP_Gen5_2` is provisioned, `HS_Gen5_2` is Hyperscale, `S0` and `P1` are DTU.
+- `min_capacity` and `auto_pause_delay_in_minutes` are only valid for serverless SKUs.
+- The azurerm documentation says `zone_redundant` is only settable for Premium and Business Critical, while Microsoft Learn supports zone redundancy for General Purpose (including serverless) and Hyperscale. Check your provider version with `terraform plan` before relying on it.
+- With `public_network_access_enabled = false` you need a private endpoint (next sections) before anything can connect.
+
+## Microsoft Entra authentication
+
+Use Microsoft Entra ID instead of SQL logins where you can. The setup has three parts:
+
+1. Set a Microsoft Entra admin on the logical server (a group is easier to manage than a single user). Optionally turn on Microsoft Entra-only authentication, which disables SQL authentication for the server.
+2. Connect to the user database as that admin and create contained database users for people, groups and managed identities with `FROM EXTERNAL PROVIDER`.
+3. Have applications connect with a managed identity, so there is no password in configuration.
+
+```sql
+-- Run in appdb (not master) while connected as the Microsoft Entra admin.
+CREATE USER [dba@contoso.com] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_owner ADD MEMBER [dba@contoso.com];
+
+-- Managed identity of an App Service or Function App, by its resource name.
+CREATE USER [app-contoso-api] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_datareader ADD MEMBER [app-contoso-api];
+ALTER ROLE db_datawriter ADD MEMBER [app-contoso-api];
+```
+
+`CREATE USER ... FROM EXTERNAL PROVIDER` must be run by a Microsoft Entra principal, because Azure SQL looks the name up in Microsoft Entra ID on behalf of the signed-in user.
+
+Connection string for Microsoft.Data.SqlClient with a system-assigned managed identity:
+
+```json
+{
+  "ConnectionStrings": {
+    "AppDb": "Server=tcp:sql-contoso-demo.database.windows.net,1433;Database=appdb;Authentication=Active Directory Managed Identity;Encrypt=True;TrustServerCertificate=False;"
+  }
+}
+```
+
+- For a user-assigned managed identity, add `User Id=<client-id>;` with the identity's client ID.
+- For local development, `Authentication=Active Directory Default` uses the Azure Identity credential chain (DefaultAzureCredential) to find an available identity, so the same code runs on a laptop and in Azure. Microsoft notes that it can make the first connection slow, so prefer a specific method such as managed identity in production.
+
+## Firewall rules vs private endpoint
+
+There are two ways to reach a logical server.
+
+| | IP firewall rules (public endpoint) | Private endpoint |
+| --- | --- | --- |
+| Path | Public endpoint `<server>.database.windows.net`, filtered by client IP | Private IP in your virtual network, through Azure Private Link |
+| Rules | Server-level (up to 256, stored in master) and database-level (up to 256 per database) | Approval of the private endpoint connection, plus NSG and routing in your network |
+| Public access | Open to the IP ranges you allow | Not blocked by default: select **Deny public network access** to close the public endpoint |
+| Good fit | Admin workstations, quick tests | Production applications in Azure or connected by VPN or ExpressRoute |
+
+```bash
+# Server-level rule for an admin workstation range (stored in master)
+az sql server firewall-rule create -g "$RG" -s "$SERVER" -n AllowAdminRange \
+  --start-ip-address 203.0.113.10 --end-ip-address 203.0.113.20
+```
+
+```sql
+-- Database-level rule, run in the user database. It moves with the database.
+EXECUTE sp_set_database_firewall_rule
+    @name = N'AppOutboundRange',
+    @start_ip_address = '203.0.113.30',
+    @end_ip_address = '203.0.113.40';
+
+SELECT name, start_ip_address, end_ip_address
+FROM sys.database_firewall_rules;
+```
+
+Gotchas:
+
+- Database-level rules can only be created and managed with T-SQL. Prefer them for application access because they are stored in the database and are more portable; keep server-level rules for administrators.
+- **Allow Azure services and resources to access this server** allows connections from all Azure services, including other customers' subscriptions. Do not treat it as a security boundary.
+- With a private endpoint, use the Redirect connection policy for lower latency (clients then need outbound ports 1433 to 65535 to the private IP), or Proxy if you cannot open that range. Avoid the Default policy with private endpoints.
+
+## High availability and disaster recovery
+
+- **Built-in high availability**: every database has a local HA architecture with automatic failover. There is nothing to configure.
+- **Zone redundancy**: spreads replicas across availability zones in the region. Available for General Purpose, Business Critical, Hyperscale and Premium, not for Basic or Standard. Set it with `--zone-redundant` or `zone_redundant`.
+- **Active geo-replication**: per database, up to four readable geo-secondaries in other regions, chaining allowed. The secondary sits on a different logical server, so the connection endpoint changes after a failover.
+- **Failover groups**: replicate a group of databases from one logical server to another and give you stable listener endpoints: `<fog-name>.database.windows.net` for read-write and `<fog-name>.secondary.database.windows.net` for read-only (`ApplicationIntent=ReadOnly`). With a Microsoft-managed failover policy the grace period cannot be less than one hour. The failover group name must be globally unique.
+
+For most applications a failover group is the better default because connection strings do not change after a failover.
+
+## When to choose Managed Instance instead
+
+Azure SQL Database is database-scoped. Pick [Azure SQL Managed Instance](/docs/cloud/azure/azure-sql-managed-instance) when the application depends on instance-scoped features, for example:
+
+- SQL Server Agent jobs, Database Mail or Service Broker.
+- Cross-database queries with three-part names, or linked servers.
+- CLR assemblies, or transactional replication as a publisher or distributor.
+- Native restore of `.bak` files from Azure Blob Storage (`RESTORE ... FROM URL`), or a near lift-and-shift migration with minimal code changes.
+
+Check the full [feature comparison](https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison) before you decide. If you need OS access or a feature that neither PaaS option has, use SQL Server on Azure Virtual Machines.
+
 ## References
 
 - [What is Azure SQL Database?](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview)
@@ -420,3 +629,23 @@ PRINT @info;
 - [Create and manage elastic jobs by using T-SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-tsql-create-manage)
 - [JSON data type](https://learn.microsoft.com/en-us/sql/t-sql/data-types/json-data-type)
 - [JSON_MODIFY (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/functions/json-modify-transact-sql)
+- [Compare vCore and DTU-based purchasing models of Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/purchasing-models)
+- [DTU-based purchasing model overview](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-dtu)
+- [vCore purchasing model overview](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-sql-database-vcore)
+- [Elastic pools help you manage and scale multiple databases](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-pool-overview)
+- [Hyperscale service tier](https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale)
+- [Features comparison: Azure SQL Database and Azure SQL Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison)
+- [az sql server (Azure CLI)](https://learn.microsoft.com/en-us/cli/azure/sql/server)
+- [az sql db (Azure CLI)](https://learn.microsoft.com/en-us/cli/azure/sql/db)
+- [Quickstart: Create a single database using Terraform](https://learn.microsoft.com/en-us/azure/azure-sql/database/single-database-create-terraform-quickstart)
+- [azurerm_mssql_server (Terraform Registry)](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mssql_server)
+- [azurerm_mssql_database (Terraform Registry)](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/mssql_database)
+- [Configure and manage Microsoft Entra authentication with Azure SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-aad-configure)
+- [Microsoft Entra-only authentication with Azure SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/authentication-azure-ad-only-authentication)
+- [Connect to Azure SQL with Microsoft Entra authentication and SqlClient](https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication)
+- [Azure SQL Database and Azure Synapse IP firewall rules](https://learn.microsoft.com/en-us/azure/azure-sql/database/firewall-configure)
+- [Azure Private Link for Azure SQL Database and Azure Synapse Analytics](https://learn.microsoft.com/en-us/azure/azure-sql/database/private-endpoint-overview)
+- [Azure SQL Database connectivity architecture](https://learn.microsoft.com/en-us/azure/azure-sql/database/connectivity-architecture)
+- [Availability through redundancy: Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/high-availability-sla-local-zone-redundancy)
+- [Active geo-replication](https://learn.microsoft.com/en-us/azure/azure-sql/database/active-geo-replication-overview)
+- [Failover groups overview and best practices (Azure SQL Database)](https://learn.microsoft.com/en-us/azure/azure-sql/database/failover-group-sql-db)
