@@ -31,7 +31,6 @@ last_update:
 
 ## 最新更新
 
-- **GCP 與 GA4**：新增 Google Cloud 概覽及 Google Analytics 4（資料模型、gtag/GTM 設定與 BigQuery 匯出）參考筆記。
 - **Redis**：新增 Redis 章節，涵蓋資料結構、快取模式、限流、分散式鎖及可靠運維。
 - **IaC**：新增基礎設施即程式碼（Terraform）章節，涵蓋實務筆記與配合 AI 編程代理使用的 Terraform Agent Skills。
 - **AI Agents**：新增日常使用 Gemini、Codex 及 Google Antigravity 的工作流程筆記。

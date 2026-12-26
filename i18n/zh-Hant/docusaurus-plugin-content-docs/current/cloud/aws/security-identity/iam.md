@@ -28,7 +28,7 @@ last_update:
 
 AWS Identity and Access Management（IAM）為每一次 AWS API 呼叫回答兩個問題：
 **誰在呼叫**（身分驗證）以及**是否允許這個操作**（授權）。每個請求都會依據四件事評估：
-*誰*（主體）、*做什麼*（動作）、*哪個資源*，以及*在什麼條件下*（來源網路、MFA、標籤、區域等）。
+*誰*（主體）、*做什麼*（動作）、*哪個資源*，以及*在什麼條件下*（來源網絡、MFA、標籤、區域等）。
 
 以下幾個特性決定了你使用 IAM 的方式：
 
@@ -100,6 +100,17 @@ aws iam enable-organizations-root-credentials-management
 aws iam enable-organizations-root-sessions
 ```
 
+#### 主控台步驟 {#console-enable-centralized-root-access}
+
+請登入管理帳戶。IAM 是全域服務，因此不需要使用區域選擇器。
+
+1. 前往 https://console.aws.amazon.com/iam/ 開啟 IAM 主控台。
+2. 在導覽窗格中選擇 **Root access management**（根存取管理），然後選擇 **Enable**。
+   若頁面顯示 **Root access management is disabled**，請先在 AWS Organizations 中為 IAM 啟用受信任存取。這一步相當於 `enable-aws-service-access`。
+3. 在 Capabilities to enable 區段中，勾選 **Root credentials management** 與 **Privileged root actions in member accounts**。兩者分別對應上方的兩個 `aws iam` 指令。
+4. （選用）輸入 **Delegated administrator**（委派管理員）的帳戶 ID。AWS 建議使用專門負責安全或管理的帳戶。
+5. 選擇 **Enable**。再次開啟 **Root access management**，確認兩項功能皆已啟用。
+
 ## 3. 政策的結構
 
 IAM 政策是由一個或多個陳述式（statement）組成的 JSON 文件
@@ -158,7 +169,7 @@ IAM 政策是由一個或多個陳述式（statement）組成的 JSON 文件
 
 - **`aws:PrincipalOrgID`**：比對呼叫者的 AWS Organizations ID，例如 `o-exampleorgid`。在以資源為基礎的政策中，這比逐一列出帳戶 ID 好維護得多，而且會自動涵蓋新帳戶。
 - **`aws:SourceVpce`**：要求請求必須經由特定的 VPC 端點。適合「這個儲存貯體只能從我們的 VPC 存取」的情境。
-- **`aws:SourceIp`**：只適用於公有 IP 範圍，而且請求經由 VPC 端點時**不會出現**。在服務對服務的呼叫中，網路相關內容會被遮蔽，因此針對此鍵的 `Deny` 可能會擋住代表你執行操作的 AWS 服務，除非你用 `aws:PrincipalIsAWSService` 將它們排除。請謹慎使用，私有流量請優先使用 `aws:SourceVpce` 或 `aws:VpcSourceIp`。
+- **`aws:SourceIp`**：只適用於公有 IP 範圍，而且請求經由 VPC 端點時**不會出現**。在服務對服務的呼叫中，網絡相關內容會被遮蔽，因此針對此鍵的 `Deny` 可能會擋住代表你執行操作的 AWS 服務，除非你用 `aws:PrincipalIsAWSService` 將它們排除。請謹慎使用，私有流量請優先使用 `aws:SourceVpce` 或 `aws:VpcSourceIp`。
 - **`aws:RequestedRegion`**：限制可以呼叫的區域。請記得 IAM 與其他全域服務一律在 `us-east-1` 被呼叫，所以一刀切地「拒絕 ap-east-1 與 ap-southeast-1 以外的所有操作」會讓 IAM 失效，除非你用 `NotAction` 豁免全域服務。
 - **`aws:MultiFactorAuthPresent`**：使用長期存取金鑰簽署的請求**不會帶有**這個鍵。AWS 建議使用 `BoolIfExists` 而非 `Bool`；例如
   `"Effect": "Deny"` 搭配 `"BoolIfExists": {"aws:MultiFactorAuthPresent": "false"}`，
@@ -306,6 +317,23 @@ aws sts assume-role `
 aws sts get-caller-identity --region ap-east-1
 ```
 
+#### 主控台步驟 {#console-create-cross-account-role}
+
+請登入帳戶 `123456789012`。IAM 是全域服務，因此不需要使用區域選擇器。**AWS account** 角色類型只提供 **Require external ID** 與 **Require MFA** 選項，因此請改用 **Custom trust policy**（自訂信任政策），才能保留 `aws:PrincipalOrgID` 條件。
+
+1. 前往 https://console.aws.amazon.com/iam/ 開啟 IAM 主控台。
+2. 在導覽窗格中選擇 **Roles**（角色），然後選擇 **Create role**。
+3. 選擇 **Custom trust policy** 角色類型。
+4. 在 **Custom trust policy** 區段中貼上上方的信任政策，並把 `TOOLING_ACCOUNT_ID` 換成實際的工具帳戶 ID。
+5. 處理政策驗證產生的安全性警告、錯誤或一般警告，然後選擇 **Next**。
+6. 選擇部署角色需要的權限政策，例如依照第 3 節最小權限範例建立的客戶受管政策。選擇 **Next**。
+7. 在 **Role name** 輸入 `my-app-deployer`。（選用）輸入 **Description**。
+8. 檢查 **Step 1: Select trusted entities** 區段，然後選擇 **Create role**。
+9. 登入工具帳戶，選擇 **Roles**，再選擇 `my-app-ci`。在 **Permissions** 分頁選擇 **Add permissions**，然後選擇 **Create inline policy**。選擇 **JSON** 選項，允許對 `arn:aws:iam::123456789012:role/my-app-deployer` 執行 `sts:AssumeRole`。選擇 **Next**，輸入政策名稱，再選擇 **Create policy**。
+10. 在 CI 工作中執行上方的 `aws sts assume-role` 與 `aws sts get-caller-identity` 指令。受信任的主體是 CI 角色，因此應在 CI 中測試。
+
+若要改從主控台測試，信任政策必須同時信任一個能登入主控台的主體。該主體在導覽列選擇自己的使用者名稱，再選擇 **Switch role**。在 **Switch Role** 頁面輸入 `123456789012` 與 `my-app-deployer`，然後選擇 **Switch Role**。根使用者無法切換角色。
+
 ### 混淆代理人（confused deputy）問題
 
 如果你讓第三方（或 AWS 服務）在你的帳戶中執行操作，請確保它不會被誘騙去替其他人執行操作
@@ -348,6 +376,16 @@ aws sts get-caller-identity --region ap-east-1
 aws iam set-security-token-service-preferences --global-endpoint-token-version v2Token
 ```
 
+#### 主控台步驟 {#console-sts-token-version}
+
+此設定套用於整個帳戶。IAM 是全域服務，因此不需要使用區域選擇器。你需要一個允許 `iam:SetSecurityTokenServicePreferences` 的政策。
+
+1. 前往 https://console.aws.amazon.com/iam/ 開啟 IAM 主控台。
+2. 在導覽窗格中選擇 **Account settings**（帳戶設定）。
+3. 在 **Security Token Service (STS)** 區段中找到 **Session Tokens from the STS endpoints**。**Global endpoint** 項目顯示「Valid only in AWS Regions enabled by default」。選擇 **Change**。
+4. 在 **Change region compatibility** 對話方塊中選擇 **All AWS Regions**，然後選擇 **Save changes**。
+5. 確認 **Global endpoint** 項目不再顯示「Valid only in AWS Regions enabled by default」。第 2 版權杖較長，請檢查任何會儲存工作階段權杖的系統。
+
 - **跨帳戶進入 ap-east-1：** 當你擔任角色後呼叫 ap-east-1，擁有該角色的帳戶也必須已啟用 ap-east-1。
 
 ## 7. 工作負載身分
@@ -371,6 +409,20 @@ aws ec2 modify-instance-metadata-options `
   --http-tokens required `
   --region ap-east-1
 ```
+
+### 主控台步驟 {#console-require-imdsv2}
+
+要求使用 IMDSv2 之前，請先確認該執行個體的 `MetadataNoToken` CloudWatch 指標顯示零次 IMDSv1 呼叫。
+
+1. 前往 https://console.aws.amazon.com/ec2/ 開啟 Amazon EC2 主控台。
+2. 在導覽列的區域選擇器中選擇 Asia Pacific (Hong Kong) `ap-east-1`。位於新加坡的執行個體則選擇 Asia Pacific (Singapore) `ap-southeast-1`。
+3. 在導覽窗格中選擇 **Instances**（執行個體），然後選取 `i-0123456789abcdef0`。
+4. 選擇 **Actions**、**Instance settings**、**Modify instance metadata options**。
+5. 在 **Instance metadata service** 選擇 **Enable**。在 **IMDSv2** 選擇 **Required**。
+6. 選擇 **Save**。
+7. 再次開啟 **Modify instance metadata options**，確認 **IMDSv2** 顯示 **Required**。
+
+若 AWS Organizations 的宣告式政策（declarative policy）已設定中繼資料選項，帳戶內無論使用主控台或 CLI 都無法修改。
 
 ### 使用 OIDC 的 GitHub Actions
 
@@ -568,6 +620,81 @@ resource "aws_iam_role_policy_attachment" "deploy" {
 
 若要將角色限定於 GitHub 環境而非分支，請使用像 `repo:example-org@123456/my-app@456789:environment:production`（不可變格式）或 `repo:example-org/my-app:environment:production`（舊版格式）這樣的 `sub` 值，並為該環境設定必要的審核者。
 
+### 主控台步驟 {#console-github-oidc-role}
+
+以下步驟以手動方式建立相同的提供者、政策與角色。IAM 是全域服務，因此不需要使用區域選擇器。若這些資源已由 Terraform 管理，請勿在主控台修改。Terraform 會把這些變更視為漂移（drift），並在下一次 `terraform apply` 時還原。
+
+建立 OIDC 提供者：
+
+1. 前往 https://console.aws.amazon.com/iam/ 開啟 IAM 主控台。
+2. 在導覽窗格中選擇 **Identity providers**（身分提供者），然後選擇 **Add provider**。
+3. 在 **Configure provider** 選擇 **OpenID Connect**。
+4. 在 **Provider URL** 輸入 `https://token.actions.githubusercontent.com`。在 **Audience** 輸入 `sts.amazonaws.com`。
+5. 選擇 **Add provider**。每個帳戶中同一個提供者 URL 只能存在一次，若 IAM 回報已存在，請沿用既有的 GitHub 提供者。
+
+建立權限邊界與權限政策：
+
+6. 在導覽窗格中選擇 **Policies**（政策），然後選擇 **Create policy**。
+7. 在 **Policy editor** 區段選擇 **JSON** 選項，貼上下方的邊界政策。處理所有驗證結果，然後選擇 **Next**。
+8. 在 **Review and create** 頁面的 **Policy Name** 輸入 `my-app-deploy-boundary`。選擇 **Create policy**。
+9. 以第 3 節的最小權限範例與名稱 `my-app-github-deploy` 重複步驟 6 至 8。該 JSON 授予的陳述式與 `data.aws_iam_policy_document.deploy` 相同。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowAppBucketOnly",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetObject", "s3:PutObject"],
+      "Resource": [
+        "arn:aws:s3:::my-bucket-example",
+        "arn:aws:s3:::my-bucket-example/*"
+      ]
+    },
+    {
+      "Sid": "DenyIamChanges",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+建立角色：
+
+10. 在導覽窗格中選擇 **Roles**，然後選擇 **Create role**。
+11. 選擇 **Custom trust policy** 角色類型，並在 **Custom trust policy** 區段貼上下方的信任政策。`sub` 值必須符合你的儲存庫實際發出的格式。
+12. 處理所有驗證結果，然後選擇 **Next**。
+13. 勾選 `my-app-github-deploy`。開啟 **Permissions boundary** 區段，選擇 **Use a permissions boundary to control the maximum role permissions**，再選取 `my-app-deploy-boundary`。選擇 **Next**。
+14. 在 **Role name** 輸入 `my-app-github-deploy`。選擇 **Create role**。
+15. 執行第 7 節的工作流程。信任政策相符時，`aws sts get-caller-identity` 步驟會印出 `assumed-role/my-app-github-deploy` 的 ARN。
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "GitHubOidcMainBranch",
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:example-org@123456/my-app@456789:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+```
+
+**Web identity** 受信任實體類型是另一種做法。它要求填寫 **Identity provider**、**Audience**、**GitHub organization**、**GitHub repository** 與 **GitHub branch**，後兩者留空時預設為萬用字元。請務必填寫，並對照儲存庫實際發出的格式檢查產生的 `sub` 條件。主控台會保留預設的 1 小時最長工作階段時間，與 `max_session_duration = 3600` 相同。
+
 ## 10. CLI 檢查（PowerShell）
 
 以下是我除錯 IAM 時最常執行的 AWS CLI v2 指令。在 Windows PowerShell 中，內嵌 JSON 的引號處理是一場惡夢，所以請把政策放在檔案中，並以 `file://` 傳入。換行接續請使用反引號（backtick）。
@@ -595,6 +722,30 @@ aws iam simulate-principal-policy `
 （[simulate-principal-policy](https://awscli.amazonaws.com/v2/documentation/api/latest/reference/iam/simulate-principal-policy.html)）。
 `validate-policy` 接受 `IDENTITY_POLICY`、`RESOURCE_POLICY`、`SERVICE_CONTROL_POLICY` 與 `RESOURCE_CONTROL_POLICY`
 （[validate-policy](https://awscli.amazonaws.com/v2/documentation/api/latest/reference/accessanalyzer/validate-policy.html)）。
+
+### 主控台步驟 {#console-validate-and-simulate-policy}
+
+IAM 是全域服務，因此不需要使用區域選擇器。
+
+確認目前身分：
+
+1. 選擇右上角導覽列上的使用者名稱。它通常顯示為 `username@account_ID_number_or_alias`，可看出目前的身分與帳戶。
+
+驗證政策：
+
+2. 前往 https://console.aws.amazon.com/iam/ 開啟 IAM 主控台。選擇 **Policies**，然後選擇 **Create policy**。若是既有的客戶受管政策，請選擇其名稱，再選擇 **Edit**。
+3. 在政策編輯器中選擇 **JSON** 分頁，貼上 `policy.json` 的內容。
+4. 在政策下方的政策驗證窗格中，檢視 **Security**、**Errors**、**Warnings** 與 **Suggestions** 分頁。每個分頁名稱都會顯示結果數量。選擇結果旁的 **Learn more**，即可查看成因與修正方式。
+5. 若只需要檢查，請不要選擇 **Create policy** 直接離開。主控台會為受管政策以及使用者或角色的內嵌政策顯示這些結果，但不包括群組的內嵌政策。
+
+模擬主體：
+
+6. 在導覽窗格中選擇 **Policy simulator**（政策模擬器）。位於 https://policysim.aws.amazon.com/ 的獨立模擬器已不再維護。
+7. 在 Principal mode 中選取角色 `my-app-github-deploy`。側邊面板會列出其附加的政策與權限邊界。
+8. 加入動作 `s3:PutObject` 與 `s3:DeleteObject`，並輸入資源 ARN `arn:aws:s3:::my-bucket-example/deploy/app.zip`。
+9. 執行模擬（not verified against the current console）。每一列結果會顯示允許、隱含拒絕或明確拒絕，並附上簡短說明。預期 `s3:PutObject` 為允許，`s3:DeleteObject` 為隱含拒絕。
+
+在側邊面板中排除權限邊界並再次執行，即可判斷拒絕是否由邊界造成。若要在附加前測試草稿政策，請使用 Custom mode。自訂政策不會被儲存。
 
 ## 11. 常見陷阱
 
@@ -634,6 +785,16 @@ aws iam simulate-principal-policy `
 - [Enable MFA for the root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html)
 - [AWS Multi-factor authentication in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html)
 - [Enable centralized root access for member accounts](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html)
+- [Create a role using custom trust policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-custom.html)
+- [Create a role to give permissions to an IAM user](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user.html)
+- [Switch from a user to an IAM role (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-console.html)
+- [Adding and removing IAM identity permissions](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage-attach-detach.html)
+- [Create IAM policies (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_create-console.html)
+- [Create an OpenID Connect (OIDC) identity provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+- [Create a role for OpenID Connect federation (console)](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html)
+- [Validate policies with IAM Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html)
+- [IAM policy testing with the IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)
+- [How to simulate policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/policies_policy-simulator-how-to.html)
 - [AssumeRoot API reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoot.html)
 - [IAM JSON policy elements reference](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements.html)
 - [IAM JSON policy elements: Version](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html)
@@ -658,6 +819,7 @@ aws iam simulate-principal-policy `
 - [AWS STS Regionalized endpoints (SDKs and Tools Reference)](https://docs.aws.amazon.com/sdkref/latest/guide/feature-sts-regionalized-endpoints.html)
 - [IAM Identity Center Region availability](https://docs.aws.amazon.com/singlesignon/latest/userguide/regions.html)
 - [Configure the Instance Metadata Service options](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html)
+- [Modify instance metadata options for existing instances](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-IMDS-existing-instances.html)
 - [Lambda execution role](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)
 - [Amazon ECS task IAM role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)
 - [Amazon ECS task execution IAM role](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html)

@@ -86,7 +86,7 @@ npx skills add antonbabenko/terraform-skill
 HashiCorp 也在 [`hashicorp/agent-skills`](https://github.com/hashicorp/agent-skills) 發布官方的 Terraform 與 Packer Skills
 （風格指南、模組產生、測試、Stacks 等），可用 `npx skills add hashicorp/agent-skills` 安裝。
 
-安裝 Skill 前請先閱讀它。它是一組你的 Agent 會遵循的指示，所以請像對待來自網路的程式碼一樣看待它。
+安裝 Skill 前請先閱讀它。它是一組你的 Agent 會遵循的指示，所以請像對待來自網絡的程式碼一樣看待它。
 
 ## 參考資料
 
