@@ -152,6 +152,36 @@ resource "aws_lambda_permission" "apigw" {
 }
 ```
 
+### Console steps {#console-create-function-and-api}
+
+The console path below builds the same function, API, route, and stage by hand. It suits a one-off test. Do not mix it with Terraform for the same stack. Terraform does not import console-created resources, so `terraform apply` then fails on the existing `notify-sender` function.
+
+**Create the function**
+
+1. Zip the binary so that `bootstrap` sits at the root of the archive, for example by running `zip function.zip bootstrap` in the `build` directory.
+2. Open the Lambda console at https://console.aws.amazon.com/lambda/ and choose **Asia Pacific (Hong Kong)** (`ap-east-1`) in the Region selector.
+3. Choose **Create function**, then **Author from scratch**.
+4. For **Function name**, enter `notify-sender`. For **Runtime**, choose **Amazon Linux 2023**. For **Architecture**, choose **arm64**.
+5. Expand **Change default execution role** and keep **Create a new role with basic Lambda permissions**. Choose **Create function**.
+6. On the **Code** tab, under **Code source**, choose **Upload from**, then **.zip file**. Choose **Upload**, select `function.zip`, and choose **Save**.
+7. Under **Runtime settings**, choose **Edit**. Set **Handler** to `bootstrap` and choose **Save**.
+8. Choose the **Configuration** tab, then **General configuration**, then **Edit**. Set **Memory** to `128` MB and **Timeout** to `10` seconds. Choose **Save**.
+
+The console names the execution role itself instead of `notify-sender-lambda`. Like the policy attachment above, the role can only write CloudWatch Logs.
+
+**Create the HTTP API**
+
+1. Open the API Gateway console at https://console.aws.amazon.com/apigateway in the same Region.
+2. Choose **Create API**. Under **HTTP API**, choose **Build**.
+3. Choose **Add integration**, then **Lambda**. For **Lambda function**, choose `notify-sender`.
+4. For **API name**, enter `notify-api`. Choose **Next**.
+5. On **Configure routes**, set **Method** to `POST`, **Resource path** to `/send`, and **Integration target** to `notify-sender`. Choose **Next**.
+6. Keep the `$default` stage, which deploys automatically. Choose **Next**, then **Create**.
+7. Secure the route. In the navigation pane, choose **Authorization**. On **Attach authorizers to routes**, choose `POST /send` and attach IAM authorization (the option label is not verified against the current console).
+8. Copy the invoke URL from the API details page. An unsigned `POST /send` request should now return `403`. A SigV4-signed request with a valid JSON body, from a caller allowed `execute-api:Invoke`, should return `202`.
+
+The console sets payload format version 2.0 on new Lambda integrations by default, which matches `payload_format_version` in the Terraform. The console also adds the Lambda permission that Terraform declares with `aws_lambda_permission` (not verified against the current console).
+
 ## Lessons learned
 
 - **Secure the route.** HTTP APIs are public by default. Add IAM auth, a JWT authorizer, or a
@@ -173,4 +203,10 @@ resource "aws_lambda_permission" "apigw" {
 - [Lambda instruction set architectures (arm64 and x86_64)](https://docs.aws.amazon.com/lambda/latest/dg/foundation-arch.html)
 - [Create AWS Lambda proxy integrations for HTTP APIs (payload format 2.0)](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
 - [Throttle requests to your HTTP APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html)
+- [Create your first Lambda function](https://docs.aws.amazon.com/lambda/latest/dg/getting-started.html)
+- [Deploy Go Lambda functions with .zip file archives](https://docs.aws.amazon.com/lambda/latest/dg/golang-package.html)
+- [Configure Lambda function memory](https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html)
+- [Configure Lambda function timeout](https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html)
+- [Get started with API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/getting-started.html)
+- [Control access to HTTP APIs with IAM authorization in API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-access-control-iam.html)
 - [Terraform AWS provider: aws_apigatewayv2_api](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/apigatewayv2_api)

@@ -73,6 +73,15 @@ filter @type = "REPORT"
   by bin(1h)
 ```
 
+### 主控台步驟 {#console-run-logs-insights}
+
+1. 在 https://console.aws.amazon.com/cloudwatch/ 開啟 CloudWatch 主控台，並在區域選擇器中選擇 **Asia Pacific (Hong Kong)**（`ap-east-1`）。
+2. 在導覽窗格中選擇 **Logs**（日誌），再選擇 **Logs Insights**。
+3. 在日誌群組選擇器中選擇 `/aws/lambda/my-api`。
+4. 在查詢編輯器上方選擇時間範圍。請至少選擇 1 天，以涵蓋離峰時段。
+5. 保持查詢語言為 **Logs Insights QL**，把上面的查詢貼到編輯器，然後選擇 **Run query**（執行查詢）。
+6. 檢查結果表格。每一列代表一小時；在流量較高的函式上，`coldStarts` 應遠低於 `invocations`。
+
 注意事項：
 
 - 佈建並行的環境會預先初始化，因此其調用不會帶有 `Init Duration`。若使用 JSON 日誌格式且日誌層級至少為 `INFO`，Lambda 會在 `platform.initReport` 事件中記錄初始化時間。
@@ -187,6 +196,18 @@ resource "aws_lambda_provisioned_concurrency_config" "live" {
 }
 ```
 
+#### 主控台步驟 {#console-provisioned-concurrency}
+
+1. 在 https://console.aws.amazon.com/lambda/ 開啟 Lambda 主控台，並在區域選擇器中選擇 **Asia Pacific (Hong Kong)**（`ap-east-1`）。
+2. 選擇 **Functions**（函式），再選擇 `my-api`。
+3. 發佈版本。選擇 **Actions**（動作），再選擇 **Publish new version**。可選擇填寫 **Description**（描述），然後選擇 **Publish**。新的版本號碼會出現在 **Versions** 分頁。
+4. 建立別名。在 **Aliases** 分頁選擇 **Create alias**。**Name** 輸入 `live`，**Version** 選擇剛發佈的版本，然後選擇 **Save**。
+5. 加入佈建並行。選擇 **Configuration** 分頁，再選擇 **Concurrency**。在 **Provisioned concurrency configurations** 下選擇 **Add configuration**。
+6. **Qualifier type** 選擇 **Alias**，再選擇 `live`。**Provisioned concurrency** 輸入 `1`，然後選擇 **Save**。
+7. 等待新設定的狀態顯示為 **Ready**（未與目前主控台核對）。配置需要一些時間，不會即時完成。
+
+只在 Terraform 未管理的函式上使用主控台。Terraform 不會察覺主控台所做的變更，下一次 `terraform apply` 可能把 `live` 改為指向它自己的版本，或因別名已存在而失敗。
+
 ### 陷阱：所有觸發來源都要指向別名
 
 ```hcl
@@ -208,6 +229,17 @@ resource "aws_lambda_permission" "apigw" {
 ```
 
 EventBridge 目標、Scheduler 目標及其他任何觸發來源也一樣：使用別名的 ARN，並在 `aws_lambda_permission` 中把別名設為 `qualifier`。
+
+#### 主控台步驟 {#console-point-trigger-at-alias}
+
+1. 在 https://console.aws.amazon.com/apigateway 開啟 API Gateway 主控台，並在區域選擇器中選擇 **Asia Pacific (Hong Kong)**（`ap-east-1`）。
+2. 選擇該 HTTP API，再於導覽窗格中選擇 **Integrations**（整合）。
+3. 選擇 **Manage integrations**，選取 Lambda 整合，然後選擇 **Edit**（未與目前主控台核對）。
+4. 在 **Lambda function** 欄位輸入別名 ARN `arn:aws:lambda:ap-east-1:123456789012:function:my-api:live`（未與目前主控台核對），然後選擇 **Save**。
+5. 如果 Stage 沒有自動部署，請部署 API，讓變更生效。
+6. 檢查權限。在 Lambda 主控台開啟 `my-api`，於 **Aliases** 分頁選擇 `live` 別名，再選擇 **Configuration** 與 **Permissions**。在 **Resource-based policy statements** 下，確認有一條允許 `apigateway.amazonaws.com` 的陳述式（以別名為單位的檢視畫面未與目前主控台核對）。若沒有，請以 `aws lambda add-permission --qualifier live` 或上面的 `aws_lambda_permission` 資源加入。
+
+Scheduler 目標同樣要在選擇目標的步驟中選擇別名，做法見[預熱排程的主控台步驟](#console-create-keep-warm-schedule)。
 
 ### 依上班時間排程擴展
 
@@ -250,6 +282,8 @@ resource "aws_appautoscaling_scheduled_action" "office_hours_off" {
   }
 }
 ```
+
+主控台沒有為 Lambda 的 Application Auto Scaling 排程動作提供設定頁面，因此請以 Terraform、AWS CLI 或 SDK 管理（未與目前主控台核對）。
 
 對於突發型流量，另一個選擇是以 `LambdaProvisionedConcurrencyUtilization` 進行目標追蹤（Target Tracking）擴展。
 
@@ -326,6 +360,20 @@ resource "aws_scheduler_schedule" "keep_warm" {
   }
 }
 ```
+
+#### 主控台步驟 {#console-create-keep-warm-schedule}
+
+1. 在 https://console.aws.amazon.com/events/ 開啟 Amazon EventBridge 主控台，並在區域選擇器中選擇 **Asia Pacific (Hong Kong)**（`ap-east-1`）。
+2. 在導覽窗格的 **Scheduler** 下選擇 **Schedules**，再選擇 **Create schedule**。
+3. **Schedule name** 輸入 `my-api-keep-warm`。
+4. 在 **Schedule pattern** 下選擇 **Recurring schedule**，再選擇 **Rate-based schedule**。輸入 `5` 並選擇 **minutes**。時區設為 `Asia/Hong_Kong`。
+5. 把 **Flexible time window** 設為 **Off**，然後選擇 **Next**。
+6. 目標選擇 **AWS Lambda Invoke**。Lambda 函式選擇 `my-api`，並選取 `live` 別名（未與目前主控台核對）。Payload 輸入 `{"warmup": true}`，然後選擇 **Next**。
+7. 在設定頁面的 **Retry policy** 下，把 **Maximum age of event** 設為 1 分鐘，並關閉 **Retry**。
+8. 在 **Permissions** 下選擇 **Create new role for this schedule**。選擇 **Next**，檢查設定後選擇 **Create schedule**。
+9. 確認排程狀態為 **Enabled**。10 分鐘後，`my-api` 的 `Invocations` 指標應出現新的資料點。
+
+主控台會自行為新角色命名，而且這個排程不在 Terraform 狀態中。每個環境只採用一種做法，否則 `terraform apply` 會因 `my-api-keep-warm` 已存在而失敗。
 
 如果你已經在使用 EventBridge 規則，舊版做法需要三個資源。請注意權限上的 `qualifier`：
 
@@ -441,6 +489,14 @@ AWS CLI v2 需要加上 `--cli-binary-format raw-in-base64-out` 才能傳送原�
 - Scheduler 請看 `AWS/Scheduler` 的指標，例如 `InvocationAttemptCount` 與 `TargetErrorCount`。舊版規則請看 `AWS/Events` 的 `Invocations` 與 `FailedInvocations`，失敗次數應維持為零。
 - 第 2 節的 Logs Insights 查詢，應顯示離峰時段的冷啟動次數下降。
 
+#### 主控台步驟 {#console-invoke-alias}
+
+1. 在 https://console.aws.amazon.com/lambda/ 開啟 Lambda 主控台，選擇 **Asia Pacific (Hong Kong)**（`ap-east-1`），再選擇 `my-api`。
+2. 在 **Aliases** 分頁選擇 `live`，讓測試針對別名而不是 `$LATEST` 執行（未與目前主控台核對）。
+3. 選擇 **Test** 分頁，再選擇 **Create new event**。**Event name** 輸入 `warmup`，**Event JSON** 輸入 `{"warmup": true}`，然後選擇 **Save**。
+4. 選擇 **Test**。確認執行成功，且回應包含 `"body": "warm"`。
+5. 開啟 **Monitor** 分頁，確認 `Invocations` 出現這次調用。
+
 ## 7. 關於 VPC 函式
 
 過去連接 VPC 的函式在每次冷啟動時都要建立網絡介面。自 2019 年起，Lambda 改用共用的 Hyperplane ENI，於建立函式或變更 VPC 設定時建立，因此位於 VPC 內不再為每次冷啟動增加 ENI 延遲。香港與新加坡區域已於 2019 年 11 月完成此項變更。
@@ -504,6 +560,12 @@ VPC 仍有一個特有行為：如果函式 14 天沒有被調用，Lambda 會�
 - [AWS Lambda SnapStart now supports container images (What's New)](https://aws.amazon.com/about-aws/whats-new/2026/07/aws-lambda-snapstart-container/)
 - [Configuring provisioned concurrency for a function](https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html)
 - [Create an alias for a Lambda function](https://docs.aws.amazon.com/lambda/latest/dg/configuration-aliases.html)
+- [Manage Lambda function versions](https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html)
+- [Testing Lambda functions in the console](https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html)
+- [Viewing resource-based IAM policies in Lambda](https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html)
+- [Create AWS Lambda proxy integrations for HTTP APIs in API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html)
+- [Tutorial: Run and modify a sample query (CloudWatch Logs Insights)](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData_RunSampleQuery.html)
+- [Getting started with EventBridge Scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/getting-started.html)
 - [Types of metrics for Lambda functions](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-metrics-types.html)
 - [AWS Lambda and Application Auto Scaling](https://docs.aws.amazon.com/autoscaling/application/userguide/services-that-can-integrate-lambda.html)
 - [Giving Lambda functions access to resources in an Amazon VPC](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html)
