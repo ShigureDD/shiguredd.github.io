@@ -77,6 +77,10 @@ spec:
 - If you use the AWS Load Balancer Controller with IP targets, also tune the target group's
   **deregistration delay** (the default of 300 s is usually far too long for a web app).
 
+The EKS console only displays Kubernetes resources, so apply these settings with `kubectl` or your
+GitOps tool. For a target group that the AWS Load Balancer Controller created, set the deregistration
+delay with the `alb.ingress.kubernetes.io/target-group-attributes` annotation instead of the EC2 console.
+
 ## ECS
 
 ```json
@@ -96,6 +100,41 @@ spec:
 - Set the ALB **deregistration delay** to just above your longest normal request.
 - Besides rolling updates, the ECS deployment controller now also has built-in blue/green, linear
   and canary strategies with ALB traffic shifting and alarm-based rollback, if you need them.
+
+### Console steps {#console-ecs-rolling-deploy}
+
+Set the stop timeout in a new task definition revision first, then point the service at that revision.
+
+1. Open the Amazon ECS console at https://console.aws.amazon.com/ecs/v2. In the Region selector on
+   the navigation bar, choose **Asia Pacific (Hong Kong)** (`ap-east-1`).
+2. In the navigation pane, choose **Task definitions**. Choose your task definition, select the
+   current revision, and then choose **Create new revision**, **Create new revision**.
+3. Select the `web` container. Expand **Container timeouts** and enter a **Stop timeout** that covers
+   your drain time, for example `60` seconds. Fargate allows up to 120.
+4. Verify the information, and then choose **Update** to create the revision.
+5. In the navigation pane, choose **Clusters** and choose your cluster. In the **Services** section,
+   select the check box next to the service, and then choose **Update**.
+6. For **Task definition**, choose the task definition family and the new revision.
+7. Expand **Deployment options**. For **Deployment strategy**, choose **Rolling update**. Enter `100`
+   for **Min running tasks %** and `200` for **Max running tasks %**.
+8. Expand **Deployment failure detection**. Select **Use the Amazon ECS deployment circuit breaker**
+   and **Rollback on failures**.
+9. Choose **Update**.
+10. Watch the service until the new tasks run the new revision and the old tasks have stopped. A load
+    test running during the deploy should show 0 errors.
+
+To set the deregistration delay on the target group that the service uses, follow these steps.
+
+1. Open the Amazon EC2 console at https://console.aws.amazon.com/ec2/ in the same Region.
+2. In the navigation pane, under **Load Balancing**, choose **Target Groups**.
+3. Choose the name of the target group to open its details page.
+4. On the **Attributes** tab, choose **Edit**.
+5. In the **Target deregistration management** pane, enter a new value for **Deregistration delay**.
+   Use a value just above your longest normal request, for example `30` seconds.
+6. Choose **Save changes**. Check that the **Attributes** tab shows the new value.
+
+If Terraform or CloudFormation manages the service or the target group, make these changes in code
+instead. A console edit becomes drift, and the next `terraform apply` sets the value back to the code.
 
 ## Application side (NestJS example)
 
@@ -134,3 +173,8 @@ export class DatabaseService implements OnApplicationShutdown {
 - [Amazon ECS deployment circuit breaker](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
 - [Amazon ECS blue/green deployments](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-blue-green.html)
 - [Edit target group attributes for an Application Load Balancer (deregistration delay)](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)
+- [Updating an Amazon ECS service](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/update-service-console-v2.html)
+- [Updating an Amazon ECS task definition using the console](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/update-task-definition-console-v2.html)
+- [Creating an Amazon ECS task definition using the console (Container timeouts)](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-task-definition.html)
+- [View Kubernetes resources in the AWS Management Console](https://docs.aws.amazon.com/eks/latest/userguide/view-kubernetes-resources.html)
+- [AWS Load Balancer Controller ingress annotations (target-group-attributes)](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/ingress/annotations/)
