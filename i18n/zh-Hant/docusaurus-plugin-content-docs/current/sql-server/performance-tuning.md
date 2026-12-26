@@ -152,6 +152,9 @@ FROM sys.dm_db_wait_stats
 ORDER BY wait_time_ms DESC;
 ```
 
+`LOG_RATE_GOVERNOR` 等 Azure 特有的等待類型、資源限制及擴展，請參閱
+[Azure SQL 效能調校](/docs/cloud/azure/azure-sql-performance-tuning)。
+
 ## 找出高成本查詢 {#find-expensive-queries}
 
 計劃快取 DMV 會列出每個已快取的陳述式及其累計計數器。`total_worker_time` 及 `total_elapsed_time` 以微秒為

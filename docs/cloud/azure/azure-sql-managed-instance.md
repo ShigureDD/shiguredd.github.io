@@ -463,6 +463,7 @@ By default Azure blocks the most impactful updates from 8 AM to 5 PM local time 
 - Query Store and DMVs work as on SQL Server.
 - Extended Events are supported on MI, with some differences from SQL Server. See [SQL Server Profiler, Extended Events and Query Store](/docs/sql-server/sql-profiler).
 - Database watcher (preview) gives in-depth current and historical monitoring across your Azure SQL estate.
+- For resource limits, Azure-specific waits and automatic tuning, see [Azure SQL Performance Tuning](/docs/cloud/azure/azure-sql-performance-tuning).
 
 ## SQL Agent jobs
 

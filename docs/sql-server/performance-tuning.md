@@ -159,6 +159,9 @@ FROM sys.dm_db_wait_stats
 ORDER BY wait_time_ms DESC;
 ```
 
+For Azure-only waits such as `LOG_RATE_GOVERNOR`, resource limits and scaling, see
+[Azure SQL Performance Tuning](/docs/cloud/azure/azure-sql-performance-tuning).
+
 ## Find expensive queries
 
 The plan cache DMVs show every cached statement with cumulative counters. `total_worker_time` and

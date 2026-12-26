@@ -463,6 +463,7 @@ Azure 預設會在區域當地時間上午 8 時至下午 5 時避開影響最�
 - Query Store 及 DMVs 的用法與 SQL Server 相同。
 - MI 支援 Extended Events，但與 SQL Server 有些差異。請參閱 [SQL Server Profiler, Extended Events and Query Store](/docs/sql-server/sql-profiler)。
 - Database watcher（預覽）為整個 Azure SQL 環境提供深入的即時及歷史監控。
+- 資源限制、Azure 特有的等待類型及自動調整，請參閱 [Azure SQL 效能調校](/docs/cloud/azure/azure-sql-performance-tuning)。
 
 ## SQL Agent jobs
 
