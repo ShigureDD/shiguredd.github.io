@@ -3,6 +3,6 @@
   "position": 3,
   "link": {
     "type": "generated-index",
-    "description": "AWS Lambda and API Gateway, provisioned with Terraform."
+    "description": "AWS Lambda, API Gateway and EventBridge, provisioned with Terraform."
   }
 }
