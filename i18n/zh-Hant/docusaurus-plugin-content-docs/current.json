@@ -239,6 +239,14 @@
     "message": "以 CloudWatch、CloudTrail、AWS Config 與 Audit Manager 實現可觀測性、稽核軌跡與合規證據。",
     "description": "The generated-index page description for category 'Monitoring & Governance' in sidebar 'docs'"
   },
+  "sidebar.docs.category.AI & Machine Learning": {
+    "message": "人工智能與機器學習",
+    "description": "The label for category 'AI & Machine Learning' in sidebar 'docs'"
+  },
+  "sidebar.docs.category.AI & Machine Learning.link.generated-index.description": {
+    "message": "Amazon Bedrock：基礎模型、Converse API、知識庫、Guardrails 與代理。",
+    "description": "The generated-index page description for category 'AI & Machine Learning' in sidebar 'docs'"
+  },
   "sidebar.docs.category.GCP": {
     "message": "GCP",
     "description": "The label for category 'GCP' in sidebar 'docs'"
