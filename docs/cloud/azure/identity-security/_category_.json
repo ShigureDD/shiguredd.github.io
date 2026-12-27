@@ -3,6 +3,6 @@
   "position": 11,
   "link": {
     "type": "generated-index",
-    "description": "App Service authentication, app registrations, app roles, redirect URIs, Microsoft Graph and Zero Trust on Azure."
+    "description": "App Service authentication, app registrations, app roles, redirect URIs, Microsoft Graph, Zero Trust and Intune on Azure."
   }
 }
