@@ -48,6 +48,7 @@ flowchart LR
 | [網絡與邊緣運算](./networking-edge/cloudfront-waf-s3.md) | CloudFront + WAF + S3 搭配 Origin Access Control 與快取原則 |
 | [DevOps 與測試](./devops/terraform-github-actions-ec2.md) | Terraform + GitHub Actions（OIDC），以及 [ECS 上的 k6 負載測試](./devops/k6-load-testing-on-ecs.md) |
 | [無伺服器 PDF 問答系統](./serverless-pdf-qa-architecture.md) | 基於 Bedrock 的文件問答系統參考架構 |
+| [Amazon Bedrock](./ai-ml/bedrock.md) | 基礎模型、Converse API、Knowledge Bases、Guardrails、Agents、IAM 與成本 |
 
 ## 反覆驗證的核心原則
 

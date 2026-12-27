@@ -50,6 +50,7 @@ flowchart LR
 | [Networking & Edge](./networking-edge/cloudfront-waf-s3.md) | CloudFront + WAF + S3 with Origin Access Control and cache policies |
 | [DevOps & Testing](./devops/terraform-github-actions-ec2.md) | Terraform + GitHub Actions with OIDC, and [k6 load testing on ECS](./devops/k6-load-testing-on-ecs.md) |
 | [Serverless PDF Q&A](./serverless-pdf-qa-architecture.md) | A reference architecture for a Bedrock-powered document Q&A system |
+| [Amazon Bedrock](./ai-ml/bedrock.md) | Foundation models, the Converse API, Knowledge Bases, Guardrails, Agents, IAM and cost |
 
 ## Principles I keep coming back to
 
