@@ -168,7 +168,7 @@ GRANT CREATE TABLE TO [contoso-jobs-umi];
 GRANT ALTER, SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [contoso-jobs-umi];
 ```
 
-`UPDATE STATISTICS` 需要資料表的 ALTER 權限。`SELECT` 權限讓程序能看到它所讀取的統計資料中繼資料。請以擁有相同授權的使用者身分連線，先以 `@DryRun = 1` 執行程序一次。如果沒有輸出任何命令，即代表缺少某項權限。切勿為了讓作業成功而授予 `db_owner`。如果結構描述層級的授權仍不足夠，`db_ddladmin` 是範圍較窄的後備選擇。
+`UPDATE STATISTICS` 需要資料表的 ALTER 權限。`SELECT` 權限讓程序能看到它所讀取的統計資料中繼資料。請以擁有相同授權的使用者身分連線，先以 `@DryRun = 1` 執行程序一次。如果沒有輸出任何命令，可能是缺少某項權限，也可能是沒有統計資料達到門檻。請以管理員身分執行相同的試執行，以區分兩者。切勿為了讓作業成功而授予 `db_owner`。如果結構描述層級的授權仍不足夠，`db_ddladmin` 是範圍較窄的後備選擇。
 
 ### 以資料庫範圍認證代替識別 {#database-scoped-credentials-instead-of-an-identity}
 
@@ -191,7 +191,7 @@ CREATE DATABASE SCOPED CREDENTIAL MasterRefreshCredential
 
 ## 建立目標群組 {#create-a-target-group}
 
-在作業資料庫 `contoso-jobs-db` 中執行以下指令碼。伺服器名稱必須包含 `.database.windows.net`。
+在作業資料庫 `contoso-jobs-db` 中執行以下指令碼。伺服器名稱必須包含 `.database.windows.net`。維護頁面會建立相同的 `ContosoDatabases` 群組及 `ContosoStatisticsMaintenance` 作業。請只對同一個作業資料庫執行其中一份指令碼，或為物件改名。
 
 ```sql
 EXEC jobs.sp_add_target_group @target_group_name = N'ContosoDatabases';

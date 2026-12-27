@@ -168,7 +168,7 @@ GRANT CREATE TABLE TO [contoso-jobs-umi];
 GRANT ALTER, SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO [contoso-jobs-umi];
 ```
 
-`UPDATE STATISTICS` requires ALTER on the table. `SELECT` lets the procedure see the statistics metadata it reads. Run the procedure once with `@DryRun = 1` while connected as a user with the same grants. If it prints no commands, a permission is missing. Never grant `db_owner` just to make a job work. If the schema grants are not enough, `db_ddladmin` is a narrower fallback.
+`UPDATE STATISTICS` requires ALTER on the table. `SELECT` lets the procedure see the statistics metadata it reads. Run the procedure once with `@DryRun = 1` while connected as a user with the same grants. If it prints no commands, either a permission is missing or no statistics met the threshold. Run the same dry run as an admin to tell the two apart. Never grant `db_owner` just to make a job work. If the schema grants are not enough, `db_ddladmin` is a narrower fallback.
 
 ### Database Scoped Credentials Instead of an Identity
 
@@ -191,7 +191,7 @@ The identity and secret must match a login and user on each target. Pass `@crede
 
 ## Create a Target Group
 
-Run the following in the job database `contoso-jobs-db`. Server names must include `.database.windows.net`.
+Run the following in the job database `contoso-jobs-db`. Server names must include `.database.windows.net`. The maintenance page creates the same `ContosoDatabases` group and `ContosoStatisticsMaintenance` job. Run only one of the two scripts against a job database, or rename the objects.
 
 ```sql
 EXEC jobs.sp_add_target_group @target_group_name = N'ContosoDatabases';

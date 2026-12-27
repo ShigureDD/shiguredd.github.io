@@ -492,10 +492,12 @@ Points from the `CREATE STATISTICS` reference.
 
 - List the columns in priority order. Only the first column builds the histogram. All columns feed
   the density. One statistics object can have up to 64 columns.
-- With `WITH SAMPLE n PERCENT` the engine samples the table first and then keeps the rows that match
-  the filter. On a small subset that leaves very few rows, which is why I use `FULLSCAN` here.
 - Creating statistics needs `ALTER` permission on the table, table ownership, or membership in
   `db_ddladmin`.
+
+Unverified, and not on the Microsoft Learn pages cited here. With `WITH SAMPLE n PERCENT` the engine is
+widely reported to sample the table first and then keep the rows that match the filter. On a small
+subset that leaves very few rows, which is why I use `FULLSCAN` here.
 
 To see which statistics the optimizer actually loaded, open the actual execution plan XML and look
 for the `OptimizerStatsUsage` element. Each `StatisticsInfo` child names a statistics object and

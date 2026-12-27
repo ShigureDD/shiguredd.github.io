@@ -537,8 +537,7 @@ ORDER BY name;
 | 130 或以上 | 關閉 | 啟用 | 停用 |
 | 130 或以上 | 開啟 | 啟用 | 啟用 |
 
-目前版本的最新相容性層級已包含 4199 在上一個版本提供的所有修正。KB974006 建議在資料庫移至最新相容性層級後移除
-此旗標。Microsoft 會重用 4199 推出日後的修正，這些修正可能改變你未打算改變的計劃。
+目前版本的最新相容性層級已包含 4199 在上一個版本提供的所有修正。KB974006 建議在資料庫移至最新相容性層級後移除此旗標。Microsoft 會重用 4199 推出日後的修正，這些修正可能改變你未打算改變的計劃。
 
 可在多個範圍啟用這些修正：
 
@@ -570,30 +569,21 @@ OPTION (USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES'));
 ALTER DATABASE SCOPED CONFIGURATION SET QUERY_OPTIMIZER_HOTFIXES = ON;
 ```
 
-`DBCC TRACESTATUS` 只需要 public 角色，因此任何登入都可以檢查。`DBCC TRACEON` 需要 sysadmin。查詢提示頁面沒有
-說明 `QUERYTRACEON` 所需的權限。不少報告指出沒有 sysadmin 的登入會執行失敗，因此請把它視為管理員工具，並在應用
-程式碼中改用 `USE HINT`。KB974006 亦指出 `DBCC TRACEON` 及 `DBCC TRACEOFF` 不會重新編譯快取中已有的計劃。現有的預存
-程序計劃會繼續使用，直至重新編譯為止。
+`DBCC TRACESTATUS` 只需要 public 角色，因此任何登入都可以檢查。`DBCC TRACEON` 需要 sysadmin。查詢提示頁面沒有說明 `QUERYTRACEON` 所需的權限。不少報告指出沒有 sysadmin 的登入會執行失敗，因此請把它視為管理員工具，並在應用程式碼中改用 `USE HINT`。KB974006 亦指出 `DBCC TRACEON` 及 `DBCC TRACEOFF` 不會重新編譯快取中已有的計劃。現有的預存程序計劃會繼續使用，直至重新編譯為止。
 
-4199 下的每項修正都是刻意改變計劃選擇。大部分計劃會改善，部分會變差。每個累積更新都可能在同一旗標下加入新修正，
-因此開啟 4199 的伺服器在任何一次修補後都可能改變計劃，而不只是在開啟當日。請在開啟 Query Store 的情況下測試。先
-擷取基準，在測試環境中為單一資料庫或單一查詢啟用修正，重播工作負載並比較主要查詢。若某查詢效能退化，請從 Query
-Store 強制使用其先前的計劃，或再次關閉設定。
+4199 下的每項修正都是刻意改變計劃選擇。大部分計劃會改善，部分會變差。每個累積更新都可能在同一旗標下加入新修正，因此開啟 4199 的伺服器在任何一次修補後都可能改變計劃，而不只是在開啟當日。請在開啟 Query Store 的情況下測試。先擷取基準，在測試環境中為單一資料庫或單一查詢啟用修正，重播工作負載並比較主要查詢。若某查詢效能退化，請從 Query Store 強制使用其先前的計劃，或再次關閉設定。
 
 建議順序：
 
 1. 將資料庫移至目前版本支援的最新相容性層級，並以 Query Store 測試。單是這一步已會啟用所有先前的 4199 修正。
 2. 預設保持 4199 關閉，這也是 KB974006 的建議。
-3. 當查詢問題符合某項 RTM 之後推出的修正時，先在該查詢上測試 `USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES')`。若無法
-   修改程式碼，請使用 Query Store 提示。
+3. 當查詢問題符合某項 RTM 之後推出的修正時，先在該查詢上測試 `USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES')`。若無法修改程式碼，請使用 Query Store 提示。
 4. 若同一資料庫中有許多查詢受惠，再為該資料庫設定 `QUERY_OPTIMIZER_HOTFIXES = ON`。
 5. 只有在執行個體上所有資料庫都需要這些修正，而且已全部測試時，才使用全域追蹤旗標。
 
-Azure SQL Database 不支援追蹤旗標。Managed Instance 只支援少數全域追蹤旗標，4199 不在其中。Managed Instance 亦不
-支援工作階段追蹤旗標。兩者都應使用 `QUERY_OPTIMIZER_HOTFIXES` 或 `USE HINT`。
+Azure SQL Database 不支援追蹤旗標。Managed Instance 只支援少數全域追蹤旗標，4199 不在其中。Managed Instance 亦不支援工作階段追蹤旗標。兩者都應使用 `QUERY_OPTIMIZER_HOTFIXES` 或 `USE HINT`。
 
-經常被引用的 DBA Stack Exchange 全域啟用 4199 問題來自 2015 年。它針對 SQL Server 2008 至 2014，當時此旗標是唯一的
-開關。上述相容性層級模型已改變了這項建議。
+經常被引用的 DBA Stack Exchange 全域啟用 4199 問題來自 2015 年。它針對 SQL Server 2008 至 2014，當時此旗標是唯一的開關。上述相容性層級模型已改變了這項建議。
 
 ### Azure 容許修改的設定 {#what-azure-lets-you-change}
 

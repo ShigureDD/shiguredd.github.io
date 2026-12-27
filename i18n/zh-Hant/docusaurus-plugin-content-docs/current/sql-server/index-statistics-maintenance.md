@@ -438,9 +438,9 @@ WHERE Status = 1
 以下是 `CREATE STATISTICS` 參考頁面的要點。
 
 - 請按優先次序列出資料行。只有第一個資料行會建立長條圖，所有資料行都會用於密度。一個統計資料物件最多可有 64 個資料行。
-- 使用 `WITH SAMPLE n PERCENT` 時，引擎會先對資料表取樣，再保留符合篩選條件的資料列。在小型子集上，這樣只會剩下很少資料列，
-  所以我在這裡使用 `FULLSCAN`。
 - 建立統計資料需要資料表的 `ALTER` 權限、資料表擁有權，或 `db_ddladmin` 成員資格。
+
+未經驗證，本文引用的 Microsoft Learn 頁面並無此說明。據廣泛報告，使用 `WITH SAMPLE n PERCENT` 時，引擎會先對資料表取樣，再保留符合篩選條件的資料列。在小型子集上，這樣只會剩下很少資料列，所以我在這裡使用 `FULLSCAN`。
 
 要查看最佳化工具實際載入了哪些統計資料，請開啟實際執行計劃的 XML，尋找 `OptimizerStatsUsage` 元素。
 每個 `StatisticsInfo` 子元素都會列出一個統計資料物件的名稱，以及其在編譯時的修改計數。
@@ -965,8 +965,7 @@ GO
 
 ### Azure SQL Database {#azure-sql-database}
 
-Azure SQL Database 沒有 SQL Server Agent，請改用彈性作業。我的
-[Azure SQL elastic jobs](/docs/cloud/azure/azure-sql-elastic-jobs) 筆記更詳細地介紹代理程式、目標群組、驗證及作業記錄。
+Azure SQL Database 沒有 SQL Server Agent，請改用彈性作業。我的 [Azure SQL 彈性作業](/docs/cloud/azure/azure-sql-elastic-jobs)筆記更詳細地介紹代理程式、目標群組、驗證及作業記錄。
 
 - 彈性作業代理程式是一項 Azure 資源。它把作業、排程及記錄儲存在作業資料庫中，作業資料庫是 Azure SQL Database 中一個現有的資料庫。
 - 作業對目標群組執行 T-SQL。目標群組可包含個別資料庫、某伺服器上的所有資料庫或某彈性集區中的所有資料庫，成員在執行時才解析。
