@@ -17,9 +17,11 @@ keywords:
   - alter index reorganize
   - resumable online index rebuild
   - elastic jobs
+  - create statistics
+  - filtered statistics
   - azure sql index maintenance
 last_update:
-  date: 2026/12/26 GMT+8
+  date: 2026/12/27 GMT+8
   author: ShigureDD
 ---
 
@@ -385,6 +387,254 @@ EXEC dbo.usp_UpdateModifiedStatistics @DryRun = 0, @WithClause = N' WITH SAMPLE 
 A factor of 0.50 refreshes statistics when they reach half of the automatic threshold, so automatic
 updates rarely fire on those tables during business hours. The factor and the 1,000 row floor are
 starting points for this script. They are not Microsoft values. Tune them against your own workload.
+
+## User-Created and Filtered Statistics
+
+Automatic statistics cover one column at a time across the whole table. Some estimates need more
+than that. You can create statistics yourself with `CREATE STATISTICS`. Microsoft notes that a
+statistics object costs less to maintain than an index, and it does not change how data is stored.
+
+### When to Create Statistics Manually
+
+The Microsoft Statistics page lists these cases.
+
+- Database Engine Tuning Advisor suggests a statistics object.
+- A query predicate uses several correlated columns that are not already keys of the same index.
+- A query selects from a subset of rows that has its own data distribution.
+- Statistics are missing for a column the query uses.
+
+Keep `AUTO_CREATE_STATISTICS` on. It creates only single column statistics for the full table. It
+never creates multi-column or filtered statistics, so those two are always your job.
+
+- **Correlated columns.** `ShipCountry` and `ShipRegion` are not independent. A region already
+  implies its country. With single column statistics the optimizer has to guess how the two
+  predicates combine. A multi-column statistics object stores a density for each column prefix,
+  which describes the combination. Only the first column gets a histogram. The density helps only
+  when the predicate columns match a prefix of the statistics columns, so put the columns in the
+  order your queries filter on them.
+- **Skewed subsets.** Suppose 98 percent of orders are closed and the open ones are all recent. One
+  histogram of at most 200 steps over the whole table spends most steps on closed orders. Filtered
+  statistics on the open orders give that subset its own histogram.
+
+A filtered index gets filtered statistics automatically. Filtered statistics without an index are
+the lighter choice when the query does few lookups and an extra index is not worth its upkeep.
+
+### Creating Filtered Statistics
+
+The script below builds a demo table in a test database. Most rows are closed orders over ten
+years. Open and shipped orders are 2 percent of the rows and all fall in the last 30 days.
+
+```sql
+-- Demo table for a test database
+DROP TABLE IF EXISTS dbo.StatsDemoOrders;
+
+CREATE TABLE dbo.StatsDemoOrders
+(
+    OrderID     int IDENTITY(1, 1) NOT NULL PRIMARY KEY,
+    Status      tinyint        NOT NULL,  -- 1 open, 2 shipped, 3 closed
+    OrderDate   date           NOT NULL,
+    ShipCountry nvarchar(40)   NOT NULL,
+    ShipRegion  nvarchar(40)   NOT NULL,
+    TotalDue    decimal(12, 2) NOT NULL
+);
+
+INSERT INTO dbo.StatsDemoOrders (Status, OrderDate, ShipCountry, ShipRegion, TotalDue)
+SELECT v.Status,
+       DATEADD(DAY,
+               -(CASE WHEN v.Status = 3 THEN n.rn % 3650 ELSE (n.rn / 100) % 30 END),
+               CAST('20261226' AS date)),
+       c.ShipCountry,
+       c.ShipRegion,
+       CAST(n.rn % 1000 AS decimal(12, 2)) + 0.99
+FROM (
+    SELECT TOP (200000)
+           CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS int) AS rn
+    FROM sys.all_objects AS a
+    CROSS JOIN sys.all_objects AS b
+) AS n
+CROSS APPLY (
+    SELECT CAST(CASE n.rn % 100 WHEN 0 THEN 1 WHEN 1 THEN 2 ELSE 3 END AS tinyint) AS Status
+) AS v
+CROSS APPLY (
+    SELECT CASE n.rn % 4 WHEN 0 THEN N'Japan' WHEN 1 THEN N'Japan'
+                         WHEN 2 THEN N'Canada' ELSE N'Germany' END AS ShipCountry,
+           CASE n.rn % 4 WHEN 0 THEN N'Kanto' WHEN 1 THEN N'Kansai'
+                         WHEN 2 THEN N'Ontario' ELSE N'Bavaria' END AS ShipRegion
+) AS c;
+```
+
+Now create one multi-column and one filtered statistics object.
+
+```sql
+-- Multi-column statistics for a correlated predicate.
+-- ShipCountry gets the histogram. The density covers (ShipCountry, ShipRegion).
+CREATE STATISTICS ST_StatsDemoOrders_Country_Region
+ON dbo.StatsDemoOrders (ShipCountry, ShipRegion)
+WITH FULLSCAN;
+
+-- Filtered statistics on the small set of open and shipped orders
+CREATE STATISTICS ST_StatsDemoOrders_Open_OrderDate
+ON dbo.StatsDemoOrders (OrderDate)
+WHERE Status IN (1, 2)
+WITH FULLSCAN;
+
+-- Header of the filtered statistics. Rows is the subset, Unfiltered Rows is the table.
+DBCC SHOW_STATISTICS ('dbo.StatsDemoOrders', ST_StatsDemoOrders_Open_OrderDate) WITH STAT_HEADER;
+
+-- The predicate is a subset of the filter, so these statistics are candidates
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status = 1
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date));
+```
+
+Points from the `CREATE STATISTICS` reference.
+
+- List the columns in priority order. Only the first column builds the histogram. All columns feed
+  the density. One statistics object can have up to 64 columns.
+- With `WITH SAMPLE n PERCENT` the engine samples the table first and then keeps the rows that match
+  the filter. On a small subset that leaves very few rows, which is why I use `FULLSCAN` here.
+- Creating statistics needs `ALTER` permission on the table, table ownership, or membership in
+  `db_ddladmin`.
+
+To see which statistics the optimizer actually loaded, open the actual execution plan XML and look
+for the `OptimizerStatsUsage` element. Each `StatisticsInfo` child names a statistics object and
+shows its modification count at compile time.
+
+### How Filtered Statistics Are Updated
+
+`AUTO_UPDATE_STATISTICS` applies to filtered statistics too. The catch is in what gets counted.
+
+- The Statistics page says the automatic update threshold is based on the table cardinality.
+- `sys.dm_db_stats_properties` describes `modification_counter` as the number of modifications to
+  the leading statistics column since the last update.
+- Neither page says that only modifications inside the filter are counted, or that the threshold
+  uses the filtered row count. Community testing reports that changes are counted across the whole
+  table and compared with a threshold based on the whole table. I could not confirm this on
+  Microsoft Learn, so treat it as unverified.
+
+The practical result is the same either way. Filtered statistics on a small subset can stay stale
+long after that subset has changed a lot. Refresh the important ones yourself after large loads or
+on a schedule.
+
+```sql
+UPDATE STATISTICS dbo.StatsDemoOrders ST_StatsDemoOrders_Open_OrderDate WITH FULLSCAN;
+```
+
+`sys.dm_db_stats_properties` returns `unfiltered_rows`, the table row count before the filter, next
+to `rows`, the count after it. The `dbo.usp_UpdateModifiedStatistics` procedure above computes its
+threshold from `rows`. For filtered statistics that is the subset, so the script selects them
+sooner than a threshold based on the whole table would.
+
+If the filter matches no rows, the statistics object holds no data and its updated date is NULL.
+
+### Limitations
+
+The filter predicate uses simple comparison logic.
+
+- Each condition is either `column operator constant` or `column IN (constant, ...)`. Conditions are
+  joined with `AND`. The documented grammar has no `OR`, `LIKE` or `BETWEEN`, so write a range as two
+  comparisons joined with `AND`.
+- The operators are `IS`, `IS NOT`, `=`, `<>`, `!=`, `>`, `>=`, `!>`, `<`, `<=` and `!<`.
+- Comparisons with a NULL literal are not allowed. Use `IS NULL` or `IS NOT NULL`.
+- The filter cannot reference a computed column, a UDT column, a spatial column or a `hierarchyid`
+  column.
+- All filter columns must be in the same table as the statistics.
+- Statistics cannot include `xml`, full-text or FILESTREAM columns.
+- You cannot drop, rename or alter a column that a filtered statistics predicate references.
+  `sys.sql_expression_dependencies` tracks those columns.
+
+From SQL Server 2022 the `AUTO_DROP` option is on by default for new and migrated databases. It is
+also available in Azure SQL Database and Azure SQL Managed Instance. Manually created statistics with
+`AUTO_DROP` behave like automatically created ones and are dropped instead of blocking a schema
+change. The reference does not say how this interacts with the column rule above for filtered
+statistics. I have not tested it, so check `sys.stats.auto_drop` before a schema change.
+
+### Parameterized Queries
+
+Filtered statistics help only when the query predicate falls inside the filter. For filtered
+indexes, Microsoft says the query `WHERE` clause should be a subset of the index filter. A literal
+such as `Status = 1` makes that clear at compile time. A local variable does not. The Statistics page states that the optimizer does not know the value of a local variable
+when it builds the plan.
+
+Parameters in stored procedures and in `sp_executesql` are sniffed at the first compile, but the
+plan is cached and reused for other values. Community sources report that filtered statistics and
+filtered indexes are therefore often ignored for parameterized predicates. Microsoft Learn does not
+state this for filtered statistics in the pages I checked, so treat it as unverified and confirm
+it in your own plans with `OptimizerStatsUsage`.
+
+```sql
+DECLARE @Status tinyint = 1;
+
+-- The value of @Status is unknown when this plan is compiled
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status = @Status
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date));
+
+-- OPTION (RECOMPILE) compiles with the current value of @Status
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status = @Status
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date))
+OPTION (RECOMPILE);
+
+-- The literal filter is always true for the statistics, whatever @Status holds
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status IN (1, 2)
+  AND Status = @Status
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date));
+```
+
+- The Query hints reference says `RECOMPILE` builds a temporary plan with the current values of local
+  variables and parameters, and discards it after the query runs. The cost is a compile on every
+  execution. Microsoft notes that this can take too long for some applications.
+- Repeating the filter as a literal is common practice for filtered indexes. It works when the code
+  path only ever reads that subset. I did not find it stated on Microsoft Learn.
+
+### Listing and Dropping Statistics
+
+This query lists filtered and user-created statistics with their filter, size and freshness.
+Filtered statistics that belong to filtered indexes show `has_filter = 1` and `user_created = 0`.
+
+```sql
+SELECT
+    OBJECT_SCHEMA_NAME(s.object_id) AS schema_name,
+    OBJECT_NAME(s.object_id)        AS table_name,
+    s.name                          AS stats_name,
+    s.user_created,
+    s.has_filter,
+    s.filter_definition,
+    s.auto_drop,                    -- remove this line on SQL Server 2019
+    sp.last_updated,
+    sp.rows,
+    sp.unfiltered_rows,
+    sp.rows_sampled,
+    sp.modification_counter
+FROM sys.stats AS s
+JOIN sys.objects AS o
+  ON o.object_id = s.object_id
+OUTER APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) AS sp
+WHERE o.is_ms_shipped = 0
+  AND (s.has_filter = 1 OR s.user_created = 1)
+ORDER BY schema_name, table_name, stats_name;
+```
+
+The `auto_drop` column exists from SQL Server 2022 and in Azure SQL. `filter_definition` is NULL for
+statistics without a filter.
+
+Drop statistics you no longer need with `DROP STATISTICS`. It needs `ALTER` permission on the table.
+It cannot drop the statistics of an index, which stay as long as the index exists. Microsoft warns
+that dropping statistics can change the plans the optimizer chooses.
+
+```sql
+DROP STATISTICS dbo.StatsDemoOrders.ST_StatsDemoOrders_Open_OrderDate,
+                dbo.StatsDemoOrders.ST_StatsDemoOrders_Country_Region;
+
+-- Remove the demo table
+DROP TABLE IF EXISTS dbo.StatsDemoOrders;
+```
 
 ## Fragmentation and Page Density
 
@@ -832,7 +1082,9 @@ in Query Store.
 
 ### Azure SQL Database
 
-Azure SQL Database has no SQL Server Agent. Use elastic jobs instead.
+Azure SQL Database has no SQL Server Agent. Use elastic jobs instead. My
+[Azure SQL elastic jobs](/docs/cloud/azure/azure-sql-elastic-jobs) note walks through the agent,
+target groups, authentication and job history in more detail.
 
 - An elastic job agent is an Azure resource. It stores jobs, schedules and history in a job database,
   which is an existing database in Azure SQL Database.
@@ -952,6 +1204,7 @@ WHERE wait_type IN (N'LOG_RATE_GOVERNOR', N'POOL_LOG_RATE_GOVERNOR');
 | Use online and resumable rebuilds where the edition or platform supports them. | Run offline rebuilds on busy tables during business hours. |
 | Print commands with a dry run first. | Schedule a script you have not read on production. |
 | Size the transaction log for the largest rebuild. | Ignore log growth, log backups and replica lag during maintenance. |
+| Create multi-column or filtered statistics where estimates are wrong for a column combination or a subset, and refresh them with `FULLSCAN`. | Rely on automatic updates alone for filtered statistics on a small subset. |
 | Use elastic jobs for Azure SQL Database. | Look for SQL Server Agent in Azure SQL Database. |
 
 ## References
@@ -963,6 +1216,10 @@ WHERE wait_type IN (N'LOG_RATE_GOVERNOR', N'POOL_LOG_RATE_GOVERNOR');
 - [sys.dm_db_stats_properties (Transact-SQL)](https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-db-stats-properties-transact-sql)
 - [sys.stats (Transact-SQL)](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-stats-transact-sql)
 - [DBCC SHOW_STATISTICS (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-show-statistics-transact-sql)
+- [CREATE STATISTICS (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-statistics-transact-sql)
+- [DROP STATISTICS (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-statistics-transact-sql)
+- [Create filtered indexes](https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes)
+- [Query hints (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-query)
 - [ALTER DATABASE SET options (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql-set-options)
 - [ALTER INDEX (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-index-transact-sql)
 - [sys.dm_db_index_physical_stats (Transact-SQL)](https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-db-index-physical-stats-transact-sql)
@@ -978,3 +1235,4 @@ WHERE wait_type IN (N'LOG_RATE_GOVERNOR', N'POOL_LOG_RATE_GOVERNOR');
 - [Resource management in Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-logical-server)
 - [Resource limits for Azure SQL Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/resource-limits)
 - [SQL Server Index and Statistics Maintenance (Ola Hallengren, community)](https://ola.hallengren.com/sql-server-index-and-statistics-maintenance.html)
+- [How to create user defined filtered statistics in SQL Server (dbrnd, community)](https://www.dbrnd.com/2016/12/sql-server-how-to-create-user-defined-filtered-statistics/)

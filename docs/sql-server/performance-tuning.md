@@ -18,7 +18,7 @@ keywords:
   - cost threshold for parallelism
   - azure sql performance
 last_update:
-  date: 2026/12/26 GMT+8
+  date: 2026/12/27 GMT+8
   author: ShigureDD
 ---
 
@@ -553,6 +553,88 @@ FROM sys.database_scoped_configurations
 ORDER BY name;
 ```
 
+### Query optimizer hotfixes and trace flag 4199
+
+Cumulative updates often include query optimizer fixes. A fix that changes plan choice ships off by
+default, so installing a patch does not change plans on a system that works. Trace flag 4199 turns these
+fixes on. Fixes for wrong results or access violations are not behind 4199. They are on as soon as the
+update is installed.
+
+Since SQL Server 2016 the compatibility level does most of this work. Each release enables the 4199
+fixes from earlier releases at its default compatibility level, without the flag. The flag then only
+controls the fixes shipped after RTM of the version you run.
+
+| Compatibility level | Trace flag 4199 | Optimizer fixes from earlier compatibility levels | Optimizer fixes shipped after RTM of this version |
+| --- | --- | --- | --- |
+| 100 to 120 | Off | Disabled | Disabled |
+| 100 to 120 | On | Enabled | Enabled |
+| 130 or higher | Off | Enabled | Disabled |
+| 130 or higher | On | Enabled | Enabled |
+
+The newest compatibility level of your version already includes every fix that 4199 gave you on the
+previous version. KB974006 advises removing the flag after you move databases to the latest compatibility
+level. Microsoft reuses 4199 for future fixes, and those can change plans you did not plan to change.
+
+You can enable the fixes at several scopes:
+
+| Scope | How to enable | Notes |
+| --- | --- | --- |
+| Server, persistent | `-T4199` startup parameter, or `mssql-conf` on Linux | Takes effect after a restart. Affects every database on the instance |
+| Server, until restart | `DBCC TRACEON (4199, -1);` | Lost on restart. Needs sysadmin |
+| Session | `DBCC TRACEON (4199);` | Current connection only. Needs sysadmin |
+| Database | `QUERY_OPTIMIZER_HOTFIXES = ON` database scoped configuration | SQL Server 2016 and later, Azure SQL Database and Managed Instance. Default `OFF` |
+| Query | `USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES')` | SQL Server 2016 SP1 and later, Azure SQL Database and Managed Instance. Also works as a Query Store hint |
+| Query, older syntax | `QUERYTRACEON 4199` | Prefer `USE HINT`. See the permission note below |
+
+```sql
+-- Is trace flag 4199 on globally or for this session?
+DBCC TRACESTATUS (4199, -1);
+
+-- Is the database scoped setting on? Run in AppDb.
+SELECT name, value, value_for_secondary
+FROM sys.database_scoped_configurations
+WHERE name = N'QUERY_OPTIMIZER_HOTFIXES';
+
+-- Test the fixes on one query first
+SELECT OrderId, OrderDate, TotalDue
+FROM sales.Orders
+WHERE CustomerId = @CustomerId
+OPTION (USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES'));
+
+-- Then turn them on for one database. Run in AppDb.
+ALTER DATABASE SCOPED CONFIGURATION SET QUERY_OPTIMIZER_HOTFIXES = ON;
+```
+
+`DBCC TRACESTATUS` needs only the public role, so any login can check it. `DBCC TRACEON` needs sysadmin.
+The query hints page does not state a permission for `QUERYTRACEON`. It is widely reported to fail for
+logins without sysadmin, so treat it as an administrator tool and use `USE HINT` in application code.
+KB974006 also notes that `DBCC TRACEON` and `DBCC TRACEOFF` do not recompile plans already in cache.
+Existing stored procedure plans keep running until they recompile.
+
+Every fix behind 4199 changes plan choice on purpose. Most plans improve. Some get worse. Each cumulative
+update can add new fixes under the same flag, so a server with 4199 on can change plans after any patch,
+not only on the day you enable it. Test with Query Store on. Capture a baseline, enable the fixes for one
+database or one query in a test environment, replay the workload and compare the top queries. If a query
+regresses, force its previous plan from Query Store or turn the setting off again.
+
+Recommended order:
+
+1. Move the database to the newest compatibility level your version supports, tested with Query Store.
+   That alone enables every earlier 4199 fix.
+2. Leave 4199 off by default, as KB974006 recommends.
+3. When a query problem matches a fix shipped after RTM, test `USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES')`
+   on that query. Use a Query Store hint if you cannot change the code.
+4. If many queries in one database benefit, set `QUERY_OPTIMIZER_HOTFIXES = ON` for that database.
+5. Use a global trace flag only when every database on the instance needs the fixes and you tested them
+   all.
+
+Azure SQL Database does not support trace flags. Managed Instance supports a short list of global trace
+flags, and 4199 is not on it. Session trace flags are not supported on Managed Instance. On both, use
+`QUERY_OPTIMIZER_HOTFIXES` or `USE HINT`.
+
+The often cited DBA Stack Exchange question on enabling 4199 globally is from 2015. It was written for SQL
+Server 2008 to 2014, where the flag was the only switch. The compatibility level model above changed the advice.
+
 ### What Azure lets you change
 
 | Setting | SQL Server | Azure SQL Managed Instance | Azure SQL Database |
@@ -563,6 +645,7 @@ ORDER BY name;
 | Max server memory | Yes | Check the Managed Instance documentation | Managed by the service |
 | tempdb files | You manage them | Defaults differ from SQL Server | Managed by the service |
 | Database scoped configuration, compatibility level, Query Store hints | Yes | Yes | Yes |
+| Trace flag 4199 | Startup, global, session or query | Not in the supported trace flag list. Use `QUERY_OPTIMIZER_HOTFIXES` or `USE HINT` | Not supported. Use `QUERY_OPTIMIZER_HOTFIXES` or `USE HINT` |
 
 ## Blocking and locking quick checks
 
@@ -611,8 +694,9 @@ capture blocking that happens when nobody is watching, use the blocked process r
 | 8 | Parameter sniffing handled at the query level | Hints, Query Store, PSP |
 | 9 | MAXDOP, cost threshold and max server memory set deliberately | `sys.configurations` |
 | 10 | Compatibility level reviewed and tested with Query Store | `sys.databases` |
-| 11 | No long head blockers or open transactions | `sys.dm_exec_requests`, `sys.dm_exec_sessions` |
-| 12 | Every change re-measured against the baseline | Query Store, wait snapshots |
+| 11 | Trace flag 4199 is off or deliberate, with `QUERY_OPTIMIZER_HOTFIXES` preferred per database | `DBCC TRACESTATUS`, `sys.database_scoped_configurations` |
+| 12 | No long head blockers or open transactions | `sys.dm_exec_requests`, `sys.dm_exec_sessions` |
+| 13 | Every change re-measured against the baseline | Query Store, wait snapshots |
 
 ## References
 
@@ -632,8 +716,13 @@ capture blocking that happens when nobody is watching, use the blocked process r
 - [Optimize for ad hoc workloads server configuration option](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/optimize-for-ad-hoc-workloads-server-configuration-option)
 - [ALTER DATABASE SCOPED CONFIGURATION](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-scoped-configuration-transact-sql)
 - [ALTER DATABASE compatibility level](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql-compatibility-level)
+- [Set trace flags with DBCC TRACEON](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-traceon-trace-flags-transact-sql)
+- [DBCC TRACEON](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-traceon-transact-sql)
+- [DBCC TRACESTATUS](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-tracestatus-transact-sql)
+- [KB974006 SQL Server query optimizer hotfix trace flag 4199 servicing model](https://support.microsoft.com/en-us/servicing/sql/performance-query/kb974006-sql-server-query-optimizer-hotfix-trace-flag-4199-servicing-model)
 - [Intelligent query processing in SQL databases](https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing)
 - [Configure the max degree of parallelism in Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/configure-max-degree-of-parallelism)
 - [T-SQL differences between SQL Server and Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/transact-sql-tsql-differences-sql-server)
 - [T-SQL differences between SQL Server and Azure SQL Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/transact-sql-tsql-differences-sql-server)
 - [Troubleshoot slow-running queries in SQL Server](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/troubleshoot-slow-running-queries)
+- [Trace Flag 4199, enable globally? (DBA Stack Exchange, 2015)](https://dba.stackexchange.com/questions/102292/trace-flag-4199-enable-globally)

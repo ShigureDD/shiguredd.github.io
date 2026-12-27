@@ -18,7 +18,7 @@ keywords:
   - cost threshold for parallelism
   - azure sql performance
 last_update:
-  date: 2026/12/26 GMT+8
+  date: 2026/12/27 GMT+8
   author: ShigureDD
 ---
 
@@ -522,6 +522,79 @@ FROM sys.database_scoped_configurations
 ORDER BY name;
 ```
 
+### 查詢最佳化工具修正與追蹤旗標 4199 {#query-optimizer-hotfixes-and-trace-flag-4199}
+
+累積更新經常包含查詢最佳化工具的修正。會改變計劃選擇的修正預設為關閉，因此安裝修補程式不會改變正常運作系統的
+執行計劃。追蹤旗標 4199 會開啟這些修正。處理錯誤結果或存取違規的修正不受 4199 控制，安裝更新後即會啟用。
+
+自 SQL Server 2016 起，大部分工作改由相容性層級負責。每個版本會在其預設相容性層級自動啟用先前版本的 4199 修正，
+無須開啟旗標。旗標此後只控制目前版本 RTM 之後推出的修正。
+
+| 相容性層級 | 追蹤旗標 4199 | 先前相容性層級的最佳化工具修正 | 此版本 RTM 之後推出的最佳化工具修正 |
+| --- | --- | --- | --- |
+| 100 至 120 | 關閉 | 停用 | 停用 |
+| 100 至 120 | 開啟 | 啟用 | 啟用 |
+| 130 或以上 | 關閉 | 啟用 | 停用 |
+| 130 或以上 | 開啟 | 啟用 | 啟用 |
+
+目前版本的最新相容性層級已包含 4199 在上一個版本提供的所有修正。KB974006 建議在資料庫移至最新相容性層級後移除
+此旗標。Microsoft 會重用 4199 推出日後的修正，這些修正可能改變你未打算改變的計劃。
+
+可在多個範圍啟用這些修正：
+
+| 範圍 | 啟用方法 | 備註 |
+| --- | --- | --- |
+| 伺服器，持久 | `-T4199` 啟動參數，或 Linux 上的 `mssql-conf` | 重新啟動後生效。影響執行個體上所有資料庫 |
+| 伺服器，直至重新啟動 | `DBCC TRACEON (4199, -1);` | 重新啟動後失效。需要 sysadmin |
+| 工作階段 | `DBCC TRACEON (4199);` | 只影響目前連線。需要 sysadmin |
+| 資料庫 | `QUERY_OPTIMIZER_HOTFIXES = ON` 資料庫範圍設定 | SQL Server 2016 及更新版本、Azure SQL Database 及 Managed Instance。預設為 `OFF` |
+| 查詢 | `USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES')` | SQL Server 2016 SP1 及更新版本、Azure SQL Database 及 Managed Instance。亦可作為 Query Store 提示使用 |
+| 查詢，舊語法 | `QUERYTRACEON 4199` | 建議改用 `USE HINT`。請參閱下文的權限說明 |
+
+```sql
+-- Is trace flag 4199 on globally or for this session?
+DBCC TRACESTATUS (4199, -1);
+
+-- Is the database scoped setting on? Run in AppDb.
+SELECT name, value, value_for_secondary
+FROM sys.database_scoped_configurations
+WHERE name = N'QUERY_OPTIMIZER_HOTFIXES';
+
+-- Test the fixes on one query first
+SELECT OrderId, OrderDate, TotalDue
+FROM sales.Orders
+WHERE CustomerId = @CustomerId
+OPTION (USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES'));
+
+-- Then turn them on for one database. Run in AppDb.
+ALTER DATABASE SCOPED CONFIGURATION SET QUERY_OPTIMIZER_HOTFIXES = ON;
+```
+
+`DBCC TRACESTATUS` 只需要 public 角色，因此任何登入都可以檢查。`DBCC TRACEON` 需要 sysadmin。查詢提示頁面沒有
+說明 `QUERYTRACEON` 所需的權限。不少報告指出沒有 sysadmin 的登入會執行失敗，因此請把它視為管理員工具，並在應用
+程式碼中改用 `USE HINT`。KB974006 亦指出 `DBCC TRACEON` 及 `DBCC TRACEOFF` 不會重新編譯快取中已有的計劃。現有的預存
+程序計劃會繼續使用，直至重新編譯為止。
+
+4199 下的每項修正都是刻意改變計劃選擇。大部分計劃會改善，部分會變差。每個累積更新都可能在同一旗標下加入新修正，
+因此開啟 4199 的伺服器在任何一次修補後都可能改變計劃，而不只是在開啟當日。請在開啟 Query Store 的情況下測試。先
+擷取基準，在測試環境中為單一資料庫或單一查詢啟用修正，重播工作負載並比較主要查詢。若某查詢效能退化，請從 Query
+Store 強制使用其先前的計劃，或再次關閉設定。
+
+建議順序：
+
+1. 將資料庫移至目前版本支援的最新相容性層級，並以 Query Store 測試。單是這一步已會啟用所有先前的 4199 修正。
+2. 預設保持 4199 關閉，這也是 KB974006 的建議。
+3. 當查詢問題符合某項 RTM 之後推出的修正時，先在該查詢上測試 `USE HINT ('ENABLE_QUERY_OPTIMIZER_HOTFIXES')`。若無法
+   修改程式碼，請使用 Query Store 提示。
+4. 若同一資料庫中有許多查詢受惠，再為該資料庫設定 `QUERY_OPTIMIZER_HOTFIXES = ON`。
+5. 只有在執行個體上所有資料庫都需要這些修正，而且已全部測試時，才使用全域追蹤旗標。
+
+Azure SQL Database 不支援追蹤旗標。Managed Instance 只支援少數全域追蹤旗標，4199 不在其中。Managed Instance 亦不
+支援工作階段追蹤旗標。兩者都應使用 `QUERY_OPTIMIZER_HOTFIXES` 或 `USE HINT`。
+
+經常被引用的 DBA Stack Exchange 全域啟用 4199 問題來自 2015 年。它針對 SQL Server 2008 至 2014，當時此旗標是唯一的
+開關。上述相容性層級模型已改變了這項建議。
+
 ### Azure 容許修改的設定 {#what-azure-lets-you-change}
 
 | 設定 | SQL Server | Azure SQL Managed Instance | Azure SQL Database |
@@ -532,6 +605,7 @@ ORDER BY name;
 | 最大伺服器記憶體 | 可以 | 請查閱 Managed Instance 文件 | 由服務管理 |
 | tempdb 檔案 | 自行管理 | 預設值與 SQL Server 不同 | 由服務管理 |
 | 資料庫範圍設定、相容性層級、Query Store 提示 | 可以 | 可以 | 可以 |
+| 追蹤旗標 4199 | 啟動、全域、工作階段或查詢 | 不在支援的追蹤旗標清單中。請使用 `QUERY_OPTIMIZER_HOTFIXES` 或 `USE HINT` | 不支援。請使用 `QUERY_OPTIMIZER_HOTFIXES` 或 `USE HINT` |
 
 ## 阻擋與鎖定快速檢查 {#blocking-and-locking-quick-checks}
 
@@ -577,8 +651,9 @@ READ COMMITTED 下讀取者與寫入者之間頻繁的阻擋，正是 RCSI 要�
 | 8 | 已在查詢層面處理參數探查 | 提示、Query Store、PSP |
 | 9 | 已刻意設定 MAXDOP、平行處理成本臨界值及最大伺服器記憶體 | `sys.configurations` |
 | 10 | 已檢視相容性層級並以 Query Store 測試 | `sys.databases` |
-| 11 | 沒有長時間的首要阻擋者或未認可的交易 | `sys.dm_exec_requests`、`sys.dm_exec_sessions` |
-| 12 | 每項修改都已與基準重新比較 | Query Store、等待快照 |
+| 11 | 追蹤旗標 4199 為關閉或經刻意設定，並優先按資料庫使用 `QUERY_OPTIMIZER_HOTFIXES` | `DBCC TRACESTATUS`、`sys.database_scoped_configurations` |
+| 12 | 沒有長時間的首要阻擋者或未認可的交易 | `sys.dm_exec_requests`、`sys.dm_exec_sessions` |
+| 13 | 每項修改都已與基準重新比較 | Query Store、等待快照 |
 
 ## 參考資料
 
@@ -598,8 +673,13 @@ READ COMMITTED 下讀取者與寫入者之間頻繁的阻擋，正是 RCSI 要�
 - [Optimize for ad hoc workloads server configuration option](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/optimize-for-ad-hoc-workloads-server-configuration-option)
 - [ALTER DATABASE SCOPED CONFIGURATION](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-scoped-configuration-transact-sql)
 - [ALTER DATABASE compatibility level](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql-compatibility-level)
+- [Set trace flags with DBCC TRACEON](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-traceon-trace-flags-transact-sql)
+- [DBCC TRACEON](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-traceon-transact-sql)
+- [DBCC TRACESTATUS](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-tracestatus-transact-sql)
+- [KB974006 SQL Server query optimizer hotfix trace flag 4199 servicing model](https://support.microsoft.com/en-us/servicing/sql/performance-query/kb974006-sql-server-query-optimizer-hotfix-trace-flag-4199-servicing-model)
 - [Intelligent query processing in SQL databases](https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing)
 - [Configure the max degree of parallelism in Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/configure-max-degree-of-parallelism)
 - [T-SQL differences between SQL Server and Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/transact-sql-tsql-differences-sql-server)
 - [T-SQL differences between SQL Server and Azure SQL Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/transact-sql-tsql-differences-sql-server)
 - [Troubleshoot slow-running queries in SQL Server](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/troubleshoot-slow-running-queries)
+- [Trace Flag 4199, enable globally? (DBA Stack Exchange, 2015)](https://dba.stackexchange.com/questions/102292/trace-flag-4199-enable-globally)

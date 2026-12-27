@@ -539,7 +539,7 @@ Microsoft 建議首次重試前至少等待 5 秒，然後以指數方式延長�
 
 ## 索引與統計資料維護 {#index-and-statistics-maintenance}
 
-在 Azure 中，統計資料同樣決定執行計劃的品質。統計資料更新、重建指令碼、重建期間的記錄速率等待，以及以彈性作業排程，請參閱 [索引與統計資料維護](/docs/sql-server/index-statistics-maintenance#azure-sql-notes)。
+在 Azure 中，統計資料同樣決定執行計劃的品質。統計資料更新、重建指令碼、重建期間的記錄速率等待，以及以彈性作業排程，請參閱 [索引與統計資料維護](/docs/sql-server/index-statistics-maintenance#azure-sql-notes)。如要設定彈性作業代理程式本身，請參閱 [Azure SQL 彈性作業](/docs/cloud/azure/azure-sql-elastic-jobs)。
 
 ## 檢查清單 {#checklist}
 

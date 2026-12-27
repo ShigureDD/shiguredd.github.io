@@ -89,6 +89,8 @@ To migrate the Data from on-premises SQL Server to Azure, you can use **[Microso
 
 The script below uses database scoped credentials. Microsoft now recommends Microsoft Entra authentication with a user-assigned managed identity for elastic jobs; with it you omit `@credential_name` and `@refresh_credential_name`. See [Elastic jobs authentication](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview).
 
+For a full walkthrough with a managed identity, portal steps, target groups, schedules and monitoring, see [Azure SQL Elastic Jobs](/docs/cloud/azure/azure-sql-elastic-jobs).
+
 ```SQL
 /****** init agent db  ******/
 CREATE MASTER KEY ENCRYPTION BY PASSWORD='P@ssw0rd';

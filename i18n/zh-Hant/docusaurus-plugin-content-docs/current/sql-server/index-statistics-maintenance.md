@@ -17,9 +17,11 @@ keywords:
   - alter index reorganize
   - resumable online index rebuild
   - elastic jobs
+  - create statistics
+  - filtered statistics
   - azure sql index maintenance
 last_update:
-  date: 2026/12/26 GMT+8
+  date: 2026/12/27 GMT+8
   author: ShigureDD
 ---
 
@@ -263,7 +265,7 @@ EXEC sys.sp_updatestats @resample = 'resample';
 
 更新統計資料會令依賴它們的快取執行計劃失效，每個受影響查詢的下一次執行會重新編譯。這通常正是目的，
 也是 Microsoft 建議不要過於頻繁更新統計資料的原因。每小時刷新所有統計資料物件的作業會增加編譯 CPU，
-亦可能以另一個執行計劃取代原本良好的計劃。請以查詢存放區找出統計資料作業後的執行計劃變更。
+亦可能以另一個執行計劃取代原本良好的計劃。請以 Query Store 找出統計資料作業後的執行計劃變更。
 [效能調校筆記](/docs/sql-server/performance-tuning)涵蓋執行計劃退化。
 
 ## 只更新已修改的統計資料 {#updating-only-modified-statistics}
@@ -339,6 +341,227 @@ EXEC dbo.usp_UpdateModifiedStatistics @DryRun = 0, @WithClause = N' WITH SAMPLE 
 `@ThresholdFactor` 設為 0.50 表示統計資料達到自動門檻的一半時便會刷新，因此這些資料表在辦公時間內甚少觸發自動更新。這個比例及 1,000 個資料列的下限只是此腳本的起始值，
 並非 Microsoft 的數值。請按你自己的工作負載調整。
 
+## 使用者建立及篩選的統計資料 {#user-created-and-filtered-statistics}
+
+自動統計資料每次只涵蓋整個資料表的一個資料行。有些估計需要更多資訊。你可以用 `CREATE STATISTICS` 自行建立統計資料。
+Microsoft 指出，維護統計資料物件的成本低於索引，而且它不會改變資料的儲存方式。
+
+### 何時手動建立統計資料 {#when-to-create-statistics-manually}
+
+Microsoft 的統計資料頁面列出以下情況。
+
+- Database Engine Tuning Advisor 建議建立統計資料物件。
+- 查詢述詞使用多個彼此相關的資料行，而這些資料行並非同一索引的索引鍵。
+- 查詢從一個具有獨特資料分佈的資料列子集選取資料。
+- 查詢使用的某個資料行缺少統計資料。
+
+請保持 `AUTO_CREATE_STATISTICS` 啟用。它只會為整個資料表建立單一資料行統計資料，永不建立多資料行或篩選統計資料，
+因此這兩種統計資料一定要由你處理。
+
+- **相關資料行。** `ShipCountry` 與 `ShipRegion` 並非互相獨立，地區已隱含所屬國家。只有單一資料行統計資料時，
+  最佳化工具只能猜測兩個述詞如何結合。多資料行統計資料物件會為每個資料行前置詞儲存密度，以描述這個組合。
+  只有第一個資料行有長條圖。只有當述詞資料行符合統計資料資料行的前置詞時，密度才有幫助，因此請按查詢篩選的次序排列資料行。
+- **偏斜的子集。** 假設百分之九十八的訂單已結束，而未結訂單全部是近期的。整個資料表只有一個最多 200 個步驟的長條圖，
+  大部分步驟都用在已結束的訂單上。為未結訂單建立篩選統計資料，可讓該子集擁有自己的長條圖。
+
+篩選索引會自動取得篩選統計資料。當查詢的查閱次數不多，額外的索引又不值得維護時，不帶索引的篩選統計資料是較輕量的選擇。
+
+### 建立篩選統計資料 {#creating-filtered-statistics}
+
+以下腳本在測試資料庫中建立示範資料表。大部分資料列是橫跨十年的已結束訂單。未結及已出貨訂單佔資料列的百分之二，
+全部落在最近 30 天內。
+
+```sql
+-- Demo table for a test database
+DROP TABLE IF EXISTS dbo.StatsDemoOrders;
+
+CREATE TABLE dbo.StatsDemoOrders
+(
+    OrderID     int IDENTITY(1, 1) NOT NULL PRIMARY KEY,
+    Status      tinyint        NOT NULL,  -- 1 open, 2 shipped, 3 closed
+    OrderDate   date           NOT NULL,
+    ShipCountry nvarchar(40)   NOT NULL,
+    ShipRegion  nvarchar(40)   NOT NULL,
+    TotalDue    decimal(12, 2) NOT NULL
+);
+
+INSERT INTO dbo.StatsDemoOrders (Status, OrderDate, ShipCountry, ShipRegion, TotalDue)
+SELECT v.Status,
+       DATEADD(DAY,
+               -(CASE WHEN v.Status = 3 THEN n.rn % 3650 ELSE (n.rn / 100) % 30 END),
+               CAST('20261226' AS date)),
+       c.ShipCountry,
+       c.ShipRegion,
+       CAST(n.rn % 1000 AS decimal(12, 2)) + 0.99
+FROM (
+    SELECT TOP (200000)
+           CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS int) AS rn
+    FROM sys.all_objects AS a
+    CROSS JOIN sys.all_objects AS b
+) AS n
+CROSS APPLY (
+    SELECT CAST(CASE n.rn % 100 WHEN 0 THEN 1 WHEN 1 THEN 2 ELSE 3 END AS tinyint) AS Status
+) AS v
+CROSS APPLY (
+    SELECT CASE n.rn % 4 WHEN 0 THEN N'Japan' WHEN 1 THEN N'Japan'
+                         WHEN 2 THEN N'Canada' ELSE N'Germany' END AS ShipCountry,
+           CASE n.rn % 4 WHEN 0 THEN N'Kanto' WHEN 1 THEN N'Kansai'
+                         WHEN 2 THEN N'Ontario' ELSE N'Bavaria' END AS ShipRegion
+) AS c;
+```
+
+接著建立一個多資料行統計資料物件及一個篩選統計資料物件。
+
+```sql
+-- Multi-column statistics for a correlated predicate.
+-- ShipCountry gets the histogram. The density covers (ShipCountry, ShipRegion).
+CREATE STATISTICS ST_StatsDemoOrders_Country_Region
+ON dbo.StatsDemoOrders (ShipCountry, ShipRegion)
+WITH FULLSCAN;
+
+-- Filtered statistics on the small set of open and shipped orders
+CREATE STATISTICS ST_StatsDemoOrders_Open_OrderDate
+ON dbo.StatsDemoOrders (OrderDate)
+WHERE Status IN (1, 2)
+WITH FULLSCAN;
+
+-- Header of the filtered statistics. Rows is the subset, Unfiltered Rows is the table.
+DBCC SHOW_STATISTICS ('dbo.StatsDemoOrders', ST_StatsDemoOrders_Open_OrderDate) WITH STAT_HEADER;
+
+-- The predicate is a subset of the filter, so these statistics are candidates
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status = 1
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date));
+```
+
+以下是 `CREATE STATISTICS` 參考頁面的要點。
+
+- 請按優先次序列出資料行。只有第一個資料行會建立長條圖，所有資料行都會用於密度。一個統計資料物件最多可有 64 個資料行。
+- 使用 `WITH SAMPLE n PERCENT` 時，引擎會先對資料表取樣，再保留符合篩選條件的資料列。在小型子集上，這樣只會剩下很少資料列，
+  所以我在這裡使用 `FULLSCAN`。
+- 建立統計資料需要資料表的 `ALTER` 權限、資料表擁有權，或 `db_ddladmin` 成員資格。
+
+要查看最佳化工具實際載入了哪些統計資料，請開啟實際執行計劃的 XML，尋找 `OptimizerStatsUsage` 元素。
+每個 `StatisticsInfo` 子元素都會列出一個統計資料物件的名稱，以及其在編譯時的修改計數。
+
+### 篩選統計資料如何更新 {#how-filtered-statistics-are-updated}
+
+`AUTO_UPDATE_STATISTICS` 同樣適用於篩選統計資料。問題在於計算的是甚麼。
+
+- 統計資料頁面指出，自動更新門檻以資料表基數為基礎。
+- `sys.dm_db_stats_properties` 把 `modification_counter` 描述為自上次更新以來，前導統計資料行的修改次數。
+- 兩個頁面都沒有說明只計算篩選範圍內的修改，也沒有說明門檻採用篩選後的資料列數。社群測試指出，修改是按整個資料表計算，
+  並與以整個資料表為基礎的門檻比較。我未能在 Microsoft Learn 上確認這一點，因此請視之為未經證實。
+
+無論哪一種情況，實際結果都相同。小型子集上的篩選統計資料，可能在該子集已大幅變更後仍長時間過時。
+請在大量載入後或按排程自行刷新重要的篩選統計資料。
+
+```sql
+UPDATE STATISTICS dbo.StatsDemoOrders ST_StatsDemoOrders_Open_OrderDate WITH FULLSCAN;
+```
+
+`sys.dm_db_stats_properties` 會傳回 `unfiltered_rows` 及 `rows`。前者是套用篩選前的資料表資料列數，後者是套用篩選後的資料列數。
+上文的 `dbo.usp_UpdateModifiedStatistics` 預存程序以 `rows` 計算門檻。對篩選統計資料而言，這是子集的資料列數，
+因此腳本會比以整個資料表為基礎的門檻更早選中它們。
+
+如果篩選條件不符合任何資料列，統計資料物件便不會包含資料，其更新日期為 NULL。
+
+### 限制 {#limitations}
+
+篩選述詞使用簡單的比較邏輯。
+
+- 每個條件是 `column operator constant` 或 `column IN (constant, ...)`，條件之間以 `AND` 連接。文件記載的語法沒有 `OR`、`LIKE`
+  或 `BETWEEN`，因此範圍請寫成以 `AND` 連接的兩個比較。
+- 運算子為 `IS`、`IS NOT`、`=`、`<>`、`!=`、`>`、`>=`、`!>`、`<`、`<=` 及 `!<`。
+- 不可與 NULL 常值比較。請使用 `IS NULL` 或 `IS NOT NULL`。
+- 篩選條件不可參照計算資料行、UDT 資料行、空間資料行或 `hierarchyid` 資料行。
+- 所有篩選資料行必須與統計資料位於同一資料表。
+- 統計資料不可包含 `xml`、全文檢索或 FILESTREAM 資料行。
+- 你不能刪除、重新命名或修改篩選統計資料述詞所參照的資料行。`sys.sql_expression_dependencies` 會追蹤這些資料行。
+
+由 SQL Server 2022 起，新建及移轉的資料庫預設啟用 `AUTO_DROP` 選項。Azure SQL Database 及 Azure SQL Managed Instance
+亦提供此選項。啟用 `AUTO_DROP` 的手動統計資料，行為與自動建立的統計資料相同，會在結構描述變更時被刪除，而不會阻擋變更。
+參考頁面沒有說明這與上述篩選統計資料的資料行規則如何互相影響。我未曾測試，因此在變更結構描述前請先檢查 `sys.stats.auto_drop`。
+
+### 參數化查詢 {#parameterized-queries}
+
+只有當查詢述詞落在篩選範圍內，篩選統計資料才有幫助。對於篩選索引，Microsoft 指出查詢的 `WHERE` 子句應是索引篩選條件的子集。
+像 `Status = 1` 這樣的常值，在編譯時便清楚表明這一點，區域變數則不然。統計資料頁面指出，最佳化工具在建立執行計劃時並不知道區域變數的值。
+
+預存程序及 `sp_executesql` 中的參數會在首次編譯時被探查，但執行計劃會被快取並重用於其他值。社群資料指出，
+篩選統計資料及篩選索引因此經常在參數化述詞上被忽略。在我查閱的頁面中，Microsoft Learn 並未就篩選統計資料說明這一點，
+因此請視之為未經證實，並以 `OptimizerStatsUsage` 在你自己的執行計劃中確認。
+
+```sql
+DECLARE @Status tinyint = 1;
+
+-- The value of @Status is unknown when this plan is compiled
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status = @Status
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date));
+
+-- OPTION (RECOMPILE) compiles with the current value of @Status
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status = @Status
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date))
+OPTION (RECOMPILE);
+
+-- The literal filter is always true for the statistics, whatever @Status holds
+SELECT COUNT(*)
+FROM dbo.StatsDemoOrders
+WHERE Status IN (1, 2)
+  AND Status = @Status
+  AND OrderDate >= DATEADD(DAY, -7, CAST('20261226' AS date));
+```
+
+- Query hints 參考頁面指出，`RECOMPILE` 會以區域變數及參數的目前值建立暫時的執行計劃，並在查詢執行後捨棄。
+  代價是每次執行都要編譯。Microsoft 指出，對某些應用程式而言這可能耗時過長。
+- 以常值重複篩選條件是篩選索引的常見做法，適用於程式碼路徑只會讀取該子集的情況。我未在 Microsoft Learn 找到相關說明。
+
+### 列出及刪除統計資料 {#listing-and-dropping-statistics}
+
+以下查詢列出篩選及使用者建立的統計資料，連同其篩選條件、大小及新舊程度。
+屬於篩選索引的篩選統計資料會顯示 `has_filter = 1` 及 `user_created = 0`。
+
+```sql
+SELECT
+    OBJECT_SCHEMA_NAME(s.object_id) AS schema_name,
+    OBJECT_NAME(s.object_id)        AS table_name,
+    s.name                          AS stats_name,
+    s.user_created,
+    s.has_filter,
+    s.filter_definition,
+    s.auto_drop,                    -- remove this line on SQL Server 2019
+    sp.last_updated,
+    sp.rows,
+    sp.unfiltered_rows,
+    sp.rows_sampled,
+    sp.modification_counter
+FROM sys.stats AS s
+JOIN sys.objects AS o
+  ON o.object_id = s.object_id
+OUTER APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) AS sp
+WHERE o.is_ms_shipped = 0
+  AND (s.has_filter = 1 OR s.user_created = 1)
+ORDER BY schema_name, table_name, stats_name;
+```
+
+`auto_drop` 資料行由 SQL Server 2022 起提供，Azure SQL 亦有此資料行。沒有篩選條件的統計資料，其 `filter_definition` 為 NULL。
+
+請以 `DROP STATISTICS` 刪除不再需要的統計資料，這需要資料表的 `ALTER` 權限。它不能刪除索引的統計資料，
+這些統計資料會在索引存在期間一直保留。Microsoft 提醒，刪除統計資料可能改變最佳化工具選擇的執行計劃。
+
+```sql
+DROP STATISTICS dbo.StatsDemoOrders.ST_StatsDemoOrders_Open_OrderDate,
+                dbo.StatsDemoOrders.ST_StatsDemoOrders_Country_Region;
+
+-- Remove the demo table
+DROP TABLE IF EXISTS dbo.StatsDemoOrders;
+```
+
 ## 碎片與頁面密度 {#fragmentation-and-page-density}
 
 兩種不同的狀況都被稱為碎片。
@@ -359,7 +582,7 @@ Microsoft 指出，在許多工作負載中，提高頁面密度比減少碎片�
 它指出維護決策不應只依據固定的碎片或頁面密度門檻。它建議的策略如下。
 
 - 不要假設索引維護一定能改善你的工作負載，請實際量度。
-- 比較維護前後的查詢效能，例如使用查詢存放區。
+- 比較維護前後的查詢效能，例如使用 Query Store。
 - 先嘗試更新統計資料。許多歸功於重建的改善，其實來自重建時執行的統計資料更新。統計資料更新往往只需數分鐘，重建則可能需要數小時。
 - 長期追蹤碎片、頁面密度及查詢效能。只維護效能退化的查詢所依賴的索引，而非所有索引。
 - 在使用量低的時段執行維護，並定期檢討策略。
@@ -738,11 +961,12 @@ EXEC dbo.sp_add_jobserver
 GO
 ```
 
-請在多次試行，並以查詢存放區比較維護前後的效能後，才把索引腳本加入為第二個步驟。
+請在多次試行，並以 Query Store 比較維護前後的效能後，才把索引腳本加入為第二個步驟。
 
 ### Azure SQL Database {#azure-sql-database}
 
-Azure SQL Database 沒有 SQL Server Agent，請改用彈性作業。
+Azure SQL Database 沒有 SQL Server Agent，請改用彈性作業。我的
+[Azure SQL elastic jobs](/docs/cloud/azure/azure-sql-elastic-jobs) 筆記更詳細地介紹代理程式、目標群組、驗證及作業記錄。
 
 - 彈性作業代理程式是一項 Azure 資源。它把作業、排程及記錄儲存在作業資料庫中，作業資料庫是 Azure SQL Database 中一個現有的資料庫。
 - 作業對目標群組執行 T-SQL。目標群組可包含個別資料庫、某伺服器上的所有資料庫或某彈性集區中的所有資料庫，成員在執行時才解析。
@@ -841,12 +1065,13 @@ WHERE wait_type IN (N'LOG_RATE_GOVERNOR', N'POOL_LOG_RATE_GOVERNOR');
 | 只更新有實質修改的統計資料。 | 每小時對每個資料表執行 `UPDATE STATISTICS ... WITH FULLSCAN`。 |
 | 以 `SAMPLED` 模式量度，以便看到頁面密度。 | 只依賴 `LIMITED` 模式及邏輯碎片。 |
 | 以 `page_count` 篩走小型索引。 | 把維護時間花在只有數十個頁面的索引上。 |
-| 以查詢存放區比較維護前後的查詢效能。 | 未檢查效益便照搬百分之五及三十的固定門檻。 |
+| 以 Query Store 比較維護前後的查詢效能。 | 未檢查效益便照搬百分之五及三十的固定門檻。 |
 | 除非索引經常出現頁面分割，否則保持填滿因數為 100 或 0。 | 對整個資料庫降低填滿因數。 |
 | 在 `REORGANIZE` 之後執行 `UPDATE STATISTICS`。 | 以為 `REORGANIZE` 會刷新統計資料。 |
 | 在版本或平台支援時使用線上及可繼續的重建。 | 在辦公時間對繁忙的資料表執行離線重建。 |
 | 先以試行方式列印指令。 | 在正式環境排程一個你未曾閱讀的腳本。 |
 | 按最大的重建規劃交易記錄大小。 | 在維護期間忽略記錄增長、記錄備份及複本延遲。 |
+| 當資料行組合或子集的估計有誤時，建立多資料行或篩選統計資料，並以 `FULLSCAN` 刷新。 | 對小型子集上的篩選統計資料只依賴自動更新。 |
 | 在 Azure SQL Database 使用彈性作業。 | 在 Azure SQL Database 尋找 SQL Server Agent。 |
 
 ## 參考資料
@@ -858,6 +1083,10 @@ WHERE wait_type IN (N'LOG_RATE_GOVERNOR', N'POOL_LOG_RATE_GOVERNOR');
 - [sys.dm_db_stats_properties (Transact-SQL)](https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-db-stats-properties-transact-sql)
 - [sys.stats (Transact-SQL)](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-stats-transact-sql)
 - [DBCC SHOW_STATISTICS (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/database-console-commands/dbcc-show-statistics-transact-sql)
+- [CREATE STATISTICS (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-statistics-transact-sql)
+- [DROP STATISTICS (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/drop-statistics-transact-sql)
+- [Create filtered indexes](https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-filtered-indexes)
+- [Query hints (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/queries/hints-transact-sql-query)
 - [ALTER DATABASE SET options (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql-set-options)
 - [ALTER INDEX (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-index-transact-sql)
 - [sys.dm_db_index_physical_stats (Transact-SQL)](https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-db-index-physical-stats-transact-sql)
@@ -873,3 +1102,4 @@ WHERE wait_type IN (N'LOG_RATE_GOVERNOR', N'POOL_LOG_RATE_GOVERNOR');
 - [Resource management in Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-logical-server)
 - [Resource limits for Azure SQL Managed Instance](https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/resource-limits)
 - [SQL Server Index and Statistics Maintenance (Ola Hallengren, community)](https://ola.hallengren.com/sql-server-index-and-statistics-maintenance.html)
+- [How to create user defined filtered statistics in SQL Server (dbrnd, community)](https://www.dbrnd.com/2016/12/sql-server-how-to-create-user-defined-filtered-statistics/)

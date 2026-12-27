@@ -539,7 +539,7 @@ The logical server connection policy is Redirect, Proxy or Default. With Redirec
 
 ## Index and statistics maintenance
 
-Statistics still drive plan quality in Azure. Statistics updates, rebuild scripts, log rate waits during rebuilds and scheduling with elastic jobs are on [Index and statistics maintenance](/docs/sql-server/index-statistics-maintenance#azure-sql-notes).
+Statistics still drive plan quality in Azure. Statistics updates, rebuild scripts, log rate waits during rebuilds and scheduling with elastic jobs are on [Index and statistics maintenance](/docs/sql-server/index-statistics-maintenance#azure-sql-notes). To set up the elastic job agent itself, see [Azure SQL Elastic Jobs](/docs/cloud/azure/azure-sql-elastic-jobs).
 
 ## Checklist
 

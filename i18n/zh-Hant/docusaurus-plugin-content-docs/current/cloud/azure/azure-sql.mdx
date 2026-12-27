@@ -88,6 +88,8 @@ Azure SQL Database 沒有內建 SQL Server Agent。\
 
 以下腳本使用 Database Scoped Credential。Microsoft 現建議 Elastic Jobs 改用 Microsoft Entra 驗證搭配使用者指派的受控識別（User-assigned Managed Identity），此時可省略 `@credential_name` 與 `@refresh_credential_name`。詳見 [Elastic jobs authentication](https://learn.microsoft.com/en-us/azure/azure-sql/database/elastic-jobs-overview)。
 
+如需使用受控識別的完整步驟，包括入口網站操作、目標群組、排程及監控，請參閱 [Azure SQL 彈性作業](/docs/cloud/azure/azure-sql-elastic-jobs)。
+
 ```SQL
 /****** init agent db  ******/
 CREATE MASTER KEY ENCRYPTION BY PASSWORD='P@ssw0rd';
