@@ -17,6 +17,16 @@ ShigureDD's Blog: a personal knowledge base and blog built with [Docusaurus 3](h
 | `.agents/skills/` | Project skills for agents working on this repo. |
 | `.github/workflows/` | CI: build/deploy, Algolia crawl, Dependabot auto-merge. |
 
+## Principles
+
+Read the matching file before you start. If a change conflicts with one of them, stop and open an issue for the owner.
+
+| File | Answers | Read before |
+| --- | --- | --- |
+| `PRODUCT.md` | 產品原則. What the site is, who it serves, what it will not become. | Adding a section, a page type or a feature. |
+| `DESIGN.md` | 設計原則. How the site looks and moves. | UI, CSS or layout work. |
+| `SECURITY.md` | 我們要防誰. Who we defend against and the rules that follow. | Touching CI, secrets, dependencies or third-party scripts. |
+
 ## Commands
 
 The project uses **Yarn 4** (`.yarn/releases`, `nodeLinker: node-modules`).

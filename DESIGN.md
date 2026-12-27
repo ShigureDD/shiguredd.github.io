@@ -12,6 +12,24 @@ Recommended dials for new work on this site:
 | Variance | 5 | Asymmetric home hero, conventional docs layout everywhere else. |
 | Motion | 3 to 4 | Short entrance motion on the home page only, nothing on docs pages. |
 
+Related files:
+
+- `PRODUCT.md` covers what the site is and who it serves (產品原則).
+- `SECURITY.md` covers who we defend against (我們要防誰).
+
+## Design principles (設計原則)
+
+The numbered sections below are the detail. These rules decide the cases they do not cover.
+
+1. **Content first, decoration last.** Text and code must be easy to read before anything else is added. Docs pages keep the standard Docusaurus layout.
+2. **One accent per theme.** Blue marks links, focus and primary actions. Status colours mean success, warning or danger and nothing else.
+3. **Dark first, light second.** Dark is the default. Check every change in dark mode, then light mode.
+4. **Borders, not shadows.** Surfaces are separated by 1px lines. Dark mode has no shadows on cards.
+5. **Still by default.** Motion appears only on the home page, animates `transform` and `opacity`, and respects `prefers-reduced-motion`.
+6. **Both locales look native.** Font stacks keep the Traditional Chinese fallbacks so zh-Hant pages render well.
+7. **Accessible without exceptions.** Focus styles stay visible and touch targets are at least 44px by 44px.
+8. **The CSS wins.** If this file and the live CSS disagree, fix this file. Record known gaps under Known deviations instead of fixing them in an unrelated change.
+
 ## 1. Visual Theme & Atmosphere
 
 A quiet engineering notebook. The default theme is dark, a cool graphite canvas with raised panels that read like terminal windows and code reviews. The light theme is "drafting paper": an off-white sheet with crisp grey hairlines, ink-dark text and a pale blue reading path rail. Both themes share one restrained blue accent, used for links, focus rings and primary buttons, and little else. Surfaces are separated by 1px borders rather than shadows. The mood is calm, technical and trustworthy: content first, decoration last.

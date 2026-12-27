@@ -7,6 +7,11 @@ This repository builds a static site. The site has no server, no database and no
 3. Published pages do not run hostile script.
 4. The third-party keys compiled into the site cannot do harm.
 
+Related files:
+
+- `PRODUCT.md` covers what the site is and who it serves (產品原則).
+- `DESIGN.md` covers how the site looks (設計原則).
+
 ## Supported versions
 
 Only the `master` branch and the site deployed from it at https://shiguredd.github.io are supported. There are no releases or packages.
