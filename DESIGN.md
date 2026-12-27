@@ -24,8 +24,8 @@ The numbered sections below are the detail. These rules decide the cases they do
 1. **Content first, decoration last.** Text and code must be easy to read before anything else is added. Docs pages keep the standard Docusaurus layout.
 2. **One accent per theme.** Blue marks links, focus and primary actions. Status colours mean success, warning or danger and nothing else.
 3. **Dark first, light second.** Dark is the default. Check every change in dark mode, then light mode.
-4. **Borders, not shadows.** Surfaces are separated by 1px lines. Dark mode has no shadows on cards.
-5. **Still by default.** Motion appears only on the home page, animates `transform` and `opacity`, and respects `prefers-reduced-motion`.
+4. **Borders, not shadows.** Surfaces are separated by 1px lines. Cards have no resting shadow in dark mode.
+5. **Still by default.** Motion beyond hover and focus feedback appears only on the home page. It animates `transform` and `opacity` and respects `prefers-reduced-motion`.
 6. **Both locales look native.** Font stacks keep the Traditional Chinese fallbacks so zh-Hant pages render well.
 7. **Accessible without exceptions.** Focus styles stay visible and touch targets are at least 44px by 44px.
 8. **The CSS wins.** If this file and the live CSS disagree, fix this file. Record known gaps under Known deviations instead of fixing them in an unrelated change.
@@ -139,6 +139,7 @@ The current site does not meet every rule above. These are recorded here so a fu
 
 - **Accent saturation:** the skill asks for an accent below 80% saturation. Drafting Blue (#0969da) is about 92% and Signal Blue (#4d9fff) is 100% in HSL. A calmer option would lower saturation while keeping contrast above WCAG AA.
 - **Primary button glow:** `.button--primary` adds an accent coloured `box-shadow` on hover. The taste rules prefer a border or fill change without glow.
+- **Card hover shadow:** `.card:hover` and `.feature-card:hover` add `box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1)` in both themes, so dark mode cards gain a shadow on hover. Borders alone would match the no shadow rule.
 - **Broad transitions:** `.button` and `.card` in `custom.css` use `transition: all 0.2s ease-in-out` instead of the site easing. Listing the exact properties (for example `color`, `border-color`, `transform`) is cheaper and avoids accidental animation.
 - **Unused motion:** `custom.css` still defines `fadeIn` and `.animate-fade-in`, which do not respect `prefers-reduced-motion`.
 - **Unused hero dot grid:** the light `.hero--primary` rule draws a 20px dot grid, but the home page does not use that Infima hero, so the grid never shows.
