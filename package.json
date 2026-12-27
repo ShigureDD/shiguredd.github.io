@@ -15,7 +15,6 @@
     "typecheck": "tsc",
     "test": "node --test tests/site.test.mjs"
   },
-  "overrides": {},
   "resolutions": {
     "brace-expansion@npm:^2.0.1": "^2.1.7",
     "css-what": "^8.1.0",
@@ -33,11 +32,14 @@
     "ws@npm:^8.18.0": "^8.23.0"
   },
   "dependencies": {
-    "@docusaurus/core": "^3.10.1",
-    "@docusaurus/plugin-google-gtag": "^3.10.1",
-    "@docusaurus/preset-classic": "^3.10.1",
-    "@docusaurus/theme-live-codeblock": "^3.10.1",
-    "@docusaurus/theme-mermaid": "^3.10.1",
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/plugin-content-docs": "^3.10.2",
+    "@docusaurus/plugin-google-gtag": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "@docusaurus/theme-common": "^3.10.2",
+    "@docusaurus/theme-live-codeblock": "^3.10.2",
+    "@docusaurus/theme-mermaid": "^3.10.2",
+    "@docusaurus/utils": "^3.10.2",
     "@iconify-json/logos": "^1.2.9",
     "@mdx-js/react": "^3.0.0",
     "@radix-ui/react-label": "^2.1.7",
@@ -50,17 +52,18 @@
     "redocusaurus": "^2.5.0"
   },
   "devDependencies": {
-    "@docusaurus/module-type-aliases": "^3.10.1",
-    "@docusaurus/tsconfig": "^3.10.1",
-    "@docusaurus/types": "^3.10.1",
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/tsconfig": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
     "@tailwindcss/postcss": "^4.1.13",
+    "@types/react": "^19.1.1",
     "autoprefixer": "^10.4.21",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "postcss": "^8.5.35",
     "tailwind-merge": "^3.3.1",
     "tailwindcss": "^4.1.13",
-    "tw-animate-css": "^1.3.8",
+    "tw-animate-css": "^1.5.0",
     "typescript": "^5.8.3"
   },
   "browserslist": {
