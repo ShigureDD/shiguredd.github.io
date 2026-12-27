@@ -18,8 +18,10 @@ keywords:
   - ValidateScopes ValidateOnBuild
   - IServiceScopeFactory BackgroundService
   - keyed services
+  - AddSingleton factory
+  - register one service with multiple interfaces
 last_update:
-  date: 2026/12/19 GMT+8
+  date: 2026/12/27 GMT+8
   author: ShigureDD
 ---
 
@@ -250,6 +252,63 @@ flowchart TB
 factory 並自行釋放物件。
 :::
 
+## Factory 與實例註冊 {#factory-and-instance-registrations}
+
+每個 `Add{Lifetime}` 方法都有型別形式與 factory 形式，而 `AddSingleton` 另外可以接收一個實例。
+三者的差別在於由誰建立物件、由誰釋放物件：
+
+| 形式 | 範例 | 由容器釋放 | 建構函式引數 |
+| --- | --- | --- | --- |
+| 型別 | `AddSingleton<IClock, SystemClock>()` | 是 | 由容器解析 |
+| Factory | `AddSingleton<IClock>(sp => new FixedClock(start))` | 是 | 可傳入任何值 |
+| 實例 | `AddSingleton<IClock>(new FixedClock(start))` | 否 | 可傳入任何值 |
+
+Scoped 與 transient 服務沒有實例形式。
+
+Factory 的執行次數等於該生命週期建立實例的次數：singleton 執行一次，scoped 服務每個 scope 執行
+一次，transient 則每次解析都執行。容器只會在單一執行緒上呼叫 singleton 的 factory 一次，因此它不必
+是執行緒安全的。Transient 的 factory 可能同時執行，因此必須是執行緒安全的。
+
+Factory 應保持快速且同步。在 factory 內對非同步方法呼叫 `.Result` 可能導致死結（deadlock）。
+請先同步解析服務，之後再於方法中執行非同步工作。
+
+### 多個介面共用同一個實例 {#one-instance-behind-several-interfaces}
+
+每一筆註冊都有各自的實例。因此，以兩個介面註冊同一個類別，會得到**兩個 singleton**：
+
+```csharp
+builder.Services.AddSingleton<IPriceReader, PriceCache>();
+builder.Services.AddSingleton<IPriceWriter, PriceCache>();
+// IPriceReader and IPriceWriter resolve two different PriceCache objects.
+// A price written through IPriceWriter is never seen through IPriceReader.
+```
+
+正確做法是只註冊該類別一次，再以 factory 將每個介面轉交（forward）給它：
+
+```csharp
+builder.Services.AddSingleton<PriceCache>();
+builder.Services.AddSingleton<IPriceReader>(sp => sp.GetRequiredService<PriceCache>());
+builder.Services.AddSingleton<IPriceWriter>(sp => sp.GetRequiredService<PriceCache>());
+```
+
+同樣的模式也適用於 scoped 服務，每個 scope 會共用一個實例。每一筆轉交註冊的生命週期都應與被轉交的
+類別相同。Singleton 轉交至 scoped 註冊即屬 captive dependency（見下一節）。
+
+以下為在 .NET 10.0.14 主控台應用程式中的實測結果。程式印出各實例的 ID，然後釋放 provider：
+
+```text
+two registrations: reader=ctor-a697 writer=ctor-956d
+forwarded: reader=ctor-d85a writer=ctor-d85a concrete=ctor-d85a
+  Disposed ctor-d85a
+  Disposed ctor-d85a
+  Disposed ctor-d85a
+```
+
+:::warning 每一筆註冊各呼叫一次 Dispose
+容器會追蹤每一筆註冊所傳回的物件。使用轉交時，同一個物件由三筆註冊傳回，上面的執行結果顯示
+`Dispose` 被呼叫了三次。請依照 .NET 釋放指引的建議，讓 `Dispose` 具備冪等性（idempotent）。
+:::
+
 ## Captive dependency（被俘的相依性）
 
 *Captive dependency* 指存活期較長的服務持有存活期較短的服務。典型例子是一個 singleton 在建構函式中
@@ -454,6 +513,7 @@ public void Container_has_no_captive_dependencies()
 - [ ] Middleware 在 `InvokeAsync` 而非建構函式中接收 scoped 服務。
 - [ ] Typed `HttpClient` 沒有被注入到 singleton。
 - [ ] 沒有從根 provider 解析可釋放的 transient。
+- [ ] 由多個介面共用的類別只註冊一次並以轉交方式提供，且其 `Dispose` 具備冪等性。
 - [ ] 有一個單元測試以 `ValidateScopes` 和 `ValidateOnBuild` 建立容器。
 
 相關頁面：[Data Access Layer](/docs/dotNet/dal) 與 [CQRS](/docs/dotNet/cqrs)。
@@ -472,3 +532,5 @@ public void Container_has_no_captive_dependencies()
 - [What's new in the .NET 8 runtime：keyed DI services（Microsoft Learn）](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-8/runtime)
 - [HostingHostBuilderExtensions.cs：Development 環境下的 ValidateScopes 與 ValidateOnBuild（dotnet/runtime）](https://github.com/dotnet/runtime/blob/main/src/libraries/Microsoft.Extensions.Hosting/src/HostingHostBuilderExtensions.cs)
 - [.NET 支援政策（dotnet.microsoft.com）](https://dotnet.microsoft.com/platform/support/policy/dotnet-core)
+- [Implement a Dispose method（Microsoft Learn）](https://learn.microsoft.com/dotnet/standard/garbage-collection/implementing-dispose)
+- [AddTransient, AddScoped and AddSingleton services differences（Stack Overflow）](https://stackoverflow.com/questions/38138100/addtransient-addscoped-and-addsingleton-services-differences)

@@ -16,8 +16,10 @@ keywords:
   - ValidateScopes ValidateOnBuild
   - IServiceScopeFactory BackgroundService
   - keyed services
+  - AddSingleton factory
+  - register one service with multiple interfaces
 last_update:
-  date: 2026/12/19 GMT+8
+  date: 2026/12/27 GMT+8
   author: ShigureDD
 ---
 
@@ -254,6 +256,67 @@ you have a memory leak. Resolve disposable transients from a scope, or use a fac
 the object yourself.
 :::
 
+## Factory and instance registrations
+
+Every `Add{Lifetime}` method has a type form and a factory form, and `AddSingleton` also takes an
+instance. They differ in who builds the object and who disposes it:
+
+| Form | Example | Disposed by the container | Constructor arguments |
+| --- | --- | --- | --- |
+| Type | `AddSingleton<IClock, SystemClock>()` | Yes | Resolved from the container |
+| Factory | `AddSingleton<IClock>(sp => new FixedClock(start))` | Yes | Anything you pass |
+| Instance | `AddSingleton<IClock>(new FixedClock(start))` | No | Anything you pass |
+
+There is no instance form for scoped or transient services.
+
+The factory runs once per instance the lifetime creates: once for a singleton, once per scope for a
+scoped service, and on every resolution for a transient. The container calls a singleton factory
+only once, on one thread, so it does not need to be thread-safe. Transient factories can run
+concurrently, so they must be.
+
+Keep factories fast and synchronous. Calling `.Result` on an async method inside a factory can
+deadlock. Resolve the service synchronously and do the async work in a method afterwards.
+
+### One instance behind several interfaces
+
+Each registration gets its own instance. Registering one class under two interfaces therefore gives
+you **two singletons**:
+
+```csharp
+builder.Services.AddSingleton<IPriceReader, PriceCache>();
+builder.Services.AddSingleton<IPriceWriter, PriceCache>();
+// IPriceReader and IPriceWriter resolve two different PriceCache objects.
+// A price written through IPriceWriter is never seen through IPriceReader.
+```
+
+Register the class once and forward each interface to it with a factory:
+
+```csharp
+builder.Services.AddSingleton<PriceCache>();
+builder.Services.AddSingleton<IPriceReader>(sp => sp.GetRequiredService<PriceCache>());
+builder.Services.AddSingleton<IPriceWriter>(sp => sp.GetRequiredService<PriceCache>());
+```
+
+The same pattern works for scoped services and gives one shared instance per scope. Keep every
+forwarding registration on the same lifetime as the class it forwards to. A singleton forwarding to a
+scoped registration is a captive dependency (next section).
+
+Measured on .NET 10.0.14 in a console app that prints each instance ID, then disposes the provider:
+
+```text
+two registrations: reader=ctor-a697 writer=ctor-956d
+forwarded: reader=ctor-d85a writer=ctor-d85a concrete=ctor-d85a
+  Disposed ctor-d85a
+  Disposed ctor-d85a
+  Disposed ctor-d85a
+```
+
+:::warning Dispose runs once per registration
+The container tracks the object each registration returns. With forwarding, one object comes back
+from three registrations, and the run above shows `Dispose` called on it three times. Make `Dispose`
+idempotent, as the .NET dispose guidance recommends.
+:::
+
 ## Captive dependencies
 
 A *captive dependency* is a longer-lived service holding on to a shorter-lived one. The classic
@@ -466,6 +529,7 @@ This works best if your registrations live in extension methods (`AddShopService
 - [ ] Middleware takes scoped services in `InvokeAsync`, not the constructor.
 - [ ] Typed `HttpClient`s are not injected into singletons.
 - [ ] Disposable transients are not resolved from the root provider.
+- [ ] A class shared by several interfaces is registered once and forwarded, and its `Dispose` is idempotent.
 - [ ] A unit test builds the container with `ValidateScopes` and `ValidateOnBuild`.
 
 Related: [Data Access Layer](/docs/dotNet/dal) and [CQRS](/docs/dotNet/cqrs).
@@ -484,3 +548,5 @@ Related: [Data Access Layer](/docs/dotNet/dal) and [CQRS](/docs/dotNet/cqrs).
 - [What's new in the .NET 8 runtime: keyed DI services (Microsoft Learn)](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-8/runtime)
 - [HostingHostBuilderExtensions.cs: ValidateScopes and ValidateOnBuild in Development (dotnet/runtime)](https://github.com/dotnet/runtime/blob/main/src/libraries/Microsoft.Extensions.Hosting/src/HostingHostBuilderExtensions.cs)
 - [.NET support policy (dotnet.microsoft.com)](https://dotnet.microsoft.com/platform/support/policy/dotnet-core)
+- [Implement a Dispose method (Microsoft Learn)](https://learn.microsoft.com/dotnet/standard/garbage-collection/implementing-dispose)
+- [AddTransient, AddScoped and AddSingleton services differences (Stack Overflow)](https://stackoverflow.com/questions/38138100/addtransient-addscoped-and-addsingleton-services-differences)
