@@ -6,6 +6,7 @@ tags:
   - .net
   - ASP.NET Core
   - OpenTelemetry
+  - Observability
   - Hangfire
 keywords:
   - apm
@@ -146,7 +147,7 @@ draft convention that may change.
 A lab app on .NET 10 used Hangfire 1.8.25 with in-memory storage, server and client in one process,
 and an in-memory exporter. `POST /orders` enqueued a job. The job called `GET /ping` through
 `IHttpClientFactory`. The app then called `GET /boom`, which throws. Trace and span ids are cut to
-8 and 6 characters.
+8 and 6 characters. Some lines and tags are left out, including the client span of `GET /boom`.
 
 ```text
 0321cc95 c882a9 parent=-      Client   System.Net.Http                  "POST"                    status=Unset
@@ -304,8 +305,8 @@ export OTEL_TRACES_SAMPLER=xray
 export OTEL_TRACES_SAMPLER_ARG=http://127.0.0.1:2000
 ```
 
-On EKS, the CloudWatch Observability add-on injects the same agent through a pod annotation. See the
-AWS guide for EKS and ECS.
+On EKS, the CloudWatch Observability add-on injects the same agent through a pod annotation. See
+[Enable your applications on Amazon EKS clusters](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-Enable-EKS.html).
 
 The ADOT steps are sourced from the AWS guide and were not run. Hangfire spans under ADOT
 auto-instrumentation were not tested. Check them on a test instance before you rely on them.
@@ -370,4 +371,5 @@ the request that enqueued it.
 - [Azure Monitor: Investigate failures, performance and transactions](https://learn.microsoft.com/en-us/azure/azure-monitor/app/transaction-search-and-diagnostics)
 - [Amazon CloudWatch: Application Signals supported systems](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-supportmatrix.html)
 - [Amazon CloudWatch: Enable Application Signals on Amazon EC2](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-Enable-EC2Main.html)
+- [Amazon CloudWatch: Enable Application Signals on Amazon EKS](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-Enable-EKS.html)
 - [Amazon CloudWatch: Monitor applications with Application Signals](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Services.html)

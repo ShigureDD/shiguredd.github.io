@@ -6,6 +6,7 @@ tags:
   - .net
   - ASP.NET Core
   - OpenTelemetry
+  - Observability
   - Hangfire
 keywords:
   - apm
@@ -142,7 +143,7 @@ Beta 套件亦會記錄工作流程指標，例如 `workflow.execution.duration`
 
 實驗應用程式在 .NET 10 上使用 Hangfire 1.8.25，配合記憶體儲存體，伺服器和用戶端在同一個程序內，並使用
 記憶體匯出工具。`POST /orders` 把一個工作加入佇列。該工作透過 `IHttpClientFactory` 呼叫 `GET /ping`。
-應用程式其後呼叫會擲出例外的 `GET /boom`。追蹤 ID 和 span ID 分別截短為 8 及 6 個字元。
+應用程式其後呼叫會擲出例外的 `GET /boom`。追蹤 ID 和 span ID 分別截短為 8 及 6 個字元。部分行和標籤已省略，包括 `GET /boom` 的用戶端 span。
 
 ```text
 0321cc95 c882a9 parent=-      Client   System.Net.Http                  "POST"                    status=Unset
@@ -291,8 +292,8 @@ export OTEL_TRACES_SAMPLER=xray
 export OTEL_TRACES_SAMPLER_ARG=http://127.0.0.1:2000
 ```
 
-在 EKS 上，CloudWatch Observability 附加元件透過 Pod 註解注入相同的代理程式。EKS 和 ECS 的做法請參閱
-AWS 指南。
+在 EKS 上，CloudWatch Observability 附加元件透過 Pod 註解注入相同的代理程式。請參閱
+[Enable your applications on Amazon EKS clusters](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-Enable-EKS.html)。
 
 ADOT 步驟取自 AWS 指南，並未實際執行。ADOT 自動檢測下的 Hangfire span 亦未有測試。依賴前請先在測試執行個體上
 查核。
@@ -313,7 +314,7 @@ ADOT 步驟取自 AWS 指南，並未實際執行。ADOT 自動檢測下的 Hang
 
 | 方式 | 在哪裏決定 | 取捨 |
 | --- | --- | --- |
-| 前端取樣（Head sampling） | 追蹤開始時，例如保留 10% 的追蹤 ID | 便宜而簡單。可能會丟棄唯一失敗的追蹤 |
+| 頭部取樣（Head sampling） | 追蹤開始時，例如保留 10% 的追蹤 ID | 便宜而簡單。可能會丟棄唯一失敗的追蹤 |
 | 尾端取樣（Tail sampling） | span 完成後，通常在 Collector 中 | 可以保留所有錯誤和緩慢的追蹤。需要 Collector 和記憶體 |
 | Azure 發行版本預設 | 每秒 5 個追蹤 | 在負載下保持成本穩定 |
 
@@ -354,4 +355,5 @@ OTEL_TRACES_SAMPLER_ARG=0.1
 - [Azure Monitor: Investigate failures, performance and transactions](https://learn.microsoft.com/en-us/azure/azure-monitor/app/transaction-search-and-diagnostics)
 - [Amazon CloudWatch: Application Signals supported systems](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-supportmatrix.html)
 - [Amazon CloudWatch: Enable Application Signals on Amazon EC2](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-Enable-EC2Main.html)
+- [Amazon CloudWatch: Enable Application Signals on Amazon EKS](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Application-Signals-Enable-EKS.html)
 - [Amazon CloudWatch: Monitor applications with Application Signals](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Services.html)
