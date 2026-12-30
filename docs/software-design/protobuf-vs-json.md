@@ -37,7 +37,7 @@ This page compares them with a small C# lab on .NET 10. Every number and output 
 | Schema | Required (`.proto`) | Optional (OpenAPI, JSON Schema) |
 | Browser support | Needs gRPC-Web and a proxy, or JSON transcoding | Native |
 | Debugging | Needs the schema and a tool | `curl` and your eyes |
-| Rename a field | Safe | Breaking |
+| Rename a field | Safe in binary | Breaking |
 | Renumber a field | Breaking | Not applicable |
 | Add a field, old reader | Ignored and preserved | Ignored by default in System.Text.Json, rejected by default in ProtoJSON |
 | 64-bit integers | Exact | Lose precision in JavaScript above 2^53 |
@@ -175,7 +175,7 @@ ProtoJSON                 1426     295     229
 
 What the numbers show:
 
-- Raw, Protobuf is about 3.1 times smaller than System.Text.Json. Field names and digits as text are most of the difference.
+- Raw, Protobuf is about a third of the size of System.Text.Json. Field names and digits as text are most of the difference.
 - Compression narrows the gap a lot. With Brotli the difference is 162 bytes against 200. If your traffic already goes through HTTP compression, the size win is smaller than the raw numbers suggest.
 - ProtoJSON is bigger than the hand-written DTO. It writes `int64` values as quoted strings and enum names in full (`ORDER_STATUS_PAID`).
 
@@ -229,7 +229,7 @@ Rules that keep a Protobuf contract safe:
 - Never reuse a field number. Reusing one can corrupt data or leak it into the wrong field.
 - When you delete a field, reserve its number and its name. Reserving the name keeps ProtoJSON and text format parsing working.
 - Do not change a field's type, even when the wire allows it. It is hard to roll out safely.
-- Add new enum values freely, but start every enum with a zero value named `..._UNSPECIFIED`.
+- Add new enum values freely in binary. An old binary reader keeps an unknown value as its number. An old ProtoJSON reader fails on the new name, or reads it as the zero value with `WithIgnoreUnknownFields(true)`. Start every enum with a zero value named `..._UNSPECIFIED`.
 - Field numbers go from 1 to 536,870,911. Numbers 19,000 to 19,999 are reserved for the Protobuf implementation.
 
 ```protobuf
@@ -245,7 +245,7 @@ message Product {
 
 ## Field presence and default values
 
-In proto3, a plain scalar field has implicit presence. If it holds its default value (0, empty string, false), it is not written, and the reader cannot tell "set to 0" from "not sent". Add `optional` when that difference matters. The Protobuf team recommends `optional` for proto3 unless you have a reason not to, and presence tracking has been on by default since protobuf 3.15.
+In proto3, a plain scalar field has implicit presence. If it holds its default value (0, empty string, false), it is not written, and the reader cannot tell "set to 0" from "not sent". Add `optional` when that difference matters. The Protobuf team recommends `optional` for proto3 unless you have a reason not to, and proto3 `optional` has worked without an experimental flag since protoc 3.15.
 
 The generated C# class gives an `optional` field a `HasXxx` property and a `ClearXxx()` method. The lab checks `optional string note = 6;`.
 

@@ -37,7 +37,7 @@ JSON 是任何工具都能讀取的文字格式。Protocol Buffers（Protobuf）
 | Schema | 必需（`.proto`） | 可選（OpenAPI、JSON Schema） |
 | 瀏覽器支援 | 需要 gRPC-Web 加代理，或 JSON 轉碼 | 原生支援 |
 | 除錯 | 需要 schema 及工具 | `curl` 加肉眼即可 |
-| 重新命名欄位 | 安全 | 破壞相容性 |
+| 重新命名欄位 | 二進位格式下安全 | 破壞相容性 |
 | 更改欄位編號 | 破壞相容性 | 不適用 |
 | 新增欄位，舊讀取端 | 忽略並保留 | System.Text.Json 預設忽略，ProtoJSON 預設拒絕 |
 | 64 位元整數 | 精確 | 在 JavaScript 中超過 2^53 會失去精度 |
@@ -175,7 +175,7 @@ ProtoJSON                 1426     295     229
 
 數字顯示：
 
-- 原始大小方面，Protobuf 約比 System.Text.Json 小 3.1 倍。差距主要來自欄位名稱及以文字表示的數字。
+- 原始大小方面，Protobuf 約為 System.Text.Json 的三分之一。差距主要來自欄位名稱及以文字表示的數字。
 - 壓縮大幅收窄差距。使用 Brotli 時，差距只是 162 位元組對 200 位元組。如果你的流量已經經過 HTTP 壓縮，大小上的優勢比原始數字所示的小。
 - ProtoJSON 比手寫的 DTO 更大。它把 `int64` 值寫成帶引號的字串，並完整寫出列舉名稱（`ORDER_STATUS_PAID`）。
 
@@ -229,7 +229,7 @@ JSON:   V1 re-serialized as {"sku":"SKU-1","name":"Coffee mug"}
 - 永不重用欄位編號。重用編號可能損壞資料，或令資料洩漏到錯誤的欄位。
 - 刪除欄位時，保留其編號及名稱。保留名稱可令 ProtoJSON 及文字格式解析繼續正常運作。
 - 不要更改欄位的類型，即使線上格式容許。這很難安全地推出。
-- 可以隨意新增列舉值，但每個列舉都要以名為 `..._UNSPECIFIED` 的零值開始。
+- 二進位格式下可以隨意新增列舉值。舊的二進位讀取端會以數字保留未知值。舊的 ProtoJSON 讀取端遇到新名稱會解析失敗，若使用 `WithIgnoreUnknownFields(true)` 則會讀成零值。每個列舉都要以名為 `..._UNSPECIFIED` 的零值開始。
 - 欄位編號範圍是 1 至 536,870,911。19,000 至 19,999 保留給 Protobuf 實作使用。
 
 ```protobuf
@@ -245,7 +245,7 @@ message Product {
 
 ## 欄位存在性與預設值
 
-在 proto3 中，普通純量欄位具有隱含存在性（implicit presence）。如果它持有預設值（0、空字串、false），便不會寫出，讀取端無法分辨「設為 0」與「沒有傳送」。當這個分別重要時，加上 `optional`。Protobuf 團隊建議在 proto3 中使用 `optional`，除非你有不使用的理由，而存在性追蹤自 protobuf 3.15 起已預設啟用。
+在 proto3 中，普通純量欄位具有隱含存在性（implicit presence）。如果它持有預設值（0、空字串、false），便不會寫出，讀取端無法分辨「設為 0」與「沒有傳送」。當這個分別重要時，加上 `optional`。Protobuf 團隊建議在 proto3 中使用 `optional`，除非你有不使用的理由，而自 protoc 3.15 起，proto3 的 `optional` 已不再需要實驗性旗標。
 
 產生的 C# 類別會為 `optional` 欄位提供 `HasXxx` 屬性及 `ClearXxx()` 方法。實驗檢查 `optional string note = 6;`。
 
