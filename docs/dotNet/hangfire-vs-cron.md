@@ -59,7 +59,7 @@ The table is the part that decides most cases. "Not built in" means you have to 
 | Scheduler | Retry on failure | Overlapping runs | Missed run (scheduler was down) | Time zone |
 | --- | --- | --- | --- | --- |
 | Hangfire recurring job | Yes. `AutomaticRetry`, 10 attempts by default | `[DisableConcurrentExecution]`, a best-effort lock | `MisfireHandling`. `Relaxed` (default) runs once, `Strict` runs every missed occurrence, `Ignorable` skips runs more than 30 seconds late | UTC unless `RecurringJobOptions.TimeZone` is set |
-| Linux cron | Not built in | Not built in. Wrap the command in `flock` | Not run. During a DST change, skipped times never run and repeated times run twice | System zone, or `CRON_TZ` in the crontab |
+| Linux cron | Not built in | Not built in. Wrap the command in `flock` | Not run. For a DST change of under 3 hours, cronie runs fixed-time jobs from the skipped hour at once and does not run them twice in a repeated hour. Jobs that run hourly or more often follow the clock | System zone, or `CRON_TZ` in the crontab |
 | Windows Task Scheduler | "If the task fails, restart every" with a restart count | "If the task is already running" policy. Run in parallel, queue, do not start a new instance, or stop the existing one | "Run task as soon as possible after a scheduled start is missed", started after a delay (10 minutes by default) | The trigger's `StartBoundary`, which carries a UTC offset such as `+08:00` |
 | Kubernetes CronJob | The Job's `backoffLimit` retries failed Pods | `concurrencyPolicy`. `Allow` (default), `Forbid` or `Replace` | Starts the most recent missed run. `startingDeadlineSeconds` skips runs that are too late | `.spec.timeZone`, otherwise the kube-controller-manager's zone |
 | Amazon EventBridge Scheduler | Retry policy. Up to 185 retries within up to 24 hours, then an optional SQS dead-letter queue | Not built in. Delivery is at least once | Serverless, so there is no scheduler host to go down | `ScheduleExpressionTimezone` per schedule |
@@ -174,7 +174,7 @@ RESULT Strict: 3 run(s)
 
 - `Strict` ran once per missed occurrence. Use it when every run counts, such as daily billing.
 - `Relaxed` ran once. Use it for cleanup, where one catch-up run is enough.
-- `Ignorable` did not run. Use it for sends that are wrong when late, such as a 9 am reminder.
+- `Ignorable` did not run, so the log has no RESULT line for it. Use it for sends that are wrong when late, such as a 9 am reminder.
 
 `Ignorable` is not "skip every late run". The scheduler still creates the job when the occurrence is
 at most 2 × `SchedulePollingInterval` old, which is 30 seconds by default. In an earlier run the
@@ -209,6 +209,7 @@ server started 6 seconds after an occurrence, and `Ignorable` ran once.
 - [Hangfire: Throttling (DisableConcurrentExecution)](https://docs.hangfire.io/en/latest/background-processing/throttling.html)
 - [Hangfire: Dealing with Exceptions (AutomaticRetry)](https://docs.hangfire.io/en/latest/background-processing/dealing-with-exceptions.html)
 - [crontab(5) manual page](https://man7.org/linux/man-pages/man5/crontab.5.html)
+- [cron(8) manual page (Daylight Saving Time)](https://man7.org/linux/man-pages/man8/cron.8.html)
 - [Kubernetes: CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)
 - [Amazon EventBridge Scheduler User Guide: What is EventBridge Scheduler?](https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html)
 - [EventBridge Scheduler API: RetryPolicy](https://docs.aws.amazon.com/scheduler/latest/APIReference/API_RetryPolicy.html)

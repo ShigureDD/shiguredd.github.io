@@ -24,12 +24,12 @@ last_update:
 
 兩者都能按排程執行程式碼，分別在於由誰建立工作，以及執行失敗、重疊或錯過排程時會發生甚麼事。本頁把
 Hangfire 週期性工作與五種常見的 cron 式排程器作比較，最後給出經驗法則。Hangfire 範例應用程式見
-[Hangfire Background Jobs](./hangfire.md)。
+[在 ASP.NET Core 使用 Hangfire 執行背景工作](./hangfire.md)。
 
 ## 簡短答案
 
 - **選用 cron 工作**：工作只由時間觸發，可以獨立作為指令碼、主控台應用程式或容器執行，而且失敗後可以等下一次排程或依賴平台的重試。
-- **選用 Hangfire**：.NET 應用程式會在執行期間建立工作（因應請求、延遲之後、另一項工作之後），你需要自動重試和儀表板，而且工作要用到應用程式的程式碼、DI 和資料庫。
+- **選用 Hangfire**：.NET 應用程式會在執行期間建立工作（因應請求、延遲之後、另一項工作之後），你需要自動重試和控制台，而且工作要用到應用程式的程式碼、DI 和資料庫。
 - **兩者並用**：排程屬於平台，但工作屬於應用程式。由雲端排程器呼叫端點，端點再把工作加入 Hangfire 佇列。
 
 ## 決策流程
@@ -42,7 +42,7 @@ flowchart TD
   Q2 -->|"否"| CRON["Cron 工作：cron、工作排程器、CronJob 或雲端排程器"]
   Q2 -->|"是"| Q3{"是否已有長期運作、配備持久 Hangfire 儲存的應用程式？"}
   Q3 -->|"是"| HF
-  Q3 -->|"否"| Q4{"是否需要每次執行的重試、歷史記錄和儀表板？"}
+  Q3 -->|"否"| Q4{"是否需要每次執行的重試、歷史記錄和控制台？"}
   Q4 -->|"是"| HFW["在 worker service 中執行 Hangfire"]
   Q4 -->|"否"| CRONAPP["由 cron 工作執行 .NET 主控台應用程式"]
 ```
@@ -54,7 +54,7 @@ flowchart TD
 | 排程器 | 失敗時重試 | 重疊執行 | 錯過的排程（排程器停機） | 時區 |
 | --- | --- | --- | --- | --- |
 | Hangfire 週期性工作 | 有。`AutomaticRetry`，預設 10 次 | `[DisableConcurrentExecution]`，盡力而為的鎖 | `MisfireHandling`。`Relaxed`（預設）執行一次，`Strict` 每個錯過的時間各執行一次，`Ignorable` 略過遲於 30 秒的執行 | 除非設定 `RecurringJobOptions.TimeZone`，否則為 UTC |
-| Linux cron | 沒有內建 | 沒有內建。用 `flock` 包住指令 | 不會執行。夏令時間切換時，被跳過的時間永不執行，重複的時間會執行兩次 | 系統時區，或 crontab 中的 `CRON_TZ` |
+| Linux cron | 沒有內建 | 沒有內建。用 `flock` 包住指令 | 不會執行。夏令時間變動少於 3 小時時，cronie 會立即執行被跳過時段內的固定時間工作，在重複的時段內亦不會再執行一次。每小時或更頻繁執行的工作則按時鐘排程 | 系統時區，或 crontab 中的 `CRON_TZ` |
 | Windows 工作排程器 | 「If the task fails, restart every」及重新啟動次數 | 「If the task is already running」規則。平行執行、排入佇列、不啟動新執行個體，或停止現有執行個體 | 「Run task as soon as possible after a scheduled start is missed」，延遲後才啟動（預設 10 分鐘） | 觸發程序的 `StartBoundary`，附帶 UTC 偏移，例如 `+08:00` |
 | Kubernetes CronJob | 由 Job 的 `backoffLimit` 重試失敗的 Pod | `concurrencyPolicy`。`Allow`（預設）、`Forbid` 或 `Replace` | 只啟動最近一次錯過的執行。`startingDeadlineSeconds` 會略過太遲的執行 | `.spec.timeZone`，否則為 kube-controller-manager 的時區 |
 | Amazon EventBridge Scheduler | 重試政策。最多 185 次重試、最長 24 小時，之後可送往 SQS 死信佇列 | 沒有內建。傳遞為至少一次 | 無伺服器，沒有會停機的排程主機 | 每個排程的 `ScheduleExpressionTimezone` |
@@ -69,10 +69,10 @@ flowchart TD
 
 | | Hangfire | Cron 工作 |
 | --- | --- | --- |
-| 觸發方式 | 時間、應用程式程式碼（`Enqueue`、`Schedule`、`ContinueJobWith`）及儀表板 | 只有時間，另可從主控台或 CLI 手動執行 |
+| 觸發方式 | 時間、應用程式程式碼（`Enqueue`、`Schedule`、`ContinueJobWith`）及控制台 | 只有時間，另可從主控台或 CLI 手動執行 |
 | 執行內容 | .NET 應用程式或 worker service 中的公開方法 | 任何執行檔、指令碼或容器 |
 | 需要 | 持久儲存（SQL Server、PostgreSQL、Redis）和長期運作的伺服器處理程序 | 一部主機、一個叢集或一項雲端服務 |
-| 可見度 | 儀表板列出成功、失敗和重試中的工作及其參數 | 日誌、結束代碼和平台指標 |
+| 可見度 | 控制台列出成功、失敗和重試中的工作及其參數 | 日誌、結束代碼和平台指標 |
 | 排程存放於 | 應用程式程式碼，隨應用程式部署 | crontab、工作 XML、Kubernetes YAML 或基礎設施即程式碼 |
 | 資源 | 與應用程式共用 CPU 和記憶體 | 獨立的處理程序、Pod 或函式 |
 | 成本 | 在已付費的應用程式內執行 | 無伺服器選項閒置時不收費 |
@@ -95,7 +95,7 @@ flowchart TD
 ## 兩者並用
 
 讓平台負責時鐘，Hangfire 負責工作。EventBridge Scheduler、Kubernetes CronJob 或 Azure Functions
-計時器呼叫一個需要驗證的端點，端點再把工作加入佇列。應用程式保留重試、DI 和儀表板，而應用程式縮減時排程依然有效。
+計時器呼叫一個需要驗證的端點，端點再把工作加入佇列。應用程式保留重試、DI 和控制台，而應用程式縮減時排程依然有效。
 
 ```csharp
 // Called by the external scheduler. Do not also register the same work
@@ -157,7 +157,7 @@ RESULT Strict: 3 run(s)
 
 - `Strict` 每個錯過的時間各執行一次。適用於每次都不可遺漏的工作，例如每日計費。
 - `Relaxed` 只執行一次。適用於清理工作，補執行一次已足夠。
-- `Ignorable` 沒有執行。適用於延遲發送即屬錯誤的工作，例如上午 9 時的提醒。
+- `Ignorable` 沒有執行，所以日誌中沒有它的 RESULT 行。適用於延遲發送即屬錯誤的工作，例如上午 9 時的提醒。
 
 `Ignorable` 並非「略過所有遲到的執行」。若排定時間距今不超過 2 × `SchedulePollingInterval`（預設為 30 秒），排程器仍會建立工作。在較早的一次測試中，伺服器於排定時間後 6 秒啟動，`Ignorable` 便執行了一次。
 
@@ -174,7 +174,7 @@ RESULT Strict: 3 run(s)
 
 - **Windows 工作排程器**：工作內容的 **Settings** 索引標籤，包括「Run task as soon as possible after a scheduled start is missed」、「If the task fails, restart every」及「If the task is already running, then the following rule applies」。此處列出英文介面的名稱，中文版 Windows 的字眼未經核實。
 - **EventBridge Scheduler 主控台**：**Create schedule**，然後到 **Settings** 頁面，重試政策、事件最長保留時間和死信佇列都在此設定。
-- **Hangfire 儀表板**：**Recurring Jobs** 列出每項工作的 CRON、時區、下次執行時間及 **Trigger now** 按鈕。**Retries** 和 **Failed** 顯示需要處理的執行。
+- **Hangfire 控制台**：**Recurring Jobs** 列出每項工作的 CRON、時區、下次執行時間及 **Trigger now** 按鈕。**Retries** 和 **Failed** 顯示需要處理的執行。
 
 ## 參考資料
 
@@ -185,6 +185,7 @@ RESULT Strict: 3 run(s)
 - [Hangfire: Throttling (DisableConcurrentExecution)](https://docs.hangfire.io/en/latest/background-processing/throttling.html)
 - [Hangfire: Dealing with Exceptions (AutomaticRetry)](https://docs.hangfire.io/en/latest/background-processing/dealing-with-exceptions.html)
 - [crontab(5) manual page](https://man7.org/linux/man-pages/man5/crontab.5.html)
+- [cron(8) manual page (Daylight Saving Time)](https://man7.org/linux/man-pages/man8/cron.8.html)
 - [Kubernetes: CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)
 - [Amazon EventBridge Scheduler User Guide: What is EventBridge Scheduler?](https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html)
 - [EventBridge Scheduler API: RetryPolicy](https://docs.aws.amazon.com/scheduler/latest/APIReference/API_RetryPolicy.html)
