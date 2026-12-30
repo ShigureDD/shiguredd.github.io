@@ -126,6 +126,8 @@ NSG 是有狀態的允許/拒絕清單，按 5-tuple (來源、來源埠、目�
 
 如果你使用 Azure Virtual Network Manager，它的 security admin rule 會在 NSG 規則之前評估。「Deny」和「Always allow」admin rule 會結束評估；「Allow」admin rule 則繼續交由 NSG 處理。
 
+入口網站步驟、應用程式安全性群組、effective security rules 及 IP flow verify，見 [Azure 網絡安全性群組](./network-security-groups.md)。
+
 ### 路由與路由表
 
 - 每個子網絡都有系統路由：VNet 位址空間、指向 Internet 的 `0.0.0.0/0`，以及部分私有範圍的 `None` (丟棄) 路由。Peering、閘道和 service endpoint 會再加入更多路由。

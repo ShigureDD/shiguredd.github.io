@@ -126,6 +126,8 @@ Note that `VirtualNetwork` includes peered VNets and on-premises ranges learned 
 
 If you use Azure Virtual Network Manager, its security admin rules are evaluated before NSG rules. "Deny" and "Always allow" admin rules end evaluation; "Allow" admin rules continue to the NSG.
 
+For portal steps, application security groups, effective security rules and IP flow verify, see [Azure Network Security Groups](./network-security-groups.md).
+
 ### Routing and route tables
 
 - Every subnet gets system routes: the VNet address space, `0.0.0.0/0` to Internet, and `None` (drop) routes for some private ranges. Peering, gateways and service endpoints add more.
