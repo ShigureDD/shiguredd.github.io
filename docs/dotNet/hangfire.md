@@ -430,6 +430,7 @@ Keep the app always running, or host the server in a separate worker service.
 - [ ] Long jobs accept a `CancellationToken`.
 - [ ] Recurring jobs have a time zone and a server that is always running.
 - [ ] Logs and alerts on the **Failed** job count.
+- [ ] Job spans join the request trace. See [APM with OpenTelemetry](./apm-opentelemetry.md).
 
 ## References
 
