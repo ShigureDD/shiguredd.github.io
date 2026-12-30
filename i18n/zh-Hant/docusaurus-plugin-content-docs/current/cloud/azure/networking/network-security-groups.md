@@ -46,7 +46,7 @@ last_update:
 | 項目 | 值 |
 | --- | --- |
 | 狀態 | 有狀態。已允許流量的回程流量不需要額外規則。 |
-| 附加對象 | 子網絡、NIC 或兩者。必須與資源位於相同區域及訂用帳戶。 |
+| 附加對象 | 子網絡、NIC 或兩者。 |
 | 自訂規則優先順序 | 100 至 4096。數字越小越優先。第一條符合的規則即停止處理。 |
 | 預設規則優先順序 | 65000、65001、65500。不能刪除，只能覆寫。 |
 | 協定 | TCP、UDP、ICMP、ESP、AH 或 Any。入口網站不提供 ESP 和 AH，需使用 ARM 範本。 |
@@ -77,8 +77,8 @@ flowchart LR
 
 - 入站規則看到的是私有 IP。Azure 會先把公用 IP 轉換為私有 IP，然後才執行 NSG。出站規則則在私有 IP 轉換為公用 IP 之前執行。規則應以私有 IP 撰寫。
 - 子網絡和 NIC 都沒有 NSG 時，VM 的出站流量不受限制。來自互聯網、指向 Standard 公用 IP 的入站流量仍然會被封鎖，因為 Standard 公用 IP 預設是安全的。
-- 指向 Azure 平台位址 `168.63.129.16` 和 `169.254.169.254` (DHCP、DNS、IMDS 及健康探測) 的流量預設不受 NSG 規則影響。如需刻意封鎖，請使用 `AzurePlatformDNS`、`AzurePlatformIMDS` 和 `AzurePlatformLKM` service tag。
-- 在隨用隨付、MSDN、免費試用及 CSP 訂用帳戶上，出站 TCP 埠 25 由平台封鎖，與 NSG 設定無關。
+- 指向 Azure 平台位址 `168.63.129.16` 和 `169.254.169.254` (DHCP、DNS、IMDS 及健康監控) 的流量預設不受 NSG 規則影響。如需刻意封鎖，請使用 `AzurePlatformDNS`、`AzurePlatformIMDS` 和 `AzurePlatformLKM` service tag。來自 `168.63.129.16` 的 Load Balancer 健康探測則不同。NSG 規則會評估這些探測，因此需要在任何寬鬆的拒絕規則之上允許 `AzureLoadBalancer`。
+- 在隨用隨付、MSDN、免費試用及 CSP 訂用帳戶上，出站 TCP 埠 25 由平台封鎖，與 NSG 設定無關。Enterprise Dev/Test 訂用帳戶亦預設封鎖，但可申請解除。
 
 ## 預設規則
 
@@ -206,7 +206,7 @@ ASG 讓你寫出「Web 伺服器可以經 1433 存取資料庫伺服器」這類
    | 3900 | Allow-AzureLoadBalancer-Inbound | Service tag `AzureLoadBalancer` | Any | `*` | 允許 |
    | 4000 | Deny-VNet-Inbound | Service tag `VirtualNetwork` | Any | `*` | 拒絕 |
 
-4. 在 **Settings** 下選擇 **Outbound security rules**，然後選擇 **+ Add**。把 **Source** 設為 **Service Tag** 並選 `VirtualNetwork`，**Destination** 設為 **Service Tag** 並選 `Storage.EastAsia`，埠 `443`，協定 TCP，優先順序 `100`，名稱 `Allow-Storage-EastAsia-Outbound`，然後選擇 **Add**。
+4. 在 **Settings** 下選擇 **Outbound security rules**，然後選擇 **+ Add**。把 **Source** 設為 **Service Tag** 並選 `VirtualNetwork`，**Destination** 設為 **Service Tag** 並選 `Storage.EastAsia`，埠 `443`，協定 TCP，優先順序 `100`，名稱 `Allow-Storage-EastAsia-Outbound`，然後選擇 **Add**。這條允許規則本身不會限制任何流量，因為預設的 `AllowInternetOutBound` 規則 (65001) 仍然容許所有出站流量。如要收緊出站流量，請另外以較低優先順序 (例如 `4000`) 新增一條拒絕 `Internet` service tag 的出站規則。
 
 ### 5. 把 NSG 關聯到子網絡
 
@@ -233,7 +233,7 @@ IP flow verify 需要 VM 所在區域有 Network Watcher，並且只測試 TCP �
 
 ## Terraform
 
-以下設定建基於 [Azure Virtual Network](/docs/cloud/azure/networking/virtual-network) 的 `providers.tf` 和 `network.tf`。我已在 Terraform 1.16 及 azurerm 5.16.0 上以 `terraform validate` 檢查，但沒有 apply。任何 apply 之前，請先執行 `terraform plan` 並審閱結果。
+以下設定建基於 [Azure Virtual Network](/docs/cloud/azure/networking/virtual-network) 的 `providers.tf` 和 `network.tf`。下方的 `nsg.tf` 會取代該頁的 `nsg.tf`。兩者使用相同的資源位址，同時保留兩個檔案會產生重複資源。我已在 Terraform 1.16 及 azurerm 5.16.0 上以 `terraform validate` 檢查，但沒有 apply。任何 apply 之前，請先執行 `terraform plan` 並審閱結果。
 
 不要把 `azurerm_network_security_group` 的內嵌 `security_rule` 區塊與獨立的 `azurerm_network_security_rule` 資源混合使用。Provider 文件警告兩者會互相衝突並覆寫對方。本頁使用獨立的規則資源。
 
@@ -256,7 +256,7 @@ resource "azurerm_network_security_group" "app" {
   resource_group_name = azurerm_resource_group.net.name
 }
 
-# HTTPS from the load balancer subnet to web servers only
+# HTTPS from the Application Gateway subnet to web servers only
 resource "azurerm_network_security_rule" "https_lb_to_web" {
   name                                       = "Allow-Https-From-Lb-To-Web"
   priority                                   = 100
@@ -389,7 +389,7 @@ az network asg create \
   --name asg-web \
   --location eastasia
 
-# Allow HTTPS from the load balancer subnet to the asg-web group
+# Allow HTTPS from the Application Gateway subnet to the asg-web group
 az network nsg rule create \
   --resource-group rg-network-eas \
   --nsg-name nsg-snet-app \

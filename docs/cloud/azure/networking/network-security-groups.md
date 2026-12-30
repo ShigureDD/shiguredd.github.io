@@ -46,7 +46,7 @@ Use something else when:
 | Item | Value |
 | --- | --- |
 | Statefulness | Stateful. Return traffic for an allowed flow needs no rule. |
-| Attach to | A subnet, a NIC, or both. Must be in the same region and subscription as the resource. |
+| Attach to | A subnet, a NIC, or both. |
 | Custom rule priority | 100 to 4096. Lower number wins. Processing stops at the first match. |
 | Default rule priorities | 65000, 65001, 65500. They cannot be deleted, only overridden. |
 | Protocols | TCP, UDP, ICMP, ESP, AH or Any. ESP and AH are not in the portal; use ARM templates. |
@@ -77,8 +77,8 @@ Other evaluation facts:
 
 - Inbound rules see private IPs. Azure translates public IPs to private IPs before the NSG runs. Outbound rules run before private IPs are translated to public IPs. Write rules with private IPs.
 - With no NSG on the subnet or the NIC, outbound traffic from the VM flows freely. Inbound traffic from the internet to a Standard public IP is still blocked, because Standard public IPs are secure by default.
-- Traffic to the Azure platform addresses `168.63.129.16` and `169.254.169.254` (DHCP, DNS, IMDS and health probes) is not subject to NSG rules by default. To block it on purpose, use the `AzurePlatformDNS`, `AzurePlatformIMDS` and `AzurePlatformLKM` service tags.
-- Outbound TCP port 25 is blocked by the platform on pay-as-you-go, MSDN, free trial and CSP subscriptions, whatever your NSG says.
+- Traffic to the Azure platform addresses `168.63.129.16` and `169.254.169.254` (DHCP, DNS, IMDS and health monitoring) is not subject to NSG rules by default. To block it on purpose, use the `AzurePlatformDNS`, `AzurePlatformIMDS` and `AzurePlatformLKM` service tags. Load Balancer health probes from `168.63.129.16` are different. NSG rules do evaluate them, so they need the `AzureLoadBalancer` allow above any broad deny.
+- Outbound TCP port 25 is blocked by the platform on pay-as-you-go, MSDN, free trial and CSP subscriptions, whatever your NSG says. Enterprise Dev/Test subscriptions block it by default too, and you can request removal.
 
 ## Default rules
 
@@ -206,7 +206,7 @@ These steps build the same design as the Terraform below in East Asia (Hong Kong
    | 3900 | Allow-AzureLoadBalancer-Inbound | Service tag `AzureLoadBalancer` | Any | `*` | Allow |
    | 4000 | Deny-VNet-Inbound | Service tag `VirtualNetwork` | Any | `*` | Deny |
 
-4. Under **Settings**, select **Outbound security rules**, then **+ Add**. Set **Source** to **Service Tag** with `VirtualNetwork`, **Destination** to **Service Tag** with `Storage.EastAsia`, port `443`, protocol TCP, priority `100`, name `Allow-Storage-EastAsia-Outbound`, then select **Add**.
+4. Under **Settings**, select **Outbound security rules**, then **+ Add**. Set **Source** to **Service Tag** with `VirtualNetwork`, **Destination** to **Service Tag** with `Storage.EastAsia`, port `443`, protocol TCP, priority `100`, name `Allow-Storage-EastAsia-Outbound`, then select **Add**. This allow restricts nothing on its own, because the default `AllowInternetOutBound` rule (65001) still allows all egress. To lock egress down, also add an outbound deny to the `Internet` service tag at a lower priority, for example `4000`.
 
 ### 5. Associate the NSG with the subnet
 
@@ -233,7 +233,7 @@ IP flow verify needs Network Watcher in the VM's region and tests TCP and UDP on
 
 ## Terraform
 
-This builds on `providers.tf` and `network.tf` from [Azure Virtual Network](/docs/cloud/azure/networking/virtual-network). I checked it with `terraform validate` on Terraform 1.16 and azurerm 5.16.0. I did not apply it. Run `terraform plan` and review it before any apply.
+This builds on `providers.tf` and `network.tf` from [Azure Virtual Network](/docs/cloud/azure/networking/virtual-network). The `nsg.tf` below replaces the `nsg.tf` on that page. Both use the same resource addresses, so keeping both files creates duplicate resources. I checked it with `terraform validate` on Terraform 1.16 and azurerm 5.16.0. I did not apply it. Run `terraform plan` and review it before any apply.
 
 Do not mix inline `security_rule` blocks on `azurerm_network_security_group` with separate `azurerm_network_security_rule` resources. The provider docs warn that they conflict and overwrite each other. This page uses separate rule resources.
 
@@ -256,7 +256,7 @@ resource "azurerm_network_security_group" "app" {
   resource_group_name = azurerm_resource_group.net.name
 }
 
-# HTTPS from the load balancer subnet to web servers only
+# HTTPS from the Application Gateway subnet to web servers only
 resource "azurerm_network_security_rule" "https_lb_to_web" {
   name                                       = "Allow-Https-From-Lb-To-Web"
   priority                                   = 100
@@ -389,7 +389,7 @@ az network asg create \
   --name asg-web \
   --location eastasia
 
-# Allow HTTPS from the load balancer subnet to the asg-web group
+# Allow HTTPS from the Application Gateway subnet to the asg-web group
 az network nsg rule create \
   --resource-group rg-network-eas \
   --nsg-name nsg-snet-app \
