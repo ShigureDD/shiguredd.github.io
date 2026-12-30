@@ -414,6 +414,7 @@ app.MapHangfireDashboard("/hangfire", new DashboardOptions
 - [ ] 長時間執行的工作接受 `CancellationToken`。
 - [ ] 週期性工作已設定時區，並有持續運作的伺服器。
 - [ ] 為 **Failed** 工作數量設定日誌及警示。
+- [ ] 工作的 span 加入請求的追蹤，詳見 [以 OpenTelemetry 實現 APM](./apm-opentelemetry.md)。
 
 ## 參考資料
 
