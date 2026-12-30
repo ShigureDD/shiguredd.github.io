@@ -64,6 +64,9 @@ flowchart LR
 | A simple loop or timer inside one process | `BackgroundService` |
 | Cross-service messaging at high volume | A message broker (SQS, Service Bus, RabbitMQ) |
 
+For time-only tasks, compare Hangfire with cron, Kubernetes CronJob and cloud schedulers in
+[Hangfire or a Cron Job?](./hangfire-vs-cron.md).
+
 ## Create the project
 
 ```bash

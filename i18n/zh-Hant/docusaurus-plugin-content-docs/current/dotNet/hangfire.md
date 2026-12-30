@@ -66,6 +66,8 @@ flowchart LR
 | 單一程序內的簡單迴圈或計時器 | `BackgroundService` |
 | 大量的跨服務訊息傳遞 | 訊息代理（SQS、Service Bus、RabbitMQ） |
 
+只按時間觸發的工作，可參閱 [Hangfire 還是 Cron 工作？](./hangfire-vs-cron.md)，比較 Hangfire 與 cron、Kubernetes CronJob 及雲端排程器。
+
 ## 建立專案
 
 ```bash
