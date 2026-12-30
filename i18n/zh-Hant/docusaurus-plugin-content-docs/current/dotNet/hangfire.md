@@ -165,6 +165,8 @@ app.Run();
 ## 工作服務
 
 ```csharp title="ReportService.cs"
+using Hangfire;
+
 public sealed class RequestTag
 {
     public string Id { get; } = Guid.NewGuid().ToString("N")[..6];
@@ -245,8 +247,8 @@ Invoke-RestMethod -Method Post http://localhost:5199/reminders/alice
 Invoke-RestMethod -Method Post http://localhost:5199/flaky
 ```
 
-每個呼叫都會傳回 `202 Accepted` 及工作 ID，例如 `{"build":"2","mail":"3"}`。應用程式日誌隨後會顯示工作執行情況
-（已節錄）：
+每個呼叫都會傳回 `202 Accepted` 及工作 ID，例如 `{"build":"2","mail":"3"}`。應用程式日誌隨後會顯示工作執行情況。
+以下內容經節錄，並合併自多次測試執行，因此工作 ID 與上述回應並不對應：
 
 ```text
 Starting Hangfire Server using job storage: 'In-Memory Storage'
@@ -357,10 +359,11 @@ Hangfire 以 JSON 儲存方法及其引數的**值**。因此：
 
 ### 6. 加入篩選器前，控制台只限本機存取
 
-`/hangfire` 預設只回應來自 localhost 的請求。在伺服器上，其他人一律會收到 401。不要以篩選器直接傳回 `true`
-來「修正」這個問題，因為控制台會顯示工作引數，亦可以刪除或重新執行工作。請只限管理員角色存取：
+`/hangfire` 預設只回應來自 localhost 的請求。在伺服器上，其他人一律會被拒絕：匿名使用者收到 401，已登入使用者
+收到 403。不要以篩選器直接傳回 `true` 來「修正」這個問題，因為控制台會顯示工作引數，亦可以刪除或重新執行工作。
+請只限管理員角色存取：
 
-```csharp
+```csharp title="AdminOnlyDashboardFilter.cs"
 using Hangfire.Dashboard;
 
 public sealed class AdminOnlyDashboardFilter : IDashboardAuthorizationFilter
@@ -371,7 +374,10 @@ public sealed class AdminOnlyDashboardFilter : IDashboardAuthorizationFilter
         return http.User.Identity?.IsAuthenticated == true && http.User.IsInRole("Admin");
     }
 }
+```
 
+```csharp title="Program.cs (excerpt)"
+// Needs builder.Services.AddAuthentication(...) with your scheme and AddAuthorization().
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHangfireDashboard("/hangfire", new DashboardOptions
@@ -391,10 +397,10 @@ app.MapHangfireDashboard("/hangfire", new DashboardOptions
 資料庫登入帳戶需要建立資料表的權限（或預先執行安裝指令碼）。本範例的 SQL Server 分支已通過編譯，但未曾連接真實
 資料庫執行。
 
-### 8. 週期性工作需要伺服器持續運行
+### 8. 週期性工作需要伺服器持續運作
 
-週期性工作只會在當時有 Hangfire 伺服器運行時觸發。如果伺服器位於由 IIS 託管的 Web 應用程式內，IIS 可能在閒置時
-停止應用程式集區，凌晨 02:00 的工作便永遠不會執行。請讓應用程式保持運行，或把伺服器放在獨立的 worker 服務。
+週期性工作只會在當時有 Hangfire 伺服器運作時觸發。如果伺服器位於由 IIS 託管的 Web 應用程式內，IIS 可能在閒置時
+停止應用程式集區，凌晨 02:00 的工作便永遠不會執行。請讓應用程式保持運作，或把伺服器放在獨立的 worker 服務。
 
 ## 正式環境檢查清單
 
@@ -404,7 +410,7 @@ app.MapHangfireDashboard("/hangfire", new DashboardOptions
 - [ ] 篩選器屬性放在 `Enqueue<T>` 所用的介面上。
 - [ ] `Newtonsoft.Json` 固定為已修補的版本。
 - [ ] 長時間執行的工作接受 `CancellationToken`。
-- [ ] 週期性工作已設定時區，並有持續運行的伺服器。
+- [ ] 週期性工作已設定時區，並有持續運作的伺服器。
 - [ ] 為 **Failed** 工作數量設定日誌及警示。
 
 ## 參考資料

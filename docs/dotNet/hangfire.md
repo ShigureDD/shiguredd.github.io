@@ -165,6 +165,8 @@ change the stored job format.
 ## The job service
 
 ```csharp title="ReportService.cs"
+using Hangfire;
+
 public sealed class RequestTag
 {
     public string Id { get; } = Guid.NewGuid().ToString("N")[..6];
@@ -246,7 +248,8 @@ Invoke-RestMethod -Method Post http://localhost:5199/flaky
 ```
 
 Each call returns `202 Accepted` with the job IDs, for example `{"build":"2","mail":"3"}`. The app
-log then shows the jobs running (trimmed):
+log then shows the jobs running. The lines below are trimmed and combined from the test runs, so
+the job IDs do not line up with the response above:
 
 ```text
 Starting Hangfire Server using job storage: 'In-Memory Storage'
@@ -367,11 +370,12 @@ deleted. Pass that token on to `Task.Delay`, EF Core and `HttpClient` calls so s
 
 ### 6. The dashboard is local-only until you add a filter
 
-By default `/hangfire` answers only requests from localhost. On a server it returns 401 to
-everyone else. Do not "fix" that by returning `true` from a filter: the dashboard shows job
-arguments and can delete or re-run jobs. Restrict it to an admin role:
+By default `/hangfire` answers only requests from localhost. On a server it denies everyone else,
+with 401 for anonymous users and 403 for signed-in users. Do not "fix" that by returning `true`
+from a filter: the dashboard shows job arguments and can delete or re-run jobs. Restrict it to an
+admin role:
 
-```csharp
+```csharp title="AdminOnlyDashboardFilter.cs"
 using Hangfire.Dashboard;
 
 public sealed class AdminOnlyDashboardFilter : IDashboardAuthorizationFilter
@@ -382,7 +386,10 @@ public sealed class AdminOnlyDashboardFilter : IDashboardAuthorizationFilter
         return http.User.Identity?.IsAuthenticated == true && http.User.IsInRole("Admin");
     }
 }
+```
 
+```csharp title="Program.cs (excerpt)"
+// Needs builder.Services.AddAuthentication(...) with your scheme and AddAuthorization().
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHangfireDashboard("/hangfire", new DashboardOptions
